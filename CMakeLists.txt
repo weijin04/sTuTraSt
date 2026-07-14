@@ -230,6 +230,18 @@ if(BUILD_TESTING)
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_rate_calibration.py
                 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/evaluate_rate_calibration.py
         )
+        add_test(
+            NAME tabpfn_feature_contract
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_tabpfn_feature_contract.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/scripts/evaluate_tabpfn_residual.py
+        )
+        add_test(
+            NAME crystal_feature_parser
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_crystal_feature_parser.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/scripts/extract_crystal_features.py
+        )
     endif()
 
     add_executable(test_minimax_search

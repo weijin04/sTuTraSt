@@ -1,5 +1,23 @@
 # Continue — sTuTraSt production and scientific validation
 
+## Latest accuracy work (2026-07-15)
+
+The original-paper 500 K CH4/zeolite MD benchmark is now evaluated with
+crystal-grouped residual ML and optional Zeo++/molSimplify/Uni-MOF features.
+Geometry/RAC plus TabPFN-OOD reaches log-RMSE `0.372`, log-MAE `0.293`, and
+Spearman `0.697`; the stable improvement over the affine baseline is ranking,
+not yet every absolute-error metric. Uni-MOF alone degrades accuracy and is not
+a candidate. TabPFN-v3 remains research-only because its license prohibits
+production/commercial use. Open classical models do not yet beat the affine
+baseline reliably on the small 197-direction set.
+
+Two independent MD datasets were added as separate evidence rather than mixed
+with the 500 K labels: 4194 pure-silica zeolites at 298 K and 72 flexible SOD
+ZIFs with 13 gases. The former gives open gradient boosting log-RMSE `0.361`
+and log-R2 `0.904`; the latter shows that unseen-gas absolute errors remain much
+worse than unseen-framework errors. See `docs/TABPFN_RESEARCH_EVALUATION.md`,
+`docs/EXTERNAL_MD_BENCHMARKS.md`, and the corresponding machine reports.
+
 ## Last action
 
 Completed the two requested production proofs on a real public UOS crystal.

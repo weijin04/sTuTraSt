@@ -75,3 +75,6 @@ bootstrap 和实际二进制运行相互一致。
 部署配置：`calibration_profiles/tutrast_2019_ch4_zeolite_500k.json`。
 重算脚本：`scripts/evaluate_rate_calibration.py`。
 
+几何/RAC 增强的 TabPFN-v3 残差叠加已稳定提高筛选排序，但相对简单仿射基线
+的绝对误差增益尚未稳定，且其许可证禁止生产使用；详见
+`docs/TABPFN_RESEARCH_EVALUATION.md`。

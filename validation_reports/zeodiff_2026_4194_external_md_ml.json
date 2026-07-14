@@ -1,0 +1,334 @@
+{
+  "schema_version": 1,
+  "analysis": "independent external MD benchmark; no TuTraSt predictions used",
+  "source": {
+    "path": "/Users/sunao/xekr/\u6269\u6563\u7cfb\u6570/validation-data/ZeoDiff_HTP_zenodo_18858951/zeolite_diffusion_dataset.csv",
+    "sha256": "1caf33175016387e191cd0dee91e692a1e724a114b351bdb1745ef7acd43b93e",
+    "doi": "10.5281/zenodo.18858951",
+    "paper_doi": "10.1038/s41467-026-71698-0",
+    "structures": 4194,
+    "conditions": "CH4, rigid pure-silica zeolites, infinite dilution, 298 K",
+    "target_input_unit": "1e-8 m^2/s",
+    "target_evaluation_unit": "log10(cm^2/s)"
+  },
+  "feature_contract": {
+    "features": [
+      "AvgA",
+      "MaxA",
+      "StdA",
+      "Tort",
+      "PLD",
+      "PLD/LCD",
+      "Vacc",
+      "FDSi",
+      "ASA"
+    ],
+    "identifier_is_feature": false,
+    "reference_derived_features": false
+  },
+  "validation_design": {
+    "method": "repeated independent 90/10 structure holdout",
+    "repeats": 20,
+    "test_fraction": 0.1,
+    "seed": 71698,
+    "assignments": [
+      {
+        "repeat": 0,
+        "test_structure_sha256": "e9579ad7f3a97dd381de3ecb5c62947e59ed4d8eb628b888672847c376467224",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 1,
+        "test_structure_sha256": "6a84545e78e4124d39ed386680419935dbf8498b703394102b54875f6904f88c",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 2,
+        "test_structure_sha256": "16e1030920fe020a19b3c66bf813d637eed107f8d05fd016d89b793cab7d1f06",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 3,
+        "test_structure_sha256": "fc71dfee50517d55b3f8c903b45e6ee7e1f85ed2c3b8832b5f4865db67b0ed38",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 4,
+        "test_structure_sha256": "1f2b3c6b6cc557426d74f2a06f54b642f4cc6ca7727f95c85c1512a980fc5e58",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 5,
+        "test_structure_sha256": "e3d7461f5023eb5ac9263a2812dc7f5110d981b3064498b35128c5e2b1d5a505",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 6,
+        "test_structure_sha256": "250893de553344df9c3c6737504f0b4a6e280fd174e9619f9f2fa1cd9434a1d4",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 7,
+        "test_structure_sha256": "e65548278c24329ace71ef51df23debb761cfcad5b07f69a71f979996afd64d3",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 8,
+        "test_structure_sha256": "53aa6f4247082424c33f4388e2ad42dfd20e9211efafd25f5cf215ac67606de1",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 9,
+        "test_structure_sha256": "ce80cd1a11dba487878e39b6b90d74e5d11f58fb4d0a6faabde38439500d7d8a",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 10,
+        "test_structure_sha256": "21d0521eac188a5bd2ccadafcceea36bc0d4df04cd2bc577e9a1dbd3ebf60b7c",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 11,
+        "test_structure_sha256": "4a90e61178cf71aa9ae1c472d3e3860b3bef40cef971c3c369fde3132ab85a5c",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 12,
+        "test_structure_sha256": "d49593c112108c4d90aa44449dcde82e40d30015d5e6958bb7b4d1a10211debd",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 13,
+        "test_structure_sha256": "704e85828bb40e048d5673b015ee3ddf24e7d9870ff67b9a8543c8b12326bb6d",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 14,
+        "test_structure_sha256": "55d4fa1bb8c277768334bc22f5f74ea9724415e8fd8fd754d402d817c6e4a231",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 15,
+        "test_structure_sha256": "d99b4fb1e5b60d1530bb25e3c45fe8605561e00a91ca3ee1959e8a0505bc1fb4",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 16,
+        "test_structure_sha256": "b55c291b0f1e9673cc2f2c9df5ba2ba219786306aa93fc3a93eb94f2c4188839",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 17,
+        "test_structure_sha256": "830b1432abca2792cac523619a3397d7928158c4db858cb75e359f694e3d491e",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 18,
+        "test_structure_sha256": "96857e9d6bcb2ece764589b1e8e26b46c523eb31b668bdfbfd49d883a32b54fd",
+        "train_count": 3774,
+        "test_count": 420
+      },
+      {
+        "repeat": 19,
+        "test_structure_sha256": "f707bddfa71731a623465561b42e4d10915c91d934941fcb5ecb16b3145de25b",
+        "train_count": 3774,
+        "test_count": 420
+      }
+    ]
+  },
+  "metrics": {
+    "training_median": {
+      "directions": {
+        "median": 420.0,
+        "percentile_2_5": 420.0,
+        "percentile_97_5": 420.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.1488095238095238,
+        "percentile_2_5": 0.12255952380952381,
+        "percentile_97_5": 0.17303571428571426
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.2583333333333333,
+        "percentile_2_5": 0.21779761904761905,
+        "percentile_97_5": 0.2750595238095238
+      },
+      "within_factor_10_fraction": {
+        "median": 0.638095238095238,
+        "percentile_2_5": 0.5958928571428571,
+        "percentile_97_5": 0.6714285714285714
+      },
+      "median_factor_error": {
+        "median": 6.668408479953394,
+        "percentile_2_5": 6.153300145539649,
+        "percentile_97_5": 7.62697070500623
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.9903261465323354,
+        "percentile_2_5": 0.9350171885386778,
+        "percentile_97_5": 1.0490538240472973
+      },
+      "rmse_log10": {
+        "median": 1.2180305814723826,
+        "percentile_2_5": 1.1455902882635036,
+        "percentile_97_5": 1.283602836302639
+      },
+      "mean_signed_log10_bias": {
+        "median": 0.31069992214665476,
+        "percentile_2_5": 0.18047299038566653,
+        "percentile_97_5": 0.39830342676894603
+      },
+      "spearman_rank_correlation": {
+        "median": 0.0,
+        "percentile_2_5": 0.0,
+        "percentile_97_5": 0.0
+      },
+      "r2_log10": {
+        "median": -0.07216753356828853,
+        "percentile_2_5": -0.11304026990807987,
+        "percentile_97_5": -0.024684840597405677
+      }
+    },
+    "extra_trees": {
+      "directions": {
+        "median": 420.0,
+        "percentile_2_5": 420.0,
+        "percentile_97_5": 420.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.6357142857142857,
+        "percentile_2_5": 0.5948809523809524,
+        "percentile_97_5": 0.6788095238095239
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.8464285714285714,
+        "percentile_2_5": 0.8129166666666666,
+        "percentile_97_5": 0.8631547619047619
+      },
+      "within_factor_10_fraction": {
+        "median": 0.9821428571428571,
+        "percentile_2_5": 0.9701785714285714,
+        "percentile_97_5": 0.9941071428571429
+      },
+      "median_factor_error": {
+        "median": 1.6355188545732702,
+        "percentile_2_5": 1.5594205122278555,
+        "percentile_97_5": 1.759038479569201
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.2753593620240046,
+        "percentile_2_5": 0.25933492546956294,
+        "percentile_97_5": 0.30067019131293937
+      },
+      "rmse_log10": {
+        "median": 0.3706743998655798,
+        "percentile_2_5": 0.34034519422159637,
+        "percentile_97_5": 0.4002682673860427
+      },
+      "mean_signed_log10_bias": {
+        "median": -0.0016861638260894116,
+        "percentile_2_5": -0.021417912130318167,
+        "percentile_97_5": 0.04405611891874955
+      },
+      "spearman_rank_correlation": {
+        "median": 0.9460293344714457,
+        "percentile_2_5": 0.9340696740263347,
+        "percentile_97_5": 0.9508143470201078
+      },
+      "r2_log10": {
+        "median": 0.8986395121048913,
+        "percentile_2_5": 0.888661640975168,
+        "percentile_97_5": 0.9148289013655635
+      }
+    },
+    "hist_gradient_boosting": {
+      "directions": {
+        "median": 420.0,
+        "percentile_2_5": 420.0,
+        "percentile_97_5": 420.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.65,
+        "percentile_2_5": 0.6032738095238095,
+        "percentile_97_5": 0.7111309523809524
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.8476190476190476,
+        "percentile_2_5": 0.8176785714285714,
+        "percentile_97_5": 0.8764285714285714
+      },
+      "within_factor_10_fraction": {
+        "median": 0.9857142857142858,
+        "percentile_2_5": 0.9761904761904762,
+        "percentile_97_5": 0.9941071428571429
+      },
+      "median_factor_error": {
+        "median": 1.588114985837125,
+        "percentile_2_5": 1.498971274178507,
+        "percentile_97_5": 1.7208061943184805
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.26769299525920726,
+        "percentile_2_5": 0.24971493587757135,
+        "percentile_97_5": 0.294955740516671
+      },
+      "rmse_log10": {
+        "median": 0.3612269287439831,
+        "percentile_2_5": 0.33348570110682635,
+        "percentile_97_5": 0.3878959988376384
+      },
+      "mean_signed_log10_bias": {
+        "median": -0.0043191094586886945,
+        "percentile_2_5": -0.025826860898905877,
+        "percentile_97_5": 0.04142758241475978
+      },
+      "spearman_rank_correlation": {
+        "median": 0.9461802909475514,
+        "percentile_2_5": 0.9308286490124255,
+        "percentile_97_5": 0.9520975904463338
+      },
+      "r2_log10": {
+        "median": 0.9040136824753034,
+        "percentile_2_5": 0.8929048160059416,
+        "percentile_97_5": 0.9199513301206411
+      }
+    }
+  },
+  "timing_seconds": {
+    "training_median": {
+      "total": 0.01989041399792768,
+      "median_per_repeat": 0.0006991665068198927
+    },
+    "extra_trees": {
+      "total": 5.082412207018933,
+      "median_per_repeat": 0.25406412449956406
+    },
+    "hist_gradient_boosting": {
+      "total": 3.9053573739656713,
+      "median_per_repeat": 0.19411270849377615
+    }
+  },
+  "interpretation_limits": [
+    "This is a separate 298 K one-dimensional zeolite benchmark, not the TuTraSt 500 K benchmark.",
+    "The labels are classical MD results and inherit their force-field assumptions.",
+    "Random structure holdout is less stringent than a topology-family or prospective split."
+  ]
+}

@@ -102,13 +102,23 @@ struct MixtureIdentity {
     std::vector<std::string> component_ids;
 };
 
+struct LennardJonesSiteType {
+    std::string atom_type;
+    double epsilon_over_k_K = 0.0;
+    double sigma_angstrom = 0.0;
+    std::string source;
+};
+
 struct ForceFieldIdentity {
     std::string force_field_id;
     std::string version;
     std::string charge_version;
     std::string mixing_rule;
     std::string electrostatics_method;
+    std::vector<LennardJonesSiteType> framework_overrides;
 };
+
+ForceFieldIdentity uff_greathouse_force_field();
 
 struct PhysicalCondition {
     double temperature_K = 0.0;

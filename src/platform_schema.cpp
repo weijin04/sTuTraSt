@@ -3,6 +3,20 @@
 #include <algorithm>
 #include <cmath>
 
+ForceFieldIdentity uff_greathouse_force_field() {
+    ForceFieldIdentity force_field;
+    force_field.force_field_id = "UFF+Greathouse";
+    force_field.version = "uff-greathouse-v1";
+    force_field.charge_version = "structure-provided";
+    force_field.mixing_rule = "Lorentz-Berthelot";
+    force_field.electrostatics_method = "configured-by-workflow";
+    force_field.framework_overrides = {
+        {"O_carb", 70.5, 3.11, "Greathouse"},
+        {"C_carb", 47.0, 3.74, "Greathouse"},
+    };
+    return force_field;
+}
+
 bool validate_result_key(const ResultKey& key, std::string& error) {
     if (key.structure_id.empty() || key.gas_or_mixture_id.empty()
         || key.conformer_id.empty() || key.method_id.empty()) {

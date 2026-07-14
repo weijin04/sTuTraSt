@@ -23,6 +23,16 @@ int main() {
                                 CollectiveDiffusionResult>::value,
                   "loading self and collective diffusion must remain distinct types");
 
+    const ForceFieldIdentity force_field = uff_greathouse_force_field();
+    require(force_field.force_field_id == "UFF+Greathouse");
+    require(force_field.framework_overrides.size() == 2);
+    require(force_field.framework_overrides[0].atom_type == "O_carb");
+    require(force_field.framework_overrides[0].epsilon_over_k_K == 70.5);
+    require(force_field.framework_overrides[0].sigma_angstrom == 3.11);
+    require(force_field.framework_overrides[1].atom_type == "C_carb");
+    require(force_field.framework_overrides[1].epsilon_over_k_K == 47.0);
+    require(force_field.framework_overrides[1].sigma_angstrom == 3.74);
+
     const auto missing = AvailableValue<double>::not_computed("GCMC not run");
     require(missing.valid());
     require(!missing.value.has_value());

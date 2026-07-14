@@ -714,6 +714,11 @@ void write_path_outputs(
              << "  \"energy_unit\": \"kJ/mol\",\n  \"length_unit\": \"angstrom\",\n"
              << "  \"force_field_id\": "; json_string(file, inputs.force_field_id); file << ",\n"
              << "  \"charge_version\": "; json_string(file, inputs.charge_version); file << ",\n"
+             << "  \"electrostatics_method\": ";
+        json_string(file, inputs.electrostatics_method);
+        file << ",\n  \"framework_lj_overrides\": ["
+             << "{\"atom_type\":\"O_carb\",\"epsilon_over_k_K\":70.5,\"sigma_angstrom\":3.11},"
+             << "{\"atom_type\":\"C\",\"epsilon_over_k_K\":47.0,\"sigma_angstrom\":3.74}],\n"
              << "  \"mixing_rule\": \"Lorentz-Berthelot\",\n"
              << "  \"inputs\": [\n";
         std::vector<std::pair<std::string, std::string>> artifacts;

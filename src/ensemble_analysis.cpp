@@ -215,7 +215,8 @@ void write_ensemble_diffusion_outputs(const std::string& output_prefix,
                    << sha256_file(conformer.manifest.optional_files.at("network_edges_file")) << ','
                    << sha256_file(conformer.manifest.optional_files.at("cell_file")) << ','
                    << "UFF+Greathouse/uff-greathouse-v1,Lorentz-Berthelot,"
-                      "structure-provided,configured-by-workflow\n";
+                      "not_applicable-neutral-noble-gas-probe,"
+                      "not_included-lennard-jones-grid-only\n";
     }
 
     std::ofstream json(output_path(output_prefix, "ensemble_diffusion.json"));

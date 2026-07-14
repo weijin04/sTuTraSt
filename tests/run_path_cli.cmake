@@ -64,6 +64,9 @@ if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+0
    OR NOT direct_json MATCHES "\"equal_arc_resampled\": true"
    OR NOT direct_json MATCHES "\"mode\":\"energy-aware-spline\""
    OR NOT direct_json MATCHES "UFF\\+Greathouse/uff-greathouse-v1"
+   OR NOT direct_json MATCHES "\"atom_type\":\"O_carb\",\"epsilon_over_k_K\":70.5"
+   OR NOT direct_json MATCHES "\"atom_type\":\"C\",\"epsilon_over_k_K\":47.0"
+   OR NOT direct_json MATCHES "\"electrostatics_method\": \"not_included-lennard-jones-grid-only\""
    OR NOT direct_json MATCHES "f3b1c219ab448fb1e309ac8dbdf2130ba21ee9da18c64faf5b145fb2c95c0d7f")
     message(FATAL_ERROR "direct path metadata failed barrier/validation/SHA audit: ${direct_json}")
 endif()

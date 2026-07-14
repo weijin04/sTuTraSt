@@ -105,6 +105,8 @@ struct FFManager {
     std::unordered_map<std::string, std::pair<double, double>> ff_params;
     bool shifted{false};
     std::string rule_source{"Default (Truncated)"};
+    std::string force_field_id{"UFF+Greathouse/uff-greathouse-v1"};
+    std::string mixing_rule{"Lorentz-Berthelot"};
 };
 
 struct AtomParam {
@@ -478,6 +480,11 @@ FFManager load_force_fields(const std::string& pseudo_path, const std::string& f
     FFManager ff;
     load_pseudo_file(pseudo_path, ff);
     load_ff_file(ff_path, ff);
+    // Project-wide, non-optional Greathouse framework overrides. External
+    // files supply the remaining UFF and probe definitions but cannot replace
+    // these two values.
+    ff.ff_params["O_carb"] = {70.5, 3.11};
+    ff.ff_params["C"] = {47.0, 3.74};
     return ff;
 }
 
@@ -938,7 +945,8 @@ void write_cube(const std::string& path, const std::vector<double>& data, int nx
 void write_json_sidecar(const std::string& out_cube, const ArgConfig& cfg, const Structure& st,
                         const FFManager& ff, bool expanded, const std::array<int, 3>& supercell,
                         int nx, int ny, int nz, const std::vector<double>& grid_data,
-                        const std::string& calc_type, const std::string& semantics) {
+                        const std::string& calc_type, const std::string& semantics,
+                        const std::string& ff_file, const std::string& pseudo_file) {
     const std::string json_path = out_cube + ".json";
     std::ofstream out(json_path);
     if (!out.is_open()) {
@@ -970,6 +978,26 @@ void write_json_sidecar(const std::string& out_cube, const ArgConfig& cfg, const
     out << "    \"cutoff\": " << cfg.cutoff << ",\n";
     out << "    \"spacing\": " << cfg.spacing << ",\n";
     out << "    \"shifted_potential\": " << (ff.shifted ? "true" : "false") << "\n";
+    out << "  },\n";
+
+    out << "  \"force_field\": {\n";
+    out << "    \"id\": \"" << ff.force_field_id << "\",\n";
+    out << "    \"base_model\": \"UFF\",\n";
+    out << "    \"base_parameter_file\": \"" << ff_file << "\",\n";
+    out << "    \"atom_mapping_file\": \"" << pseudo_file << "\",\n";
+    out << "    \"mixing_rule\": \"" << ff.mixing_rule << "\",\n";
+    out << "    \"framework_overrides\": [\n";
+    const auto& oxygen_override = ff.ff_params.at("O_carb");
+    const auto& carbon_override = ff.ff_params.at("C");
+    out << "      {\"atom_type\":\"O_carb\",\"epsilon_over_k_K\":"
+        << oxygen_override.first << ",\"sigma_angstrom\":"
+        << oxygen_override.second << "},\n";
+    out << "      {\"atom_type\":\"C\",\"epsilon_over_k_K\":"
+        << carbon_override.first << ",\"sigma_angstrom\":"
+        << carbon_override.second << "}\n";
+    out << "    ],\n";
+    out << "    \"electrostatics\": \"not_included_lennard_jones_grid_only\",\n";
+    out << "    \"charge_version\": \"not_applicable_neutral_noble_gas_probe\"\n";
     out << "  },\n";
 
     out << "  \"grid_stats\": {\n";
@@ -1076,6 +1104,9 @@ int main(int argc, char** argv) {
         }
 
         std::cout << "ForceField: " << ff_file << "\n";
+        std::cout << "Unified preset: " << ff.force_field_id
+                  << " (O_carb=70.5 K/3.11 A, C=47 K/3.74 A; "
+                  << ff.mixing_rule << ")\n";
         std::cout << "Mode: " << (ff.shifted ? "Shifted" : "Truncated") << " (" << ff.rule_source << ")\n";
         std::cout << "Loaded " << ff.atom_mapping.size() << " atom mappings, " << ff.ff_params.size() << " FF parameters\n";
 
@@ -1156,7 +1187,7 @@ int main(int argc, char** argv) {
 
         write_cube(cfg.output, grid, nx, ny, nz, st.lattice);
         write_json_sidecar(cfg.output, cfg, st, ff, expanded, supercell, nx, ny, nz, grid,
-                           calc_type, calc->semantics());
+                           calc_type, calc->semantics(), ff_file, pseudo_file);
 
         std::cout << "Wrote cube: " << cfg.output << "\n";
         std::cout << "Metadata written to " << cfg.output << ".json\n";

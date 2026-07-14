@@ -417,6 +417,15 @@ if(BUILD_TESTING)
     )
 
     add_test(
+        NAME pes_grid_forcefield_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DGENERATOR_EXE=$<TARGET_FILE:generate_pes_grid_v10_cpp>
+            -DCIF_FILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke/framework.cif
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-pes-forcefield
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_pes_grid_forcefield.cmake
+    )
+
+    add_test(
         NAME legacy_output_regression
         COMMAND ${CMAKE_COMMAND}
             -DTUTRAST_EXE=$<TARGET_FILE:tutrast>

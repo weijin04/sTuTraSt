@@ -24,7 +24,7 @@ must come from the path-topology comparison, not from a filename alone.
 The accepted force-field identifiers are `UFF+Greathouse` and the versioned
 `UFF+Greathouse/uff-greathouse-v1`. The Greathouse framework overrides are
 `O_carb: epsilon/kB=70.5 K, sigma=3.11 angstrom` and
-`C_carb: epsilon/kB=47 K, sigma=3.74 angstrom`, with Lorentz-Berthelot mixing.
+`C: epsilon/kB=47 K, sigma=3.74 angstrom`, with Lorentz-Berthelot mixing.
 Charge versions remain explicit and are preserved in the report.
 
 ## Command

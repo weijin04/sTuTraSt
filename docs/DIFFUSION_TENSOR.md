@@ -14,7 +14,7 @@ row-major cell matrix in angstrom. Fractional lattice vectors are its columns.
 
 The project force-field preset is `UFF+Greathouse/uff-greathouse-v1` with
 Lorentz--Berthelot mixing: framework carboxylate O uses 70.5 K and 3.11 A,
-and its carboxylate C uses 47 K and 3.74 A. Network files remain responsible
+and framework type `C` uses 47 K and 3.74 A. Network files remain responsible
 for provenance linking rates to that preset, charge version, and electrostatic
 method.
 

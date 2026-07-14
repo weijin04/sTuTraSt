@@ -5,7 +5,8 @@
   "type": "object",
   "required": [
     "schema_version", "code_version", "git_commit", "energy_unit",
-    "length_unit", "force_field_id", "charge_version", "mixing_rule",
+    "length_unit", "force_field_id", "charge_version", "electrostatics_method",
+    "framework_lj_overrides", "mixing_rule",
     "inputs", "cell_matrix_angstrom", "voxel_vectors_angstrom",
     "grid_dimensions", "algorithm", "neighbors", "from_basin", "to_basin",
     "start_endpoint_grid", "target_endpoint_grid", "start_degenerate_minima",
@@ -42,6 +43,20 @@
     "length_unit": {"const": "angstrom"},
     "force_field_id": {"type": "string", "minLength": 1},
     "charge_version": {"type": "string", "minLength": 1},
+    "electrostatics_method": {"type": "string", "minLength": 1},
+    "framework_lj_overrides": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "object", "required": ["atom_type", "epsilon_over_k_K", "sigma_angstrom"],
+          "properties": {"atom_type": {"const": "O_carb"}, "epsilon_over_k_K": {"const": 70.5}, "sigma_angstrom": {"const": 3.11}}
+        },
+        {
+          "type": "object", "required": ["atom_type", "epsilon_over_k_K", "sigma_angstrom"],
+          "properties": {"atom_type": {"const": "C"}, "epsilon_over_k_K": {"const": 47.0}, "sigma_angstrom": {"const": 3.74}}
+        }
+      ]
+    },
     "mixing_rule": {"type": "string", "minLength": 1},
     "inputs": {
       "type": "array", "minItems": 4, "maxItems": 6,

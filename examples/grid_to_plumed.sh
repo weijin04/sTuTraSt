@@ -6,6 +6,7 @@ usage() {
 Usage: grid_to_plumed.sh --workdir DIR --temperature K --framework FILE
        --probe Kr|Xe --ts-group ID --from-basin ID --to-basin ID
        [--output-prefix PATH] [--tutrast PATH] [--charge-version ID]
+       [--electrostatics-method ID]
 
 DIR must contain grid.cube and input.param. The script runs the compatible
 analysis, exports basin_labels.csv, then creates a validated curved-path
@@ -23,7 +24,8 @@ from_basin=
 to_basin=
 output_prefix=
 tutrast_exe=${TUTRAST_EXE:-tutrast}
-charge_version=structure-provided
+charge_version=not_applicable-neutral-noble-gas-probe
+electrostatics_method=not_included-lennard-jones-grid-only
 
 while (($#)); do
     case "$1" in
@@ -37,6 +39,7 @@ while (($#)); do
         --output-prefix) output_prefix=${2:?}; shift 2 ;;
         --tutrast) tutrast_exe=${2:?}; shift 2 ;;
         --charge-version) charge_version=${2:?}; shift 2 ;;
+        --electrostatics-method) electrostatics_method=${2:?}; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) echo "Error: unknown option $1" >&2; usage >&2; exit 2 ;;
     esac
@@ -100,6 +103,7 @@ done
     --framework "$framework" \
     --force-field-id UFF+Greathouse/uff-greathouse-v1 \
     --charge-version "$charge_version" \
+    --electrostatics-method "$electrostatics_method" \
     --smooth energy-aware-spline \
     --smooth-tolerance 0.1 \
     --frames 32 \

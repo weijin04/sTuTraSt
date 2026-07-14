@@ -24,7 +24,8 @@ struct PathExportInputs {
     std::string alignment_selection;
     std::string displacement_selection;
     std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
-    std::string charge_version = "structure-provided";
+    std::string charge_version = "not_applicable-neutral-noble-gas-probe";
+    std::string electrostatics_method = "not_included-lennard-jones-grid-only";
     LegacyBasisSite start;
     LegacyBasisSite target;
     std::vector<std::array<int, 3>> start_degenerate_minima;

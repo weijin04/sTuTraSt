@@ -41,7 +41,8 @@ struct Options {
     std::string output_prefix = "path";
     std::string probe_label = "X";
     std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
-    std::string charge_version = "structure-provided";
+    std::string charge_version = "not_applicable-neutral-noble-gas-probe";
+    std::string electrostatics_method = "not_included-lennard-jones-grid-only";
     std::string framework;
     std::string alignment_selection;
     std::string displacement_selection;
@@ -115,6 +116,9 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--output-prefix") options.output_prefix = value();
         else if (option == "--force-field-id") options.force_field_id = value();
         else if (option == "--charge-version") options.charge_version = value();
+        else if (option == "--electrostatics-method") {
+            options.electrostatics_method = value();
+        }
         else if (option == "--ts-group") options.ts_group = integer(value(), option);
         else if (option == "--from-basin") options.from_basin = integer(value(), option);
         else if (option == "--to-basin") options.to_basin = integer(value(), option);
@@ -224,7 +228,8 @@ Options parse_options(int argc, char** argv) {
         || options.path_lambda <= 0.0 || options.z_upper < 0.0
         || (options.refine_radius_set && options.refine_radius <= 0.0)
         || options.probe_label.empty()
-        || options.force_field_id.empty() || options.charge_version.empty()) {
+        || options.force_field_id.empty() || options.charge_version.empty()
+        || options.electrostatics_method.empty()) {
         throw std::invalid_argument(
             "path energies/spacing must be nonnegative and provenance labels nonempty");
     }
@@ -548,6 +553,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.displacement_selection = options.displacement_selection;
             inputs.force_field_id = options.force_field_id;
             inputs.charge_version = options.charge_version;
+            inputs.electrostatics_method = options.electrostatics_method;
             inputs.start = start;
             inputs.target = target;
             inputs.start_degenerate_minima = start_choice.degenerate_minima;

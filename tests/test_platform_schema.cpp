@@ -29,9 +29,13 @@ int main() {
     require(force_field.framework_overrides[0].atom_type == "O_carb");
     require(force_field.framework_overrides[0].epsilon_over_k_K == 70.5);
     require(force_field.framework_overrides[0].sigma_angstrom == 3.11);
-    require(force_field.framework_overrides[1].atom_type == "C_carb");
+    require(force_field.framework_overrides[1].atom_type == "C");
     require(force_field.framework_overrides[1].epsilon_over_k_K == 47.0);
     require(force_field.framework_overrides[1].sigma_angstrom == 3.74);
+    require(force_field.charge_version
+            == "not_applicable-neutral-noble-gas-probe");
+    require(force_field.electrostatics_method
+            == "not_included-lennard-jones-grid-only");
 
     const auto missing = AvailableValue<double>::not_computed("GCMC not run");
     require(missing.valid());

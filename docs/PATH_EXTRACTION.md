@@ -54,11 +54,13 @@ outside the cube after conversion are rejected rather than wrapped silently.
 
 Cube energies default to kJ/mol. Other declared input units require
 `--energy-unit`; all path outputs are converted to kJ/mol and angstrom.
-The default force-field provenance is
-`UFF+Greathouse/uff-greathouse-v1` with Lorentz--Berthelot mixing and a
-`structure-provided` charge version. Imported grids produced differently must
-override `--force-field-id` and `--charge-version`; this changes provenance,
-not the already supplied grid values.
+The default force-field provenance is `UFF+Greathouse/uff-greathouse-v1` with
+fixed `O_carb` (70.5 K, 3.11 A) and `C` (47 K, 3.74 A) parameters and
+Lorentz--Berthelot mixing. The bundled neutral Kr/Xe generator is
+Lennard-Jones-only, so charge is not applicable and electrostatics is recorded
+as not included. Imported grids produced differently must override
+`--force-field-id`, `--charge-version`, and `--electrostatics-method`; this
+changes provenance, not the already supplied grid values.
 
 ## Periodic and TS constraints
 

@@ -7,12 +7,12 @@ ForceFieldIdentity uff_greathouse_force_field() {
     ForceFieldIdentity force_field;
     force_field.force_field_id = "UFF+Greathouse";
     force_field.version = "uff-greathouse-v1";
-    force_field.charge_version = "structure-provided";
+    force_field.charge_version = "not_applicable-neutral-noble-gas-probe";
     force_field.mixing_rule = "Lorentz-Berthelot";
-    force_field.electrostatics_method = "configured-by-workflow";
+    force_field.electrostatics_method = "not_included-lennard-jones-grid-only";
     force_field.framework_overrides = {
         {"O_carb", 70.5, 3.11, "Greathouse"},
-        {"C_carb", 47.0, 3.74, "Greathouse"},
+        {"C", 47.0, 3.74, "Greathouse"},
     };
     return force_field;
 }

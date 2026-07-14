@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/v2_core_validation.schema.json",
+  "title": "sTuTraSt V2.0 core validation report",
+  "type": "object",
+  "required": [
+    "schema_version", "scope", "git_commit", "generated_at_utc", "compiler",
+    "hardware", "build_type",
+    "openmp_off_tests", "openmp_on_tests", "schema_validation",
+    "force_field", "framework_overrides", "fixture_sha256", "timings",
+    "mip203_gate", "overall_status"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scope": {"const": "V2.0_core_without_MIP203_canonical_acceptance"},
+    "git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "compiler": {"type": "string", "minLength": 1},
+    "hardware": {
+      "type": "object", "required": ["cpu", "gpu"],
+      "properties": {"cpu": {"type": "string"}, "gpu": {"type": "string"}}
+    },
+    "build_type": {"const": "Release"},
+    "openmp_off_tests": {"$ref": "#/$defs/tests"},
+    "openmp_on_tests": {"$ref": "#/$defs/tests"},
+    "schema_validation": {"enum": ["passed", "not_run_jsonschema_cli_unavailable"]},
+    "force_field": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+    "framework_overrides": {"type": "object"},
+    "fixture_sha256": {
+      "type": "object",
+      "required": ["legacy_grid", "synthetic_Kr_grid", "synthetic_Xe_grid"],
+      "additionalProperties": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+    },
+    "timings": {"type": "object", "minProperties": 7},
+    "mip203_gate": {
+      "type": "object", "required": ["status", "reason"],
+      "properties": {
+        "status": {"enum": ["not_run", "passed", "failed"]},
+        "reason": {"type": "string"}
+      }
+    },
+    "overall_status": {"enum": ["core_passed_MIP203_pending", "passed", "failed"]}
+  },
+  "$defs": {
+    "tests": {
+      "type": "object", "required": ["passed", "failed"],
+      "properties": {
+        "passed": {"type": "integer", "minimum": 1},
+        "failed": {"const": 0}
+      }
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "scope": "V2.0_core_without_MIP203_canonical_acceptance",
+  "git_commit": "1aebdbc0a7c0d4b4fa91811db405b92c22444cf0",
+  "generated_at_utc": "2026-07-14T10:09:38Z",
+  "compiler": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "hardware": {
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+    "gpu": "NVIDIA GeForce RTX 5090, 610.62"
+  },
+  "build_type": "Release",
+  "openmp_off_tests": {"passed": 27, "failed": 0},
+  "openmp_on_tests": {"passed": 28, "failed": 0},
+  "schema_validation": "passed",
+  "force_field": "UFF+Greathouse/uff-greathouse-v1",
+  "framework_overrides": {
+    "O_carb": {"epsilon_over_k_K": 70.5, "sigma_angstrom": 3.11},
+    "C": {"epsilon_over_k_K": 47.0, "sigma_angstrom": 3.74}
+  },
+  "fixture_sha256": {
+    "legacy_grid": "f3b1c219ab448fb1e309ac8dbdf2130ba21ee9da18c64faf5b145fb2c95c0d7f",
+    "synthetic_Kr_grid": "a33daeef6f9b31a1248da2faeeccfa2e0376b81fe03ddc71d6c68276b70aa5d5",
+    "synthetic_Xe_grid": "cc7433aec67cbfefedc1f0418e4f4ec8d12e33bcbd2e6b59e13a9e1f0f256474"
+  },
+  "timings": {
+    "configure_off": {"wall_seconds": 1.94, "peak_rss_kib": 31404},
+    "build_off": {"wall_seconds": 8.52, "peak_rss_kib": 19900},
+    "test_off": {"wall_seconds": 0.51, "peak_rss_kib": 20808},
+    "configure_on": {"wall_seconds": 2.29, "peak_rss_kib": 32028},
+    "build_on": {"wall_seconds": 8.36, "peak_rss_kib": 20000},
+    "test_on": {"wall_seconds": 0.50, "peak_rss_kib": 21088},
+    "kr_xe_example": {"wall_seconds": 0.01, "peak_rss_kib": 7704}
+  },
+  "mip203_gate": {
+    "status": "not_run",
+    "reason": "canonical Kr/Xe potential grids and process assets are absent from this repository"
+  },
+  "overall_status": "core_passed_MIP203_pending"
+}

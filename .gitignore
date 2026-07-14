@@ -2,3 +2,6 @@ build/
 build.log
 *.bak.*
 .codex-trace/
+.validation-build/
+validation_reports/logs/
+validation_reports/metrics/

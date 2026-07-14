@@ -4,6 +4,7 @@ build.log
 .codex-trace/
 .validation-build/
 .evaluation-build/
+.comparison-build/
 tmp/
 __pycache__/
 validation_reports/logs/

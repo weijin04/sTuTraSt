@@ -6,8 +6,9 @@ if [[ $# -lt 2 || $# -gt 3 ]]; then
   exit 2
 fi
 
-case_dir=$(realpath "$1")
-output_dir=$(realpath -m "$2")
+case_dir=$(cd "$1" && pwd -P)
+mkdir -p "$2"
+output_dir=$(cd "$2" && pwd -P)
 tutrast=${3:-$(cd "$(dirname "$0")/.." && pwd)/build/tutrast}
 tutrast=$(realpath "$tutrast")
 
@@ -17,7 +18,6 @@ for input in input.param grid.cube; do
     exit 2
   fi
 done
-mkdir -p "$output_dir"
 cp "$case_dir/input.param" "$case_dir/grid.cube" "$output_dir/"
 
 (

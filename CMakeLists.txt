@@ -595,6 +595,16 @@ if(BUILD_TESTING)
     )
 
     add_test(
+        NAME grid_to_diffusion_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/examples/grid_to_diffusion.sh
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-grid-to-diffusion
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_grid_to_diffusion.cmake
+    )
+
+    add_test(
         NAME cli_help_side_effect_free
         COMMAND ${CMAKE_COMMAND}
             -DTUTRAST_EXE=$<TARGET_FILE:tutrast>

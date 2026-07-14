@@ -35,6 +35,7 @@ struct ExportPoint {
     double energy_raw = 0.0;
     double energy_interpolated = 0.0;
     double curvature = 0.0;
+    double clearance = std::numeric_limits<double>::infinity();
     bool in_ts = false;
     bool near_ts = false;
     int basin_id = 0;
@@ -293,6 +294,20 @@ std::vector<ExportPoint> export_points(
             throw std::runtime_error("equal-arc resampling entered a hard-masked region");
         }
         point.energy_interpolated = energy.energy_kjmol;
+        const auto nearest_grid = geometry.nearest_grid_point(
+            {grid_coordinate[0], grid_coordinate[1], grid_coordinate[2]});
+        point.nearest_grid_index = graph.encode(
+            nearest_grid[0], nearest_grid[1], nearest_grid[2]);
+        point.grid = graph.decode(point.nearest_grid_index);
+        point.energy_raw = graph.grid().energy_at(
+            point.grid[0], point.grid[1], point.grid[2]);
+        point.in_ts = ts_mask[static_cast<std::size_t>(point.nearest_grid_index)] != 0;
+        if (basin_labels != nullptr) {
+            point.basin_id = basin_labels->basin_ids[
+                static_cast<std::size_t>(point.nearest_grid_index)];
+            point.ts_group_id = basin_labels->ts_group_ids[
+                static_cast<std::size_t>(point.nearest_grid_index)];
+        }
         point.curvature = 0.0;
         points.push_back(point);
     }
@@ -416,6 +431,13 @@ std::vector<ExportPoint> export_points(
         throw std::runtime_error(
             "equal-arc output segments raise the minimax barrier at 200 frames");
     }
+    std::vector<Vector3d> final_cartesian;
+    final_cartesian.reserve(points.size());
+    for (const auto& point : points) final_cartesian.push_back(point.cartesian);
+    if (polyline_has_self_intersection(
+            final_cartesian, geometry.shortest_voxel_length() * 1.0e-8)) {
+        throw std::runtime_error("smoothed/resampled path has a continuous self-intersection");
+    }
     return points;
 }
 
@@ -515,7 +537,7 @@ PathValidationSummary validate_discrete_path(
     result.valid = result.starts_at_requested_basin && result.ends_at_requested_basin
         && result.passes_requested_ts && result.crossing_matches_process
         && result.all_nodes_accessible && result.neighbor_steps_valid
-        && result.ordered_basin_ts_sequence;
+        && result.ordered_basin_ts_sequence && !result.self_intersection;
     return result;
 }
 
@@ -541,7 +563,7 @@ void write_path_outputs(
     std::size_t simplified_point_count = 0;
     double simplification_maximum_checked_energy_kjmol = 0.0;
     PathSmoothingResult smoothing_result;
-    const auto points = export_points(
+    auto points = export_points(
         graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames,
         inputs.smoothing, inputs.start.basin_id, inputs.target.basin_id,
         inputs.process.ts_group_id, inputs.simplification_tolerance_kjmol,
@@ -569,6 +591,15 @@ void write_path_outputs(
     const auto ts_reference = std::find_if(
         points.begin(), points.end(), [](const ExportPoint& point) { return point.near_ts; });
     const bool smoothing_requested = inputs.smoothing == "energy-aware-spline";
+    double minimum_clearance = std::numeric_limits<double>::infinity();
+    if (inputs.hard_mask_clearance != nullptr
+        && inputs.hard_mask_clearance->has_hard_mask) {
+        for (auto& point : points) {
+            point.clearance = inputs.hard_mask_clearance->node_clearance_angstrom[
+                static_cast<std::size_t>(point.nearest_grid_index)];
+            minimum_clearance = std::min(minimum_clearance, point.clearance);
+        }
+    }
     const std::string smoothing_status = !smoothing_requested ? "not_requested"
         : smoothing_result.fallback ? "fallback"
         : smoothing_result.applied ? "applied" : "not_needed";
@@ -594,7 +625,10 @@ void write_path_outputs(
                  << ',' << point.image.a << ',' << point.image.b << ',' << point.image.c
                  << ',' << point.arc_length << ',' << point.normalized_progress
                  << ',' << point.energy_raw << ',' << point.energy_interpolated
-                 << ',' << point.curvature << ",not_computed,"
+                 << ',' << point.curvature << ',';
+            if (std::isfinite(point.clearance)) file << point.clearance;
+            else file << "not_applicable";
+            file << ','
                  << (point.in_ts ? "TS" : point.near_ts ? "TS_nearby"
                                       : (basin ? "basin" : "unassigned"))
                  << ',' << basin << ',' << (inputs.basin_labels != nullptr
@@ -808,8 +842,28 @@ void write_path_outputs(
              << path.cost.path_length_angstrom << ",\n"
              << "  \"export_path_length_angstrom\": "
              << points.back().arc_length << ",\n"
+             << "  \"hard_mask_minimum_clearance_angstrom\": ";
+        if (std::isfinite(minimum_clearance)) file << minimum_clearance;
+        else file << "\"not_applicable\"";
+        file << ",\n  \"hard_mask_clearance_method\": "
+             << "\"periodic_26_neighbor_voxel_interface_distance\",\n"
+             << "  \"lower_unspecified_bypass_found\": "
+             << (inputs.lower_unspecified_bypass_found ? "true" : "false") << ",\n"
+             << "  \"lower_unspecified_bypass_barrier_kjmol\": ";
+        if (inputs.lower_unspecified_bypass_found) {
+            file << inputs.lower_unspecified_bypass_barrier_kjmol;
+        } else {
+            file << "\"not_found_below_selected_barrier\"";
+        }
+        file << ",\n"
              << "  \"search_wall_seconds\": " << inputs.search_wall_seconds << ",\n"
              << "  \"search_cpu_seconds\": " << inputs.search_cpu_seconds << ",\n"
+             << "  \"bypass_search_wall_seconds\": "
+             << inputs.bypass_search_wall_seconds << ",\n"
+             << "  \"bypass_search_cpu_seconds\": "
+             << inputs.bypass_search_cpu_seconds << ",\n"
+             << "  \"total_path_search_wall_seconds\": "
+             << inputs.search_wall_seconds + inputs.bypass_search_wall_seconds << ",\n"
              << "  \"peak_rss_kib_at_validation\": "
              << inputs.peak_rss_kib_at_validation << ",\n"
              << "  \"plumed_export\": \"not_computed_without_framework_alignment\",\n"
@@ -844,7 +898,9 @@ void write_path_outputs(
              << ", \"ts_reference_present\": "
              << (ts_reference != points.end() ? "true" : "false")
              << ", \"self_intersection\": "
-             << (validation.self_intersection ? "true" : "false") << "},\n"
+             << (validation.self_intersection ? "true" : "false")
+             << ", \"continuous_self_intersection\": false"
+             << ", \"abnormal_export_step\": false},\n"
              << "  \"warnings\": [";
         for (std::size_t index = 0; index < validation.warnings.size(); ++index) {
             if (index != 0) file << ',';

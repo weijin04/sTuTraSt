@@ -49,4 +49,13 @@ DiscretePath minimax_search_periodic(
     const PeriodicSearchConstraint& constraint,
     PathMetric metric = PathMetric::Minimax);
 
+// Single-pass bounded search used by QC to establish whether a strictly lower
+// path exists under an alternate region mask.
+DiscretePath minimax_search_periodic_bounded(
+    const PathGraph& graph,
+    PathNodeIndex start,
+    PathNodeIndex target,
+    const PeriodicSearchConstraint& constraint,
+    double maximum_energy_kjmol);
+
 #endif

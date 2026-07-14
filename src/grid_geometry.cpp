@@ -150,6 +150,50 @@ WrappedFractional GridGeometry::wrap_fractional(const Vector3d& unwrapped) const
     return {{x, y, z}, {a, b, c}};
 }
 
+std::array<int, 3> GridGeometry::nearest_grid_point(
+    const Vector3d& coordinate) const {
+    if (!std::isfinite(coordinate.x) || !std::isfinite(coordinate.y)
+        || !std::isfinite(coordinate.z)) {
+        throw std::invalid_argument("nearest-grid coordinate must be finite");
+    }
+    std::array<int, 3> best = {
+        static_cast<int>(std::llround(coordinate.x)),
+        static_cast<int>(std::llround(coordinate.y)),
+        static_cast<int>(std::llround(coordinate.z))};
+    const Vector3d target = grid_to_cartesian(coordinate);
+    double best_distance = norm(grid_to_cartesian(
+        {static_cast<double>(best[0]), static_cast<double>(best[1]),
+         static_cast<double>(best[2])}) - target);
+    const std::array<double, 3> values = {coordinate.x, coordinate.y, coordinate.z};
+    std::array<int, 3> lower = {};
+    std::array<int, 3> upper = {};
+    for (int axis = 0; axis < 3; ++axis) {
+        const double row_norm = std::sqrt(
+            std::pow(inverse_cell_per_angstrom[axis][0] * dimensions[axis], 2)
+          + std::pow(inverse_cell_per_angstrom[axis][1] * dimensions[axis], 2)
+          + std::pow(inverse_cell_per_angstrom[axis][2] * dimensions[axis], 2));
+        const double bound = row_norm * best_distance + 1.0e-12;
+        lower[axis] = static_cast<int>(std::ceil(values[axis] - bound));
+        upper[axis] = static_cast<int>(std::floor(values[axis] + bound));
+    }
+    for (int z = lower[2]; z <= upper[2]; ++z) {
+        for (int y = lower[1]; y <= upper[1]; ++y) {
+            for (int x = lower[0]; x <= upper[0]; ++x) {
+                const double distance = norm(grid_to_cartesian(
+                    {static_cast<double>(x), static_cast<double>(y),
+                     static_cast<double>(z)}) - target);
+                const std::array<int, 3> candidate = {x, y, z};
+                if (distance < best_distance
+                    || (distance == best_distance && candidate < best)) {
+                    best_distance = distance;
+                    best = candidate;
+                }
+            }
+        }
+    }
+    return best;
+}
+
 double GridGeometry::shortest_voxel_length() const {
     return std::min({norm(voxel_vectors_angstrom[0]),
                      norm(voxel_vectors_angstrom[1]),

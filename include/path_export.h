@@ -4,9 +4,11 @@
 #include "minimax_search.h"
 #include "path_io.h"
 #include "path_smoothing.h"
+#include "path_quality.h"
 #include "basin_labels.h"
 
 #include <cstddef>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -31,11 +33,17 @@ struct PathExportInputs {
     double requested_hard_mask_energy_kjmol = 0.0;
     double search_wall_seconds = 0.0;
     double search_cpu_seconds = 0.0;
+    double bypass_search_wall_seconds = 0.0;
+    double bypass_search_cpu_seconds = 0.0;
     long peak_rss_kib_at_validation = -1;
+    bool lower_unspecified_bypass_found = false;
+    double lower_unspecified_bypass_barrier_kjmol
+        = std::numeric_limits<double>::infinity();
     int frames = 32;
     std::string smoothing = "none";
     double simplification_tolerance_kjmol = 0.0;
     const BasinLabelGrid* basin_labels = nullptr;
+    const HardMaskClearanceField* hard_mask_clearance = nullptr;
 };
 
 struct PathValidationSummary {

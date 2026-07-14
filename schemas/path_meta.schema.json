@@ -21,7 +21,11 @@
     "raw_path_length_angstrom", "export_path_length_angstrom",
     "integrated_energy_kjmol_angstrom",
     "raw_integrated_energy_kjmol_angstrom",
-    "export_integrated_energy_kjmol_angstrom", "validation", "warnings"
+    "export_integrated_energy_kjmol_angstrom", "validation", "warnings",
+    "hard_mask_minimum_clearance_angstrom", "hard_mask_clearance_method",
+    "lower_unspecified_bypass_found", "lower_unspecified_bypass_barrier_kjmol",
+    "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
+    "total_path_search_wall_seconds"
   ],
   "properties": {
     "schema_version": {"const": 1},
@@ -110,6 +114,22 @@
     "path_length_angstrom": {"type": "number", "minimum": 0},
     "raw_path_length_angstrom": {"type": "number", "minimum": 0},
     "export_path_length_angstrom": {"type": "number", "minimum": 0},
+    "hard_mask_minimum_clearance_angstrom": {
+      "oneOf": [{"type": "number", "minimum": 0}, {"const": "not_applicable"}]
+    },
+    "hard_mask_clearance_method": {
+      "const": "periodic_26_neighbor_voxel_interface_distance"
+    },
+    "lower_unspecified_bypass_found": {"type": "boolean"},
+    "lower_unspecified_bypass_barrier_kjmol": {
+      "oneOf": [
+        {"type": "number"},
+        {"const": "not_found_below_selected_barrier"}
+      ]
+    },
+    "bypass_search_wall_seconds": {"type": "number", "minimum": 0},
+    "bypass_search_cpu_seconds": {"type": "number", "minimum": 0},
+    "total_path_search_wall_seconds": {"type": "number", "minimum": 0},
     "validation": {
       "type": "object",
       "required": ["valid", "starts_at_requested_basin", "ends_at_requested_basin",
@@ -121,7 +141,8 @@
                    "smoothed_ordered_regions", "smoothed_crossing_preserved",
                    "resampled_segments_accessible",
                    "resampled_barrier_preserved", "frame_spacing_cv_below_5_percent",
-                   "exact_endpoint_frames", "ts_reference_present", "self_intersection"],
+                   "exact_endpoint_frames", "ts_reference_present", "self_intersection",
+                   "continuous_self_intersection", "abnormal_export_step"],
       "properties": {
         "valid": {"type": "boolean"},
         "starts_at_requested_basin": {"type": "boolean"},
@@ -143,7 +164,9 @@
         "frame_spacing_cv_below_5_percent": {"type": "boolean"},
         "exact_endpoint_frames": {"type": "boolean"},
         "ts_reference_present": {"type": "boolean"},
-        "self_intersection": {"type": "boolean"}
+        "self_intersection": {"type": "boolean"},
+        "continuous_self_intersection": {"type": "boolean"},
+        "abnormal_export_step": {"type": "boolean"}
       }
     },
     "warnings": {"type": "array", "items": {"type": "string"}}

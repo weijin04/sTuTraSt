@@ -46,6 +46,7 @@ set(SOURCES
     src/path_endpoints.cpp
     src/path_simplification.cpp
     src/path_smoothing.cpp
+    src/path_quality.cpp
     src/path_resampling.cpp
     src/path_export.cpp
     src/path_command.cpp
@@ -91,6 +92,7 @@ set(HEADERS
     include/path_endpoints.h
     include/path_simplification.h
     include/path_smoothing.h
+    include/path_quality.h
     include/path_resampling.h
     include/path_export.h
     include/path_command.h
@@ -199,6 +201,16 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_path_smoothing PRIVATE include)
     add_test(NAME path_smoothing COMMAND test_path_smoothing)
+
+    add_executable(test_path_quality
+        tests/test_path_quality.cpp
+        src/grid_geometry.cpp
+        src/potential_grid.cpp
+        src/path_graph.cpp
+        src/path_quality.cpp
+    )
+    target_include_directories(test_path_quality PRIVATE include)
+    add_test(NAME path_quality COMMAND test_path_quality)
 
     add_executable(test_markov_diffusion
         tests/test_markov_diffusion.cpp

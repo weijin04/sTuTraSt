@@ -163,6 +163,19 @@ int main() {
         require_close(path.cost.maximum_energy_kjmol, 5.0);
         require(std::find(path.nodes.begin(), path.nodes.end(), selected_ts) != path.nodes.end());
         require(path.nodes.size() == 5);
+
+        PeriodicSearchConstraint bypass;
+        bypass.required_target_image = {0, 0, 0};
+        bypass.image_extent = 1;
+        bypass.forbidden_nodes.assign(graph.node_count(), 0);
+        bypass.forbidden_nodes[static_cast<std::size_t>(selected_ts)] = 1;
+        const DiscretePath lower = minimax_search_periodic_bounded(
+            graph, start, target, bypass, std::nextafter(5.0, 0.0));
+        require(lower.found);
+        require_close(lower.cost.maximum_energy_kjmol, 1.0);
+        const DiscretePath too_low = minimax_search_periodic_bounded(
+            graph, start, target, bypass, -1.0);
+        require(!too_low.found);
     }
 
     return 0;

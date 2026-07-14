@@ -53,6 +53,31 @@ int main(int argc, char** argv) {
     require_close(wrapped.wrapped.z, 0.5);
     require(wrapped.image.a == 1 && wrapped.image.b == -1 && wrapped.image.c == 2);
 
+    const Vector3d off_grid{2.49, -1.47, 3.51};
+    const auto nearest = geometry.nearest_grid_point(off_grid);
+    const Vector3d off_grid_cartesian = geometry.grid_to_cartesian(off_grid);
+    double brute_distance = std::numeric_limits<double>::infinity();
+    std::array<int, 3> brute = {};
+    for (int z = -3; z <= 7; ++z) {
+        for (int y = -5; y <= 3; ++y) {
+            for (int x = -2; x <= 7; ++x) {
+                const Vector3d difference = geometry.grid_to_cartesian(
+                    {static_cast<double>(x), static_cast<double>(y),
+                     static_cast<double>(z)}) - off_grid_cartesian;
+                const double distance = std::sqrt(
+                    difference.x * difference.x + difference.y * difference.y
+                    + difference.z * difference.z);
+                const std::array<int, 3> candidate = {x, y, z};
+                if (distance < brute_distance
+                    || (distance == brute_distance && candidate < brute)) {
+                    brute_distance = distance;
+                    brute = candidate;
+                }
+            }
+        }
+    }
+    require(nearest == brute);
+
     Grid grid({2, 2, 2});
     std::vector<std::vector<double>> values = {{0.0, 1.0, 2.0, 3.0, 4.0, 5.0},
                                                {6.0, 7.0}};

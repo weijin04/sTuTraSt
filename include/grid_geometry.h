@@ -51,6 +51,8 @@ struct GridGeometry {
     Vector3d fractional_to_cartesian(const Vector3d& unwrapped_fractional) const;
     Vector3d cartesian_to_fractional(const Vector3d& cartesian) const;
     WrappedFractional wrap_fractional(const Vector3d& unwrapped_fractional) const;
+    std::array<int, 3> nearest_grid_point(
+        const Vector3d& unwrapped_grid_coordinate) const;
     double shortest_voxel_length() const;
 };
 

@@ -198,6 +198,7 @@ DiscretePath search_basic_impl(const PathGraph& graph,
     start_record.cost = {
         graph.grid().energy_at(start_coordinate[0], start_coordinate[1], start_coordinate[2]),
         0.0, 0.0, 0.0};
+    if (start_record.cost.maximum_energy_kjmol > barrier_ceiling) return {};
 
     std::unordered_map<DirectionalState, Record, DirectionalStateHash> records;
     records.emplace(start_state, start_record);
@@ -334,6 +335,8 @@ DiscretePath search_periodic_impl(
     start_record.cost = {
         graph.grid().energy_at(start_coordinate[0], start_coordinate[1], start_coordinate[2]),
         0.0, 0.0, 0.0};
+
+    if (start_record.cost.maximum_energy_kjmol > barrier_ceiling) return {};
 
     std::unordered_map<PeriodicState, PeriodicRecord, PeriodicStateHash> records;
     records.emplace(start_state, start_record);
@@ -476,4 +479,18 @@ DiscretePath minimax_search_periodic(
     return search_periodic_impl(
         graph, start, target, constraint, PathMetric::Lexicographic,
         inclusive_barrier(bottleneck.cost.maximum_energy_kjmol), true);
+}
+
+DiscretePath minimax_search_periodic_bounded(
+    const PathGraph& graph,
+    PathNodeIndex start,
+    PathNodeIndex target,
+    const PeriodicSearchConstraint& constraint,
+    double maximum_energy_kjmol) {
+    if (!std::isfinite(maximum_energy_kjmol)) {
+        throw std::invalid_argument("bounded periodic search ceiling must be finite");
+    }
+    return search_periodic_impl(
+        graph, start, target, constraint, PathMetric::Minimax,
+        maximum_energy_kjmol, false);
 }

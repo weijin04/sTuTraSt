@@ -6,6 +6,7 @@
 #include "path_export.h"
 #include "path_endpoints.h"
 #include "path_io.h"
+#include "path_quality.h"
 #include "potential_grid.h"
 #include "sha256.h"
 
@@ -271,6 +272,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             options.hard_mask_energy, options.energy_cutoff);
         graph_options.edge_sampling_spacing_angstrom = options.edge_spacing;
         PathGraph graph(grid, graph_options);
+        const HardMaskClearanceField hard_mask_clearance
+            = compute_hard_mask_clearance(graph);
 
         const auto basis = read_legacy_basis(options.basis, options.index_origin);
         const auto regions = read_legacy_ts_regions(options.ts, options.index_origin);
@@ -381,6 +384,22 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                                          + std::to_string(process.row_id)
                                          + " under the requested mask/crossing constraints");
             }
+            PeriodicSearchConstraint bypass_constraint;
+            bypass_constraint.required_target_image = process.crossing;
+            bypass_constraint.image_extent = constraint.image_extent;
+            bypass_constraint.forbidden_nodes = selected_mask;
+            const auto bypass_wall_start = std::chrono::steady_clock::now();
+            const std::clock_t bypass_cpu_start = std::clock();
+            const DiscretePath lower_bypass = minimax_search_periodic_bounded(
+                graph, graph.encode(start.grid[0], start.grid[1], start.grid[2]),
+                graph.encode(target.grid[0], target.grid[1], target.grid[2]),
+                bypass_constraint,
+                std::nextafter(path.cost.maximum_energy_kjmol,
+                               -std::numeric_limits<double>::infinity()));
+            const double bypass_search_wall_seconds = std::chrono::duration<double>(
+                std::chrono::steady_clock::now() - bypass_wall_start).count();
+            const double bypass_search_cpu_seconds = static_cast<double>(
+                std::clock() - bypass_cpu_start) / CLOCKS_PER_SEC;
             PathExportInputs inputs;
             inputs.grid_path = options.grid;
             inputs.basis_path = options.basis;
@@ -404,8 +423,16 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.requested_hard_mask_energy_kjmol = options.hard_mask_energy;
             inputs.search_wall_seconds = search_wall_seconds;
             inputs.search_cpu_seconds = search_cpu_seconds;
+            inputs.bypass_search_wall_seconds = bypass_search_wall_seconds;
+            inputs.bypass_search_cpu_seconds = bypass_search_cpu_seconds;
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
+            inputs.lower_unspecified_bypass_found = lower_bypass.found;
+            if (lower_bypass.found) {
+                inputs.lower_unspecified_bypass_barrier_kjmol
+                    = lower_bypass.cost.maximum_energy_kjmol;
+            }
             inputs.basin_labels = basin_labels.has_value() ? &*basin_labels : nullptr;
+            inputs.hard_mask_clearance = &hard_mask_clearance;
             inputs.frames = options.frames;
             inputs.smoothing = options.smooth;
             inputs.simplification_tolerance_kjmol = options.smooth_tolerance;
@@ -418,6 +445,10 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             if (!basin_labels.has_value()) {
                 validation.warnings.push_back(
                     "basin interior labels are unavailable in legacy files; only endpoint and TS constraints were audited");
+            }
+            if (lower_bypass.found) {
+                validation.warnings.push_back(
+                    "a strictly lower path avoiding the selected TS group exists");
             }
             validation.warnings.push_back(
                 "PLUMED export requires a framework and the pending alignment-weight gate");

@@ -124,6 +124,12 @@ discrete minimax path, while `export_*` fields describe the validated smoothed
 polyline used for frame generation. The unsuffixed cost fields retain the
 discrete search semantics for schema-version-1 compatibility.
 
+The exporter rejects both repeated unwrapped grid nodes and continuous
+non-adjacent segment intersections. It also reports a periodic 26-neighbor
+voxel-interface distance transform as hard-mask clearance. This clearance is a
+grid-derived centerline diagnostic; it is not a framework van der Waals
+clearance and is `not_applicable` when the cell contains no hard-masked nodes.
+
 ## Equal-arc reference frames
 
 `--frames N` requests 20--200 output frames along the continuous unwrapped

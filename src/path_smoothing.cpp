@@ -19,39 +19,7 @@ double dot(const Vector3d& left, const Vector3d& right) {
 
 PathNodeIndex nearest_grid_node(const PathGraph& graph,
                                 const Vector3d& unwrapped_grid) {
-    const auto& geometry = graph.grid().geometry();
-    const Vector3d cartesian = geometry.grid_to_cartesian(unwrapped_grid);
-    const std::array<int, 3> base = {
-        static_cast<int>(std::floor(unwrapped_grid.x)),
-        static_cast<int>(std::floor(unwrapped_grid.y)),
-        static_cast<int>(std::floor(unwrapped_grid.z))};
-    double best_distance = std::numeric_limits<double>::infinity();
-    std::array<int, 3> best = base;
-    for (int radius = 1; radius <= 32; radius *= 2) {
-        std::array<int, 3> best_offset = {};
-        for (int dz = -radius; dz <= radius + 1; ++dz) {
-            for (int dy = -radius; dy <= radius + 1; ++dy) {
-                for (int dx = -radius; dx <= radius + 1; ++dx) {
-                    const std::array<int, 3> candidate = {
-                        base[0] + dx, base[1] + dy, base[2] + dz};
-                    const Vector3d candidate_cartesian = geometry.grid_to_cartesian(
-                        {static_cast<double>(candidate[0]), static_cast<double>(candidate[1]),
-                         static_cast<double>(candidate[2])});
-                    const double distance = norm(candidate_cartesian - cartesian);
-                    if (distance < best_distance) {
-                        best_distance = distance;
-                        best = candidate;
-                        best_offset = {dx, dy, dz};
-                    }
-                }
-            }
-        }
-        const bool on_boundary = std::any_of(
-            best_offset.begin(), best_offset.end(), [radius](int offset) {
-                return offset == -radius || offset == radius + 1;
-            });
-        if (!on_boundary) return graph.encode(best[0], best[1], best[2]);
-    }
+    const auto best = graph.grid().geometry().nearest_grid_point(unwrapped_grid);
     return graph.encode(best[0], best[1], best[2]);
 }
 

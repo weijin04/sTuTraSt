@@ -1,5 +1,6 @@
 #include "path_export.h"
 
+#include "path_simplification.h"
 #include "path_resampling.h"
 #include "sha256.h"
 
@@ -138,8 +139,38 @@ std::vector<ExportPoint> export_points(
     const DiscretePath& path,
     const std::vector<std::uint8_t>& ts_mask,
     const BasinLabelGrid* basin_labels,
-    int frames) {
+    int frames,
+    double simplification_tolerance_kjmol,
+    std::size_t* simplified_point_count,
+    double* simplification_maximum_checked_energy_kjmol) {
     auto discrete = discrete_export_points(graph, path, ts_mask, basin_labels);
+    std::vector<SimplificationVertex> simplification_vertices;
+    simplification_vertices.reserve(discrete.size());
+    const auto& dimensions_for_simplification = graph.grid().geometry().dimensions;
+    for (const auto& point : discrete) {
+        simplification_vertices.push_back({
+            {point.unwrapped_fractional.x * dimensions_for_simplification[0],
+             point.unwrapped_fractional.y * dimensions_for_simplification[1],
+             point.unwrapped_fractional.z * dimensions_for_simplification[2]},
+            point.cartesian, point.image, point.energy_raw, point.basin_id,
+            point.ts_group_id, point.in_ts});
+    }
+    const PathSimplificationResult simplification = simplify_path_energy_aware(
+        graph, simplification_vertices, path.cost.maximum_energy_kjmol,
+        simplification_tolerance_kjmol);
+    if (simplified_point_count != nullptr) {
+        *simplified_point_count = simplification.retained_indices.size();
+    }
+    if (simplification_maximum_checked_energy_kjmol != nullptr) {
+        *simplification_maximum_checked_energy_kjmol
+            = simplification.maximum_checked_energy_kjmol;
+    }
+    std::vector<ExportPoint> simplified;
+    simplified.reserve(simplification.retained_indices.size());
+    for (const std::size_t index : simplification.retained_indices) {
+        simplified.push_back(discrete[index]);
+    }
+    discrete = std::move(simplified);
     std::vector<Vector3d> cartesian;
     cartesian.reserve(discrete.size());
     for (const auto& point : discrete) cartesian.push_back(point.cartesian);
@@ -246,7 +277,9 @@ std::vector<ExportPoint> export_points(
         if (frames < 200) {
             const int retry_frames = std::min(200, std::max(frames + 1,
                 static_cast<int>(std::ceil(frames * 1.25))));
-            return export_points(graph, path, ts_mask, basin_labels, retry_frames);
+            return export_points(graph, path, ts_mask, basin_labels, retry_frames,
+                                 simplification_tolerance_kjmol, simplified_point_count,
+                                 simplification_maximum_checked_energy_kjmol);
         }
         throw std::runtime_error(
             "equal-arc frame chord-distance CV remains at least 5% at 200 frames");
@@ -274,7 +307,9 @@ std::vector<ExportPoint> export_points(
                 if (frames < 200) {
                     const int retry_frames = std::min(200, std::max(frames + 1,
                         static_cast<int>(std::ceil(frames * 1.25))));
-                    return export_points(graph, path, ts_mask, basin_labels, retry_frames);
+                    return export_points(graph, path, ts_mask, basin_labels, retry_frames,
+                                         simplification_tolerance_kjmol, simplified_point_count,
+                                         simplification_maximum_checked_energy_kjmol);
                 }
                 throw std::runtime_error(
                     "equal-arc output segments enter a hard-masked region at 200 frames");
@@ -282,13 +317,15 @@ std::vector<ExportPoint> export_points(
             resampled_maximum = std::max(resampled_maximum, energy.energy_kjmol);
         }
     }
-    const double barrier_tolerance = 1.0e-10
-        * std::max(1.0, std::abs(path.cost.maximum_energy_kjmol));
+    const double barrier_tolerance = simplification_tolerance_kjmol
+        + 1.0e-10 * std::max(1.0, std::abs(path.cost.maximum_energy_kjmol));
     if (resampled_maximum > path.cost.maximum_energy_kjmol + barrier_tolerance) {
         if (frames < 200) {
             const int retry_frames = std::min(200, std::max(frames + 1,
                 static_cast<int>(std::ceil(frames * 1.25))));
-            return export_points(graph, path, ts_mask, basin_labels, retry_frames);
+            return export_points(graph, path, ts_mask, basin_labels, retry_frames,
+                                 simplification_tolerance_kjmol, simplified_point_count,
+                                 simplification_maximum_checked_energy_kjmol);
         }
         throw std::runtime_error(
             "equal-arc output segments raise the minimax barrier at 200 frames");
@@ -402,7 +439,8 @@ std::size_t validate_path_export_geometry(
     const PathExportInputs& inputs,
     const std::vector<std::uint8_t>& requested_ts_mask) {
     return export_points(
-        graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames).size();
+        graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames,
+        inputs.simplification_tolerance_kjmol, nullptr, nullptr).size();
 }
 
 void write_discrete_path_outputs(
@@ -411,8 +449,12 @@ void write_discrete_path_outputs(
     const PathExportInputs& inputs,
     const std::vector<std::uint8_t>& requested_ts_mask,
     const PathValidationSummary& validation) {
+    std::size_t simplified_point_count = 0;
+    double simplification_maximum_checked_energy_kjmol = 0.0;
     const auto points = export_points(
-        graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames);
+        graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames,
+        inputs.simplification_tolerance_kjmol, &simplified_point_count,
+        &simplification_maximum_checked_energy_kjmol);
     const auto& geometry = graph.grid().geometry();
     const auto maximum_point = std::max_element(
         points.begin(), points.end(),
@@ -596,6 +638,11 @@ void write_discrete_path_outputs(
              << "  \"periodic_crossing\": [" << inputs.process.crossing.a << ','
              << inputs.process.crossing.b << ',' << inputs.process.crossing.c << "],\n"
              << "  \"raw_path_points\": " << path.nodes.size() << ",\n"
+             << "  \"simplified_path_points\": " << simplified_point_count << ",\n"
+             << "  \"simplification_tolerance_kjmol\": "
+             << inputs.simplification_tolerance_kjmol << ",\n"
+             << "  \"simplification_maximum_checked_energy_kjmol\": "
+             << simplification_maximum_checked_energy_kjmol << ",\n"
              << "  \"requested_frames\": " << inputs.frames << ",\n"
              << "  \"export_path_points\": " << points.size() << ",\n"
              << "  \"equal_arc_resampled\": true,\n"
@@ -633,6 +680,8 @@ void write_discrete_path_outputs(
              << (validation.neighbor_steps_valid ? "true" : "false")
              << ", \"ordered_basin_ts_sequence\": "
              << (validation.ordered_basin_ts_sequence ? "true" : "false")
+             << ", \"simplification_preserved_regions\": true"
+             << ", \"simplification_barrier_within_tolerance\": true"
              << ", \"resampled_segments_accessible\": true"
              << ", \"resampled_barrier_preserved\": true"
              << ", \"frame_spacing_cv_below_5_percent\": "

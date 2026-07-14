@@ -86,6 +86,20 @@ artifacts but can audit only endpoints, exported TS regions, and crossing. This
 reduced guarantee is written as a warning rather than silently presented as a
 full basin-region validation.
 
+## Energy-aware simplification
+
+Before frame generation, consecutive duplicate/zero-length points are removed.
+An interior point is removed only when the adjacent Cartesian segments are
+forward-collinear, its basin/TS label is unchanged, it is not a local energy
+extremum, and a dense trilinear check of the replacement segment stays outside
+the hard mask. Endpoints, the path maximum, a TS representative, region
+boundaries, periodic crossings, and direction changes are retained.
+
+`--smooth-tolerance` currently controls the maximum allowed barrier increase
+for simplification as well as reserving the same tolerance for the forthcoming
+energy-aware spline. Its default is zero. Raw and simplified point counts and
+the maximum checked energy are recorded in metadata.
+
 ## Equal-arc reference frames
 
 `--frames N` requests 20--200 output frames along the continuous unwrapped

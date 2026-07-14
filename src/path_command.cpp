@@ -54,6 +54,7 @@ struct Options {
     double hard_mask_energy = 1.0e6;
     double energy_cutoff = 1.0e6;
     double edge_spacing = 0.0;
+    double smooth_tolerance = 0.0;
     PathMetric metric = PathMetric::Minimax;
     std::string smooth = "none";
 };
@@ -131,7 +132,9 @@ Options parse_options(int argc, char** argv) {
             options.frames = integer(value(), option);
         }
         else if (option == "--refine-radius") { (void)number(value(), option); options.refine_radius_set = true; }
-        else if (option == "--smooth-tolerance") { (void)number(value(), option); }
+        else if (option == "--smooth-tolerance") {
+            options.smooth_tolerance = number(value(), option);
+        }
         else if (option == "--framework") { (void)value(); options.framework_set = true; }
         else if (option == "--align-selection" || option == "--displace-selection") {
             (void)value(); options.selections_set = true;
@@ -178,7 +181,8 @@ Options parse_options(int argc, char** argv) {
             "framework-aware alignment and PLUMED export are not available yet; no files were written");
     }
     if (options.hard_mask_energy < 0.0 || options.energy_cutoff < 0.0
-        || options.edge_spacing < 0.0 || options.probe_label.empty()
+        || options.edge_spacing < 0.0 || options.smooth_tolerance < 0.0
+        || options.probe_label.empty()
         || options.force_field_id.empty() || options.charge_version.empty()) {
         throw std::invalid_argument(
             "path energies/spacing must be nonnegative and provenance labels nonempty");
@@ -403,6 +407,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
             inputs.basin_labels = basin_labels.has_value() ? &*basin_labels : nullptr;
             inputs.frames = options.frames;
+            inputs.simplification_tolerance_kjmol = options.smooth_tolerance;
             PathValidationSummary validation = validate_discrete_path(
                 graph, path, inputs, selected_mask);
             if (!validation.valid) {

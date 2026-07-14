@@ -32,6 +32,7 @@ struct PathExportInputs {
     double search_cpu_seconds = 0.0;
     long peak_rss_kib_at_validation = -1;
     int frames = 32;
+    double simplification_tolerance_kjmol = 0.0;
     const BasinLabelGrid* basin_labels = nullptr;
 };
 

@@ -43,6 +43,8 @@ if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+0
    OR NOT direct_json MATCHES "\"valid\": true"
    OR NOT direct_json MATCHES "\"ordered_basin_ts_sequence\": true"
    OR NOT direct_json MATCHES "\"resampled_barrier_preserved\": true"
+   OR NOT direct_json MATCHES "\"simplification_preserved_regions\": true"
+   OR NOT direct_json MATCHES "\"simplified_path_points\": 3"
    OR NOT direct_json MATCHES "\"frame_spacing_cv_below_5_percent\": true"
    OR NOT direct_json MATCHES "\"export_path_points\": 32"
    OR NOT direct_json MATCHES "\"equal_arc_resampled\": true"

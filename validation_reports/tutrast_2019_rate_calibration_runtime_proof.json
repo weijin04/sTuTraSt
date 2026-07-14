@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "purpose": "prove that the explicit legacy transmission coefficient scales actual kMC output",
+  "binary_sha256": "7ca88b1a9a74579e796f6ec8498c8b5dfdd2c8307bd8e5be5230132586d62ad9",
+  "conditions": {
+    "structures": ["AEI", "PAU", "POS"],
+    "temperature_K": 500,
+    "kmc_steps": 100000,
+    "kmc_runs": 1,
+    "seed": 42,
+    "default_transmission_coefficient": 0.5,
+    "calibrated_transmission_coefficient": 0.21699774672670002,
+    "expected_relative_rate_multiplier": 0.43399549345340005
+  },
+  "finite_direction_comparison": [
+    {"structure": "AEI", "axis": "a", "default_cm2_s": 1.744278e-6, "calibrated_cm2_s": 7.57009e-7, "ratio": 0.43399561308461154},
+    {"structure": "PAU", "axis": "b", "default_cm2_s": 8.913988e-6, "calibrated_cm2_s": 3.868631e-6, "ratio": 0.4339955360047602},
+    {"structure": "POS", "axis": "a", "default_cm2_s": 2.819192e-4, "calibrated_cm2_s": 1.223517e-4, "ratio": 0.4339956271158545},
+    {"structure": "POS", "axis": "b", "default_cm2_s": 3.005977e-4, "calibrated_cm2_s": 1.30458e-4, "ratio": 0.43399533662433204},
+    {"structure": "POS", "axis": "c", "default_cm2_s": 2.070167e-4, "calibrated_cm2_s": 8.984433e-5, "ratio": 0.43399556654125004}
+  ],
+  "maximum_absolute_ratio_error": 1.5682906800984497e-7,
+  "topology_and_barrier_effect": "unchanged; zero directions remain zero and all nine breakthrough barriers are identical",
+  "interpretation": "the option changes the transition-rate prefactor in the executable, not only report post-processing"
+}

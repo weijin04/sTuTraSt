@@ -1,0 +1,368 @@
+{
+  "schema_version": 1,
+  "analysis": "structure-grouped diffusion-rate calibration",
+  "source": {
+    "path": "validation_reports/tutrast_2019_ch4_zeolites_500k_long_kmc.json",
+    "sha256": "e5b2f4a457609140947975db46564b67248bf12992db8c000ffd37b2cc0a88d4",
+    "benchmark": "TuTraSt 2019 methane diffusion in all-silica IZA zeolites",
+    "paper_doi": "10.1021/acs.jctc.8b01255"
+  },
+  "validation_design": {
+    "group": "IZA crystal structure; all available axes stay together",
+    "folds": 10,
+    "repeats": 100,
+    "seed": 12039,
+    "positive_reference_directions": 200,
+    "structures": 112,
+    "finite_training_eligible_directions": 197,
+    "zero_or_failed_predictions": 3,
+    "group_leakage_violations": 0
+  },
+  "cross_validated_metrics": {
+    "uncalibrated": {
+      "reference_positive_directions": {
+        "median": 200.0,
+        "percentile_2_5": 200.0,
+        "percentile_97_5": 200.0
+      },
+      "finite_prediction_directions": {
+        "median": 197.0,
+        "percentile_2_5": 197.0,
+        "percentile_97_5": 197.0
+      },
+      "zero_or_failed_predictions": {
+        "median": 3.0,
+        "percentile_2_5": 3.0,
+        "percentile_97_5": 3.0
+      },
+      "within_factor_2_count": {
+        "median": 69.0,
+        "percentile_2_5": 69.0,
+        "percentile_97_5": 69.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.345,
+        "percentile_2_5": 0.345,
+        "percentile_97_5": 0.345
+      },
+      "within_factor_sqrt10_count": {
+        "median": 118.0,
+        "percentile_2_5": 118.0,
+        "percentile_97_5": 118.0
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.59,
+        "percentile_2_5": 0.59,
+        "percentile_97_5": 0.59
+      },
+      "within_factor_10_count": {
+        "median": 184.0,
+        "percentile_2_5": 184.0,
+        "percentile_97_5": 184.0
+      },
+      "within_factor_10_fraction": {
+        "median": 0.92,
+        "percentile_2_5": 0.92,
+        "percentile_97_5": 0.92
+      },
+      "median_absolute_log10_error": {
+        "median": 0.44065117305124524,
+        "percentile_2_5": 0.44065117305124524,
+        "percentile_97_5": 0.44065117305124524
+      },
+      "median_factor_error": {
+        "median": 2.758361440019138,
+        "percentile_2_5": 2.758361440019138,
+        "percentile_97_5": 2.758361440019138
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.4686804897131854,
+        "percentile_2_5": 0.4686804897131854,
+        "percentile_97_5": 0.4686804897131854
+      },
+      "rmse_log10": {
+        "median": 0.5590377638400204,
+        "percentile_2_5": 0.5590377638400204,
+        "percentile_97_5": 0.5590377638400204
+      },
+      "mean_signed_log10_bias": {
+        "median": 0.36251478011532856,
+        "percentile_2_5": 0.36251478011532856,
+        "percentile_97_5": 0.36251478011532856
+      },
+      "spearman_rank_correlation": {
+        "median": 0.6590336180618994,
+        "percentile_2_5": 0.6590336180618994,
+        "percentile_97_5": 0.6590336180618994
+      }
+    },
+    "global_rate_multiplier": {
+      "reference_positive_directions": {
+        "median": 200.0,
+        "percentile_2_5": 200.0,
+        "percentile_97_5": 200.0
+      },
+      "finite_prediction_directions": {
+        "median": 197.0,
+        "percentile_2_5": 197.0,
+        "percentile_97_5": 197.0
+      },
+      "zero_or_failed_predictions": {
+        "median": 3.0,
+        "percentile_2_5": 3.0,
+        "percentile_97_5": 3.0
+      },
+      "within_factor_2_count": {
+        "median": 120.0,
+        "percentile_2_5": 116.0,
+        "percentile_97_5": 123.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.6,
+        "percentile_2_5": 0.58,
+        "percentile_97_5": 0.615
+      },
+      "within_factor_sqrt10_count": {
+        "median": 155.0,
+        "percentile_2_5": 153.0,
+        "percentile_97_5": 157.0
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.775,
+        "percentile_2_5": 0.765,
+        "percentile_97_5": 0.785
+      },
+      "within_factor_10_count": {
+        "median": 191.0,
+        "percentile_2_5": 191.0,
+        "percentile_97_5": 191.0
+      },
+      "within_factor_10_fraction": {
+        "median": 0.955,
+        "percentile_2_5": 0.955,
+        "percentile_97_5": 0.955
+      },
+      "median_absolute_log10_error": {
+        "median": 0.2360184187952563,
+        "percentile_2_5": 0.22660814905797483,
+        "percentile_97_5": 0.244357658304998
+      },
+      "median_factor_error": {
+        "median": 1.7219416054485088,
+        "percentile_2_5": 1.6850320060523842,
+        "percentile_97_5": 1.7553270639691125
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.32102572788208106,
+        "percentile_2_5": 0.31917000819582386,
+        "percentile_97_5": 0.3241114673079315
+      },
+      "rmse_log10": {
+        "median": 0.4292613414605073,
+        "percentile_2_5": 0.4269479092794297,
+        "percentile_97_5": 0.4330425116715447
+      },
+      "mean_signed_log10_bias": {
+        "median": 5.41194085984627e-05,
+        "percentile_2_5": -0.0013626039314778124,
+        "percentile_97_5": 0.0011733166313514212
+      },
+      "spearman_rank_correlation": {
+        "median": 0.65469205679503,
+        "percentile_2_5": 0.6460205494288163,
+        "percentile_97_5": 0.6584631406785141
+      }
+    },
+    "affine_log_diagnostic": {
+      "reference_positive_directions": {
+        "median": 200.0,
+        "percentile_2_5": 200.0,
+        "percentile_97_5": 200.0
+      },
+      "finite_prediction_directions": {
+        "median": 197.0,
+        "percentile_2_5": 197.0,
+        "percentile_97_5": 197.0
+      },
+      "zero_or_failed_predictions": {
+        "median": 3.0,
+        "percentile_2_5": 3.0,
+        "percentile_97_5": 3.0
+      },
+      "within_factor_2_count": {
+        "median": 122.0,
+        "percentile_2_5": 119.0,
+        "percentile_97_5": 126.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.61,
+        "percentile_2_5": 0.595,
+        "percentile_97_5": 0.63
+      },
+      "within_factor_sqrt10_count": {
+        "median": 163.0,
+        "percentile_2_5": 161.0,
+        "percentile_97_5": 164.0
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.815,
+        "percentile_2_5": 0.805,
+        "percentile_97_5": 0.82
+      },
+      "within_factor_10_count": {
+        "median": 193.0,
+        "percentile_2_5": 193.0,
+        "percentile_97_5": 193.0
+      },
+      "within_factor_10_fraction": {
+        "median": 0.965,
+        "percentile_2_5": 0.965,
+        "percentile_97_5": 0.965
+      },
+      "median_absolute_log10_error": {
+        "median": 0.23598849686777612,
+        "percentile_2_5": 0.22919237282876154,
+        "percentile_97_5": 0.24387038489348703
+      },
+      "median_factor_error": {
+        "median": 1.7218229703466876,
+        "percentile_2_5": 1.6950891815364197,
+        "percentile_97_5": 1.7533571428406125
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.3004887208835407,
+        "percentile_2_5": 0.2978112569560262,
+        "percentile_97_5": 0.3046276658570146
+      },
+      "rmse_log10": {
+        "median": 0.39547297149840227,
+        "percentile_2_5": 0.39235999052302817,
+        "percentile_97_5": 0.4009050452921679
+      },
+      "mean_signed_log10_bias": {
+        "median": -0.00017874627454813894,
+        "percentile_2_5": -0.0033877074943920223,
+        "percentile_97_5": 0.0022846624379534793
+      },
+      "spearman_rank_correlation": {
+        "median": 0.6505192293807232,
+        "percentile_2_5": 0.6404711284606136,
+        "percentile_97_5": 0.6545531456698969
+      }
+    },
+    "barrier_rate_diagnostic": {
+      "reference_positive_directions": {
+        "median": 200.0,
+        "percentile_2_5": 200.0,
+        "percentile_97_5": 200.0
+      },
+      "finite_prediction_directions": {
+        "median": 197.0,
+        "percentile_2_5": 197.0,
+        "percentile_97_5": 197.0
+      },
+      "zero_or_failed_predictions": {
+        "median": 3.0,
+        "percentile_2_5": 3.0,
+        "percentile_97_5": 3.0
+      },
+      "within_factor_2_count": {
+        "median": 117.0,
+        "percentile_2_5": 114.0,
+        "percentile_97_5": 120.0
+      },
+      "within_factor_2_fraction": {
+        "median": 0.585,
+        "percentile_2_5": 0.57,
+        "percentile_97_5": 0.6
+      },
+      "within_factor_sqrt10_count": {
+        "median": 158.0,
+        "percentile_2_5": 155.0,
+        "percentile_97_5": 159.52499999999998
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.79,
+        "percentile_2_5": 0.775,
+        "percentile_97_5": 0.797625
+      },
+      "within_factor_10_count": {
+        "median": 190.0,
+        "percentile_2_5": 190.0,
+        "percentile_97_5": 190.52499999999998
+      },
+      "within_factor_10_fraction": {
+        "median": 0.95,
+        "percentile_2_5": 0.95,
+        "percentile_97_5": 0.9526249999999999
+      },
+      "median_absolute_log10_error": {
+        "median": 0.24509419396718024,
+        "percentile_2_5": 0.23496210753412497,
+        "percentile_97_5": 0.25583592442291336
+      },
+      "median_factor_error": {
+        "median": 1.7583050002505658,
+        "percentile_2_5": 1.7177585394688375,
+        "percentile_97_5": 1.8023367075330492
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.319446769355458,
+        "percentile_2_5": 0.3164286303035614,
+        "percentile_97_5": 0.3233711894264132
+      },
+      "rmse_log10": {
+        "median": 0.4259217168203796,
+        "percentile_2_5": 0.42205301791677075,
+        "percentile_97_5": 0.430624031018441
+      },
+      "mean_signed_log10_bias": {
+        "median": -0.00013528581138379483,
+        "percentile_2_5": -0.003647658212970576,
+        "percentile_97_5": 0.002644042122495174
+      },
+      "spearman_rank_correlation": {
+        "median": 0.6453685304301693,
+        "percentile_2_5": 0.636271970717221,
+        "percentile_97_5": 0.6502209236255647
+      }
+    }
+  },
+  "selected_model": {
+    "id": "global_rate_multiplier",
+    "reason": "single physically interpretable parameter; higher-capacity diagnostics do not justify their transfer risk",
+    "full_data_fit_is_not_holdout_evidence": true,
+    "full_data_log10_correction": -0.36251478011532856,
+    "relative_rate_multiplier": 0.43399549345340005,
+    "historical_transmission_coefficient": 0.5,
+    "absolute_transmission_coefficient": 0.21699774672670002,
+    "structure_bootstrap_95_interval_relative_multiplier": [
+      0.3659492590090804,
+      0.521943806640307
+    ],
+    "structure_bootstrap_samples": 5000,
+    "full_data_resubstitution_diagnostic": {
+      "reference_positive_directions": 200,
+      "finite_prediction_directions": 197,
+      "zero_or_failed_predictions": 3,
+      "within_factor_2_count": 124,
+      "within_factor_2_fraction": 0.62,
+      "within_factor_sqrt10_count": 156,
+      "within_factor_sqrt10_fraction": 0.78,
+      "within_factor_10_count": 191,
+      "within_factor_10_fraction": 0.955,
+      "median_absolute_log10_error": 0.23294666869217462,
+      "median_factor_error": 1.7098053383172165,
+      "mean_absolute_log10_error": 0.31870226518422407,
+      "rmse_log10": 0.4255658064238542,
+      "mean_signed_log10_bias": -1.1722151732082872e-16,
+      "spearman_rank_correlation": 0.6590336180618994
+    }
+  },
+  "interpretation_limits": [
+    "Grouped cross-validation predicts withheld crystals but reuses one public benchmark; it is not an external blind benchmark.",
+    "The MD target is a same-force-field computational reference, not experimental ground truth.",
+    "A global rate multiplier cannot change topology, rank ordering, or zero/nonzero classification.",
+    "The fitted profile is validated only for CH4 in rigid all-silica zeolites at 500 K under the source benchmark conditions."
+  ]
+}

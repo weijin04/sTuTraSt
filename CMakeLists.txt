@@ -224,6 +224,12 @@ if(BUILD_TESTING)
             COMMAND ${Python3_EXECUTABLE}
                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_reference_transport.py
         )
+        add_test(
+            NAME rate_calibration
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_rate_calibration.py
+                ${CMAKE_CURRENT_SOURCE_DIR}/scripts/evaluate_rate_calibration.py
+        )
     endif()
 
     add_executable(test_minimax_search

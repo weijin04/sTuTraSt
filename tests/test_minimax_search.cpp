@@ -257,5 +257,189 @@ int main() {
         require(paths.candidates[1].maximum_overlap_fraction < 0.75);
     }
 
+    {
+        // Synthetic 1: a nonperiodic straight channel with known barrier 2.
+        const std::array<int, 3> dimensions = {7, 5, 3};
+        std::vector<double> energies(7 * 5 * 3, 100.0);
+        for (int x = 1; x <= 5; ++x) {
+            energies[index(x, 2, 1, dimensions)] = x == 3 ? 2.0 : 0.0;
+        }
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, graph.encode(1, 2, 1), graph.encode(5, 2, 1), constraint);
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 2.0);
+        require_close(path.cost.path_length_angstrom, 4.0);
+    }
+
+    {
+        // Synthetic 3: a narrow S-shaped channel cannot collapse to a chord.
+        const std::array<int, 3> dimensions = {9, 9, 3};
+        std::vector<double> energies(9 * 9 * 3, 100.0);
+        for (int x = 1; x <= 4; ++x) energies[index(x, 7, 1, dimensions)] = 0.0;
+        for (int y = 4; y <= 7; ++y) energies[index(4, y, 1, dimensions)] = 0.0;
+        for (int x = 4; x <= 7; ++x) energies[index(x, 4, 1, dimensions)] = 0.0;
+        for (int y = 1; y <= 4; ++y) energies[index(7, y, 1, dimensions)] = 0.0;
+        energies[index(5, 4, 1, dimensions)] = 3.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, graph.encode(1, 7, 1), graph.encode(7, 1, 1), constraint,
+            PathMetric::Lexicographic);
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 3.0);
+        require_close(path.cost.path_length_angstrom, 12.0);
+        require(path.cost.curvature_proxy >= 3.0 * 1.5707963267948966 - 1.0e-10);
+    }
+
+    {
+        // Synthetic 4: the two cavities are offset in both y and z.
+        const std::array<int, 3> dimensions = {9, 9, 9};
+        std::vector<double> energies(9 * 9 * 9, 100.0);
+        for (int x = 1; x <= 4; ++x) energies[index(x, 1, 1, dimensions)] = 0.0;
+        for (int y = 1; y <= 5; ++y) energies[index(4, y, 1, dimensions)] = 0.0;
+        for (int z = 1; z <= 6; ++z) energies[index(4, 5, z, dimensions)] = 0.0;
+        for (int x = 4; x <= 7; ++x) energies[index(x, 5, 6, dimensions)] = 0.0;
+        energies[index(4, 5, 3, dimensions)] = 4.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, graph.encode(1, 1, 1), graph.encode(7, 5, 6), constraint,
+            PathMetric::Lexicographic);
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 4.0);
+        bool changed_y = false;
+        bool changed_z = false;
+        for (const PathNodeIndex node : path.nodes) {
+            const auto point = graph.decode(node);
+            changed_y = changed_y || point[1] != 1;
+            changed_z = changed_z || point[2] != 1;
+        }
+        require(changed_y && changed_z);
+    }
+
+    {
+        // Synthetic 9: one self path winds through two periodic directions.
+        const std::array<int, 3> dimensions = {4, 4, 1};
+        PotentialGrid grid(orthogonal_geometry(dimensions),
+                           std::vector<double>(16, 0.0));
+        PathGraph graph(grid, {NeighborConnectivity::Six, 1.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {1, 1, 0};
+        constraint.image_extent = 2;
+        const PathNodeIndex origin = graph.encode(0, 0, 0);
+        const DiscretePath path = minimax_search_periodic(
+            graph, origin, origin, constraint, PathMetric::Lexicographic);
+        require(path.found);
+        require(path.images.back().a == 1 && path.images.back().b == 1);
+        require_close(path.cost.path_length_angstrom, 8.0);
+    }
+
+    {
+        // Synthetic 10: a triclinic periodic path uses the full cell matrix.
+        const GridGeometry geometry = GridGeometry::create(
+            {5, 3, 2}, {}, {{{1.0, 0.0, 0.0},
+                             {0.5, 1.0, 0.0},
+                             {0.2, 0.1, 1.0}}}, 1);
+        std::vector<double> energies(5 * 3 * 2, 100.0);
+        for (int x = 0; x < 5; ++x) {
+            energies[index(x, 1, 0, geometry.dimensions)] = x == 2 ? 2.0 : 0.0;
+        }
+        PotentialGrid grid(geometry, energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {1, 0, 0};
+        constraint.image_extent = 1;
+        const PathNodeIndex origin = graph.encode(0, 1, 0);
+        const DiscretePath path = minimax_search_periodic(
+            graph, origin, origin, constraint, PathMetric::Lexicographic);
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 2.0);
+        require_close(path.cost.path_length_angstrom, 5.0);
+    }
+
+    {
+        // Synthetic 12: two finite islands are completely disconnected.
+        const std::array<int, 3> dimensions = {7, 5, 3};
+        std::vector<double> energies(7 * 5 * 3, 100.0);
+        energies[index(1, 2, 1, dimensions)] = 0.0;
+        energies[index(2, 2, 1, dimensions)] = 0.0;
+        energies[index(4, 2, 1, dimensions)] = 0.0;
+        energies[index(5, 2, 1, dimensions)] = 0.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, graph.encode(1, 2, 1), graph.encode(5, 2, 1), constraint);
+        require(!path.found);
+    }
+
+    {
+        // Synthetic 13: two equal-energy TS points yield two equal bottlenecks.
+        const std::array<int, 3> dimensions = {9, 7, 1};
+        std::vector<double> energies(63, 100.0);
+        for (int y = 1; y <= 5; ++y) {
+            energies[index(1, y, 0, dimensions)] = 0.0;
+            energies[index(7, y, 0, dimensions)] = 0.0;
+        }
+        for (int x = 1; x <= 7; ++x) {
+            energies[index(x, 1, 0, dimensions)] = 0.0;
+            energies[index(x, 5, 0, dimensions)] = 0.0;
+        }
+        energies[index(4, 1, 0, dimensions)] = 2.0;
+        energies[index(4, 5, 0, dimensions)] = 2.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        constraint.require_region_passage = true;
+        constraint.required_region.assign(graph.node_count(), 0);
+        constraint.required_region[graph.encode(4, 1, 0)] = 1;
+        constraint.required_region[graph.encode(4, 5, 0)] = 1;
+        const KPathSearchResult paths = search_topologically_distinct_paths(
+            graph, graph.encode(1, 3, 0), graph.encode(7, 3, 0), constraint,
+            PathMetric::Lexicographic, 2);
+        require(paths.candidates.size() == 2);
+        require_close(paths.candidates[0].path.cost.maximum_energy_kjmol, 2.0);
+        require_close(paths.candidates[1].path.cost.maximum_energy_kjmol, 2.0);
+    }
+
+    {
+        // Synthetic 14: a high-curvature narrow staircase retains five turns.
+        const std::array<int, 3> dimensions = {9, 9, 3};
+        std::vector<double> energies(9 * 9 * 3, 100.0);
+        for (int x = 1; x <= 3; ++x) energies[index(x, 1, 1, dimensions)] = 0.0;
+        for (int y = 1; y <= 3; ++y) energies[index(3, y, 1, dimensions)] = 0.0;
+        for (int x = 3; x <= 5; ++x) energies[index(x, 3, 1, dimensions)] = 0.0;
+        for (int y = 3; y <= 5; ++y) energies[index(5, y, 1, dimensions)] = 0.0;
+        for (int x = 5; x <= 7; ++x) energies[index(x, 5, 1, dimensions)] = 0.0;
+        for (int y = 5; y <= 7; ++y) energies[index(7, y, 1, dimensions)] = 0.0;
+        energies[index(5, 4, 1, dimensions)] = 7.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, graph.encode(1, 1, 1), graph.encode(7, 7, 1), constraint,
+            PathMetric::Lexicographic);
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 7.0);
+        require(path.cost.curvature_proxy >= 5.0 * 1.5707963267948966 - 1.0e-10);
+    }
+
     return 0;
 }

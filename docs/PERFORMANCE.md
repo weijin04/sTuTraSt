@@ -130,3 +130,29 @@ the non-empty periodic distance transform without changing the accepted
 paths. The like-for-like 250 kJ/mol result is 19.6% faster than the earlier
 21.10 s batch despite the additional QC. These are single-run wall-clock
 measurements, not statistical performance intervals.
+
+### Multi-path and coarse/fine regression cost
+
+Commit `cb6ddf9` was checked with the deterministic 9 x 7 x 1 competing-channel
+fixture. The two routes pass different points of one TS group and have known
+original-grid barriers of 2 and 3 kJ/mol.
+
+| Mode | Searches | Paths | Search wall | Search CPU | Peak RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| distinct `--k-paths 2` | 10 deviation searches | 2 | 1.41 ms | 1.41 ms | 4,656 KiB |
+| `--coarse-factor 2 --refine-radius 1.5` | coarse + corridor refine | 1 | 0.186 ms | 0.186 ms | 4,812 KiB |
+
+The coarse guide reported 0 kJ/mol because block reduction is deliberately
+optimistic, while the retained fine path remained 2 kJ/mol. Metadata therefore
+records `final_barrier_source=original_grid`. The fine corridor contained 62
+of 63 wrapped nodes in this deliberately tiny smoke fixture, so this number is
+a correctness regression, not evidence of large-grid acceleration.
+
+Multi-path search reuses the loaded grid and implicit neighbor generator. It
+stores only accepted/candidate paths plus predecessor-based search state; its
+deviation-search budget is fixed at 4,096 rather than growing quadratically
+with grid-node count. Coarse corridor construction rasterizes segment bounding
+boxes in Cartesian space and does not compare every grid point against every
+centerline segment. Large-grid speedup remains input-dependent and must be
+reported from supplied benchmark inputs rather than inferred from this small
+fixture.

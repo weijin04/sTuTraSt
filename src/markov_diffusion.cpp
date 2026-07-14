@@ -138,6 +138,71 @@ std::vector<std::vector<std::size_t>> strongly_connected_components(
     return components;
 }
 
+std::vector<PeriodicImage> independent_periodic_windings(
+    std::size_t state_count, const std::vector<NetworkEdge>& edges) {
+    struct Step { std::size_t neighbor; PeriodicImage delta; };
+    std::vector<std::vector<Step>> adjacency(state_count);
+    for (const NetworkEdge& edge : edges) {
+        if (edge.rate_per_s == 0.0) continue;
+        adjacency[edge.from].push_back({edge.to, edge.crossing});
+        adjacency[edge.to].push_back(
+            {edge.from, {-edge.crossing.a, -edge.crossing.b, -edge.crossing.c}});
+    }
+    std::vector<bool> assigned(state_count, false);
+    std::vector<PeriodicImage> image(state_count);
+    for (std::size_t root = 0; root < state_count; ++root) {
+        if (assigned[root]) continue;
+        assigned[root] = true;
+        std::queue<std::size_t> queue;
+        queue.push(root);
+        while (!queue.empty()) {
+            const std::size_t node = queue.front();
+            queue.pop();
+            for (const Step& step : adjacency[node]) {
+                if (assigned[step.neighbor]) continue;
+                image[step.neighbor] = {
+                    image[node].a + step.delta.a,
+                    image[node].b + step.delta.b,
+                    image[node].c + step.delta.c};
+                assigned[step.neighbor] = true;
+                queue.push(step.neighbor);
+            }
+        }
+    }
+    std::vector<std::array<double, 3>> basis;
+    std::vector<PeriodicImage> independent;
+    for (const NetworkEdge& edge : edges) {
+        if (edge.rate_per_s == 0.0) continue;
+        const PeriodicImage winding{
+            image[edge.from].a + edge.crossing.a - image[edge.to].a,
+            image[edge.from].b + edge.crossing.b - image[edge.to].b,
+            image[edge.from].c + edge.crossing.c - image[edge.to].c};
+        std::array<double, 3> vector = {
+            static_cast<double>(winding.a),
+            static_cast<double>(winding.b),
+            static_cast<double>(winding.c)};
+        for (const auto& pivot : basis) {
+            int axis = 0;
+            while (axis < 3 && std::abs(pivot[axis]) < 1.0e-12) ++axis;
+            if (axis < 3) {
+                const double factor = vector[axis] / pivot[axis];
+                for (int column = axis; column < 3; ++column) {
+                    vector[column] -= factor * pivot[column];
+                }
+            }
+        }
+        int pivot_axis = 0;
+        while (pivot_axis < 3 && std::abs(vector[pivot_axis]) < 1.0e-12) ++pivot_axis;
+        if (pivot_axis == 3) continue;
+        const double scale = vector[pivot_axis];
+        for (int column = pivot_axis; column < 3; ++column) vector[column] /= scale;
+        basis.push_back(vector);
+        independent.push_back(winding);
+        if (basis.size() == 3) break;
+    }
+    return independent;
+}
+
 double stationary_residual(const SparseGenerator& generator,
                            const std::vector<NetworkState>& states) {
     Vector residual(states.size(), 0.0);
@@ -408,6 +473,8 @@ DiffusionTensorResult solve_periodic_markov_diffusion(
     result.connected = strongly_connected(states.size(), edges);
     result.detailed_balance = detailed_balance_report(
         states, edges, options.detailed_balance_tolerance);
+    result.independent_windings = independent_periodic_windings(states.size(), edges);
+    result.winding_rank = static_cast<int>(result.independent_windings.size());
     if (result.stationary_residual > options.stationary_tolerance) {
         result.warnings.push_back("provided equilibrium distribution is not stationary");
         return result;
@@ -558,6 +625,10 @@ DiffusionTensorResult solve_periodic_markov_diffusion(
         [&](double residual) { return residual <= options.solver_tolerance; });
     if (!result.detailed_balance.within_tolerance) {
         result.warnings.push_back("detailed-balance audit exceeds tolerance");
+    }
+    if (result.effective_dimension != result.winding_rank) {
+        result.warnings.push_back(
+            "diffusion eigenspace dimension differs from periodic winding rank");
     }
     return result;
 }

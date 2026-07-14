@@ -262,6 +262,14 @@ void write_diffusion_outputs(const std::string& prefix,
         write_json_number(file, result.condition_number);
         file << ",\n"
              << "  \"effective_dimension\": " << result.effective_dimension << ",\n"
+             << "  \"winding_rank\": " << result.winding_rank << ",\n"
+             << "  \"independent_windings\": [";
+        for (std::size_t index = 0; index < result.independent_windings.size(); ++index) {
+            if (index != 0) file << ", ";
+            const auto& winding = result.independent_windings[index];
+            file << '[' << winding.a << ", " << winding.b << ", " << winding.c << ']';
+        }
+        file << "],\n"
              << "  \"stationary_residual\": " << result.stationary_residual << ",\n"
              << "  \"generator_row_sum_residual\": "
              << result.generator_row_sum_residual << ",\n"
@@ -294,10 +302,20 @@ void write_diffusion_outputs(const std::string& prefix,
                      << component.tensor_m2_per_s[row][1] << ", "
                      << component.tensor_m2_per_s[row][2] << ']';
             }
+            file << "], \"warnings\": [";
+            for (std::size_t warning = 0; warning < component.warnings.size(); ++warning) {
+                if (warning != 0) file << ", ";
+                write_json_string(file, component.warnings[warning]);
+            }
             file << "]}";
         }
         file << (result.components.empty() ? "]" : "\n  ]")
-             << "\n}\n";
+             << ",\n  \"warnings\": [";
+        for (std::size_t index = 0; index < result.warnings.size(); ++index) {
+            if (index != 0) file << ", ";
+            write_json_string(file, result.warnings[index]);
+        }
+        file << "]\n}\n";
     }
     {
         std::ofstream file(output_path(prefix, "diffusion_eigenvectors.csv"));

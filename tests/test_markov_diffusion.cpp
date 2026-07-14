@@ -38,6 +38,7 @@ int main() {
         require_close(result.tensor_m2_per_s[0][0], 2.0e-18);
         require_close(result.tensor_m2_per_s[1][1], 0.0);
         require(result.effective_dimension == 1);
+        require(result.winding_rank == 1);
         require(result.detailed_balance.within_tolerance);
     }
 
@@ -59,6 +60,7 @@ int main() {
         require_close(result.tensor_m2_per_s[0][1], 1.0e-18);
         require_close(result.tensor_m2_per_s[1][1], 2.0e-18);
         require(result.effective_dimension == 2);
+        require(result.winding_rank == 2);
     }
 
     {
@@ -76,6 +78,7 @@ int main() {
         require(result.connected && result.converged);
         require(std::abs(result.trace_m2_per_s) < 1.0e-40);
         require(result.effective_dimension == 0);
+        require(result.winding_rank == 0);
     }
 
     {

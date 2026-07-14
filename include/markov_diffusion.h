@@ -64,6 +64,8 @@ struct DiffusionTensorResult {
     double trace_m2_per_s = 0.0;
     double condition_number = 0.0;
     int effective_dimension = 0;
+    int winding_rank = 0;
+    std::vector<PeriodicImage> independent_windings;
     std::array<double, 3> stationary_drift_m_per_s = {0.0, 0.0, 0.0};
     double stationary_residual = 0.0;
     double generator_row_sum_residual = 0.0;

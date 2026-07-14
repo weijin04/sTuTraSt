@@ -42,6 +42,7 @@ set(SOURCES
     src/minimax_search.cpp
     src/platform_schema.cpp
     src/upgrade_policy.cpp
+    src/markov_diffusion.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -75,6 +76,7 @@ set(HEADERS
     include/minimax_search.h
     include/platform_schema.h
     include/upgrade_policy.h
+    include/markov_diffusion.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -113,6 +115,14 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_platform_schema PRIVATE include)
     add_test(NAME platform_schema COMMAND test_platform_schema)
+
+    add_executable(test_markov_diffusion
+        tests/test_markov_diffusion.cpp
+        src/grid_geometry.cpp
+        src/markov_diffusion.cpp
+    )
+    target_include_directories(test_markov_diffusion PRIVATE include)
+    add_test(NAME markov_diffusion COMMAND test_markov_diffusion)
 
     add_executable(test_grid_geometry
         tests/test_grid_geometry.cpp

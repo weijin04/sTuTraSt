@@ -8,9 +8,10 @@ confidence grade or replaced with a zero-valued result.
 - Canonical MIP-203 Kr/Xe potential grids, basin/TS files, and process crossing
   data are absent. The bundled Kr/Xe pair is a synthetic workflow regression,
   not a MIP-203 prediction.
-- A matched public dataset containing direct mixture transport for both a rigid
-  framework and a flexible framework has not been integrated. The V2.3
-  equation-recovery fixture validates the adapter, not physical accuracy.
+- Public aggregate mixture-transport checks cover rigid siliceous FAU and a
+  restrained-flexible MEFMEQ membrane. They validate digitized model/NEMD
+  agreement and lossless import of reported permeabilities, respectively; no
+  engine-native trajectories or independent reproduction inputs are bundled.
 - The fixed simulation force-field contract is UFF + Greathouse with
   Lorentz--Berthelot mixing, `O_carb` 70.5 K/3.11 angstrom and `C` 47 K/3.74
   angstrom. Imported external results retain their own provenance and are not
@@ -31,8 +32,9 @@ confidence grade or replaced with a zero-valued result.
 
 - Workflow CSV has no quoted-field parser; fields and paths cannot contain
   commas. Arguments files avoid shell parsing and contain one token per line.
-- Workflow scheduling is serial. Scientific kernels and independent conformer
-  and kMC work can use OpenMP, but the workflow DAG itself is not parallel.
+- Workflow-ready DAG tasks can run concurrently with `--jobs`; the default is
+  one task. Nested OpenMP/thread settings remain the user's responsibility, so
+  oversubscription can erase parallel gains.
 - The immutable cache restores all regular files sharing a task output prefix;
   files written elsewhere by an external adapter are not discovered automatically.
 - The mixture solver is dense and cubic in component count. This is suitable

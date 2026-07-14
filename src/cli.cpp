@@ -247,6 +247,7 @@ void print_workflow_help(std::ostream& out) {
         << "  --manifest <workflow_tasks.csv>\n"
         << "  --cache-dir <path>\n"
         << "  --output-prefix <path>\n"
+        << "  --jobs <1..256>                 Dependency-aware task concurrency; default: 1\n"
         << "  --fail-fast                     Stop after first failed task\n";
 }
 

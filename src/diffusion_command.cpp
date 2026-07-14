@@ -162,8 +162,8 @@ int run_diffusion_command(int argc, char** argv, std::ostream& out, std::ostream
             edge.transmission_coefficient = kappa;
             edge.rate_per_s = network.input_rates_per_s[index] * kappa;
         }
-        for (const auto& [edge_id, unused] : overrides) {
-            (void)unused;
+        for (const auto& override_entry : overrides) {
+            const std::string& edge_id = override_entry.first;
             const bool present = std::any_of(
                 network.edges.begin(), network.edges.end(),
                 [&](const NetworkEdge& edge) { return edge.id == edge_id; });

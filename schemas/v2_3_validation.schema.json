@@ -6,7 +6,8 @@
   "required": [
     "schema_version", "scope", "git_commit", "generated_at_utc",
     "force_field", "tests", "schemas", "synthetic_nemd",
-    "negative_tests", "performance", "remaining_gate", "status"
+    "negative_tests", "public_reference_transport", "performance",
+    "remaining_gate", "status"
   ],
   "properties": {
     "schema_version": {"const": 1},
@@ -55,6 +56,16 @@
       "required": ["nonstationary", "nonconservative", "nonlinear", "finite_size_sensitive"],
       "additionalProperties": {"const": "passed"}
     },
+    "public_reference_transport": {
+      "type": "object",
+      "required": ["rigid_cases", "restrained_flexible_cases", "report", "status"],
+      "properties": {
+        "rigid_cases": {"type": "integer", "minimum": 1},
+        "restrained_flexible_cases": {"type": "integer", "minimum": 1},
+        "report": {"type": "string", "minLength": 1},
+        "status": {"const": "passed"}
+      }
+    },
     "performance": {
       "type": "object",
       "required": ["cli_repetitions", "mean_wall_ms", "single_peak_rss_kib"],
@@ -64,8 +75,8 @@
         "single_peak_rss_kib": {"type": "integer", "minimum": 1}
       }
     },
-    "remaining_gate": {"const": "rigid_and_flexible_external_reference_transport_pending"},
-    "status": {"const": "adapter_passed_reference_cases_pending"}
+    "remaining_gate": {"const": "none_public_aggregate_reference_gate_passed"},
+    "status": {"const": "passed_with_aggregate_reference_limits"}
   },
   "$defs": {
     "tests": {

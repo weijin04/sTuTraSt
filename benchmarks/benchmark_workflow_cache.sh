@@ -39,12 +39,16 @@ run_warm() {
     done
 }
 
-cold_start=$(date +%s%N)
+now_ns() {
+    python3 -c 'import time; print(time.perf_counter_ns())'
+}
+
+cold_start=$(now_ns)
 run_cold
-cold_end=$(date +%s%N)
-warm_start=$(date +%s%N)
+cold_end=$(now_ns)
+warm_start=$(now_ns)
 run_warm
-warm_end=$(date +%s%N)
+warm_end=$(now_ns)
 
 awk -v cold_ns=$((cold_end - cold_start)) \
     -v warm_ns=$((warm_end - warm_start)) \
@@ -57,4 +61,3 @@ awk -v cold_ns=$((cold_end - cold_start)) \
             cold_ms, warm_ms, cold_ms / repetitions, warm_ms / repetitions,
             cold_ms / warm_ms;
     }'
-

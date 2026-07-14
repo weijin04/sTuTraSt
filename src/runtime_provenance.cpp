@@ -7,6 +7,10 @@
 #include <stdexcept>
 #include <sys/resource.h>
 
+#ifdef __APPLE__
+#include <sys/sysctl.h>
+#endif
+
 #ifdef _OPENMP
 #include <omp.h>
 #endif
@@ -31,6 +35,19 @@ std::string utc_now() {
 }
 
 std::string cpu_model() {
+#ifdef __APPLE__
+    std::size_t size = 0;
+    if (sysctlbyname("machdep.cpu.brand_string", nullptr, &size, nullptr, 0) == 0
+        && size > 1) {
+        std::string value(size, '\0');
+        if (sysctlbyname(
+                "machdep.cpu.brand_string", value.data(), &size, nullptr, 0) == 0) {
+            value.resize(value.find('\0'));
+            return value;
+        }
+    }
+    return "unknown";
+#else
     std::ifstream input("/proc/cpuinfo");
     std::string line;
     while (std::getline(input, line)) {
@@ -42,6 +59,7 @@ std::string cpu_model() {
         return first == std::string::npos ? "unknown" : line.substr(first);
     }
     return "unknown";
+#endif
 }
 
 std::string compiler_version() {
@@ -56,7 +74,12 @@ std::string compiler_version() {
 
 long peak_rss_kib() {
     rusage usage = {};
-    return getrusage(RUSAGE_SELF, &usage) == 0 ? usage.ru_maxrss : -1;
+    if (getrusage(RUSAGE_SELF, &usage) != 0) return -1;
+#ifdef __APPLE__
+    return usage.ru_maxrss / 1024;
+#else
+    return usage.ru_maxrss;
+#endif
 }
 
 }  // namespace

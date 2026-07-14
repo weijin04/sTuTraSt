@@ -29,7 +29,8 @@ scientific defaults hidden in a scripting layer.
 
 The unified workflow supports restart counts, parent dependencies, failure
 isolation, typed `not_computed` values, immutable content-addressed caching, and
-machine- and human-readable summaries.
+machine- and human-readable summaries. Ready tasks run concurrently up to
+`--jobs N` while result ordering remains the manifest order.
 
 ## Python
 
@@ -45,13 +46,19 @@ The scripts below are executable entry points rather than pseudocode:
 ```bash
 examples/run_multifidelity_workflow.sh example_output/workflow
 examples/run_kr_xe_pair.sh example_output/kr_xe
+examples/run_reference_transport_validation.sh
+examples/run_mip203_kr_xe.sh canonical_asset_dir example_output/mip203
 examples/grid_to_plumed.sh example_output/plumed
 examples/grid_to_diffusion.sh case_dir example_output/diffusion
 ```
 
 The first demonstrates a cached multi-stage workflow. The Kr/Xe inputs are
-explicitly synthetic regression fixtures, not MIP-203 predictions. The PLUMED
-script exercises the complete grid-to-reference export path.
+explicitly synthetic regression fixtures, not MIP-203 predictions. The public
+reference script checks rigid FAU and restrained-flexible MEFMEQ aggregate
+transport evidence. The MIP-203 runner requires external canonical CIF/grid/
+process assets and refuses the bundled synthetic pair. The PLUMED script
+exercises the complete grid-to-reference export path. See `examples/README.md`
+for the evidence level of every runnable example.
 
 ## Exit status and failure behavior
 

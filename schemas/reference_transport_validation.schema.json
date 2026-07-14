@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/reference_transport_validation.schema.json",
+  "title": "Public aggregate transport reference validation",
+  "type": "object",
+  "required": ["schema_version", "scope", "git_commit", "generated_at_utc", "dataset_sha256", "cases", "limitations", "status"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scope": {"const": "public_aggregate_transport_reference_validation"},
+    "git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "dataset_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "cases": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": ["case_id", "material", "framework_mode", "mixture", "temperature_K", "comparison_kind", "source", "checks", "status"],
+        "properties": {
+          "case_id": {"type": "string", "minLength": 1},
+          "material": {"type": "string", "minLength": 1},
+          "framework_mode": {"enum": ["rigid", "restrained_flexible"]},
+          "mixture": {"type": "string", "minLength": 1},
+          "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+          "comparison_kind": {"type": "string", "minLength": 1},
+          "source": {
+            "type": "object",
+            "required": ["citation", "doi", "url", "extraction"],
+            "properties": {
+              "citation": {"type": "string", "minLength": 1},
+              "doi": {"type": "string", "minLength": 1},
+              "url": {"type": "string", "format": "uri"},
+              "extraction": {"type": "string", "minLength": 1}
+            }
+          },
+          "checks": {
+            "type": "array", "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["quantity", "condition", "units", "candidate", "reference", "absolute_error", "allowed_absolute_error", "status"],
+              "properties": {
+                "quantity": {"type": "string", "minLength": 1},
+                "condition": {"type": "string", "minLength": 1},
+                "units": {"type": "string", "minLength": 1},
+                "candidate": {"type": "number"},
+                "reference": {"type": "number"},
+                "absolute_error": {"type": "number", "minimum": 0},
+                "allowed_absolute_error": {"type": "number", "exclusiveMinimum": 0},
+                "status": {"enum": ["passed", "failed"]}
+              }
+            }
+          },
+          "status": {"enum": ["passed", "failed"]}
+        }
+      }
+    },
+    "limitations": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+    "status": {"enum": ["passed", "failed"]}
+  }
+}

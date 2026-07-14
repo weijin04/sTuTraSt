@@ -22,6 +22,7 @@ execute_process(
     COMMAND "${TUTRAST_EXE}" workflow
         --manifest "${TEST_ROOT}/manifest.csv"
         --cache-dir "${TEST_ROOT}/cache"
+        --jobs 2
         --output-prefix "${TEST_ROOT}/first"
     RESULT_VARIABLE first_status
 )
@@ -37,6 +38,7 @@ execute_process(
     COMMAND "${TUTRAST_EXE}" workflow
         --manifest "${TEST_ROOT}/manifest.csv"
         --cache-dir "${TEST_ROOT}/cache"
+        --jobs 2
         --output-prefix "${TEST_ROOT}/second"
     RESULT_VARIABLE second_status
 )
@@ -58,6 +60,7 @@ foreach(output
 endforeach()
 file(READ "${TEST_ROOT}/second_workflow.json" summary)
 foreach(required
+    "\"jobs\":2"
     "\"task_id\":\"direct\""
     "\"cache_hit\":true"
     "\"artifact_count\":5"

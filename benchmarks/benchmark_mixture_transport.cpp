@@ -13,7 +13,12 @@ namespace {
 
 long peak_rss_kib() {
     rusage usage = {};
-    return getrusage(RUSAGE_SELF, &usage) == 0 ? usage.ru_maxrss : -1;
+    if (getrusage(RUSAGE_SELF, &usage) != 0) return -1;
+#ifdef __APPLE__
+    return usage.ru_maxrss / 1024;
+#else
+    return usage.ru_maxrss;
+#endif
 }
 
 std::size_t parse_size(const char* text) {

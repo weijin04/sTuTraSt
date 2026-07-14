@@ -9,8 +9,11 @@
 #include <filesystem>
 #include <cstdlib>
 #include <fstream>
+#include <functional>
+#include <future>
 #include <iomanip>
 #include <map>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -28,6 +31,7 @@ struct Options {
     std::string cache_directory;
     std::string output_prefix = "workflow";
     bool fail_fast = false;
+    std::size_t jobs = 1;
 };
 
 struct WorkflowTask {
@@ -80,6 +84,14 @@ Options parse_options(int argc, char** argv) {
         if (option == "--manifest") options.manifest_file = value;
         else if (option == "--cache-dir") options.cache_directory = value;
         else if (option == "--output-prefix") options.output_prefix = value;
+        else if (option == "--jobs") {
+            std::size_t consumed = 0;
+            const unsigned long long jobs = std::stoull(value, &consumed);
+            if (consumed != value.size() || jobs == 0 || jobs > 256) {
+                throw std::invalid_argument("--jobs must be an integer from 1 to 256");
+            }
+            options.jobs = static_cast<std::size_t>(jobs);
+        }
         else throw std::invalid_argument("unknown workflow option: " + option);
     }
     if (options.manifest_file.empty() || options.cache_directory.empty()
@@ -391,7 +403,8 @@ void write_summary(const Options& options,
     if (!json || !csv || !html) throw std::runtime_error("cannot write workflow summary");
     json << std::setprecision(17);
     csv << std::setprecision(17);
-    json << "{\n  \"schema_version\":1,\n  \"tasks\":[";
+    json << "{\n  \"schema_version\":1,\n  \"jobs\":" << options.jobs
+         << ",\n  \"tasks\":[";
     csv << "task_id,structure_id,gas_or_mixture,temperature_K,pressure_Pa,composition,"
            "framework_model,flexibility_level,status,result_file,cache_key,cache_hit,"
            "artifact_count,runtime_seconds,peak_rss_kib,barrier,D_self_infinite,D_self_loading,D_MS,"
@@ -400,7 +413,9 @@ void write_summary(const Options& options,
     html << "<!doctype html><html><head><meta charset=\"utf-8\"><title>sTuTraSt workflow</title>"
             "<style>body{font-family:sans-serif}table{border-collapse:collapse}"
             "th,td{border:1px solid #ccc;padding:.35rem}</style></head><body>"
-            "<h1>sTuTraSt workflow report</h1><table><tr><th>Task</th><th>Stage</th>"
+            "<h1>sTuTraSt workflow report</h1><p>Maximum concurrent tasks: "
+         << options.jobs
+         << "</p><table><tr><th>Task</th><th>Stage</th>"
             "<th>Structure</th><th>Gas/mixture</th><th>Status</th><th>Cache</th>"
             "<th>Artifacts</th><th>Wall s</th><th>Message</th></tr>";
     for (std::size_t index = 0; index < results.size(); ++index) {
@@ -451,6 +466,79 @@ void write_summary(const Options& options,
             "summary fields use not_computed, never zero.</p></body></html>\n";
 }
 
+WorkflowTaskResult execute_task(
+    const Options& options,
+    const WorkflowTask& task,
+    const std::vector<std::string>& parent_keys,
+    bool dependency_failed) {
+    RuntimeProvenanceTracker tracker;
+    WorkflowTaskResult record;
+    record.task = task;
+    if (dependency_failed) {
+        record.status = "dependency_failed";
+        record.exit_code = 4;
+        record.message = "one or more parent tasks failed";
+        record.provenance = tracker.finish({}, false, task.restart_count);
+        return record;
+    }
+    try {
+        const std::vector<std::string> arguments = read_arguments(task);
+        const CacheKeyInput cache_input = make_cache_input(
+            task, arguments, parent_keys);
+        record.cache_key = content_addressed_cache_key(cache_input);
+        const std::string cached_path = cache_record_path(
+            options.cache_directory, record.cache_key);
+        if (std::filesystem::exists(cached_path)) {
+            const std::string payload = load_cache_record(
+                options.cache_directory, record.cache_key);
+            write_all(task.result_file, payload);
+            const std::vector<CachedArtifact> artifacts = load_cache_artifacts(
+                options.cache_directory, record.cache_key);
+            restore_task_artifacts(task, arguments, artifacts);
+            record.artifact_count = artifacts.size();
+            populate_physical_summary(record, payload);
+            record.cache_hit = true;
+            record.status = "computed";
+            record.exit_code = 0;
+            record.message = "restored immutable cached result and artifact bundle";
+        } else {
+            std::vector<std::string> words = {"tutrast", task.command};
+            words.insert(words.end(), arguments.begin(), arguments.end());
+            std::vector<char*> pointers;
+            for (std::string& word : words) pointers.push_back(word.data());
+            std::ostringstream task_out;
+            std::ostringstream task_err;
+            record.exit_code = dispatch_command_line(
+                static_cast<int>(pointers.size()), pointers.data(),
+                task_out, task_err);
+            record.message = task_err.str().empty()
+                ? task_out.str() : task_err.str();
+            if (record.exit_code != 0
+                || !std::filesystem::is_regular_file(task.result_file)) {
+                record.status = "failed";
+            } else {
+                const std::string payload = read_all(task.result_file);
+                (void)store_immutable_cache_record(
+                    options.cache_directory, cache_input, payload);
+                const std::vector<CachedArtifact> artifacts
+                    = collect_task_artifacts(task, arguments);
+                store_immutable_cache_artifacts(
+                    options.cache_directory, record.cache_key, artifacts);
+                record.artifact_count = artifacts.size();
+                populate_physical_summary(record, payload);
+                record.status = "computed";
+            }
+        }
+    } catch (const std::exception& error) {
+        record.status = "failed";
+        record.exit_code = 2;
+        record.message = error.what();
+    }
+    record.provenance = tracker.finish(
+        record.cache_key, record.cache_hit, task.restart_count);
+    return record;
+}
+
 }  // namespace
 
 int run_workflow_command(int argc, char** argv,
@@ -458,94 +546,69 @@ int run_workflow_command(int argc, char** argv,
     try {
         const Options options = parse_options(argc, argv);
         const std::vector<WorkflowTask> tasks = read_manifest(options);
-        std::map<std::string, WorkflowTaskResult> completed;
-        std::vector<WorkflowTaskResult> results;
-        bool any_failed = false;
-        for (const WorkflowTask& task : tasks) {
-            RuntimeProvenanceTracker tracker;
-            WorkflowTaskResult record;
-            record.task = task;
-            std::vector<std::string> parent_keys;
-            bool dependency_failed = false;
-            for (const std::string& parent : task.parent_task_ids) {
-                const auto found = completed.find(parent);
-                if (found == completed.end()) {
+        std::map<std::string, std::size_t> task_indices;
+        for (std::size_t index = 0; index < tasks.size(); ++index) {
+            for (const std::string& parent : tasks[index].parent_task_ids) {
+                if (task_indices.count(parent) == 0) {
                     throw std::invalid_argument(
                         "workflow parent must precede child: " + parent);
                 }
-                if (found->second.status == "failed"
-                    || found->second.status == "dependency_failed") {
-                    dependency_failed = true;
-                }
-                parent_keys.push_back(found->second.cache_key);
             }
-            if (dependency_failed) {
-                record.status = "dependency_failed";
-                record.exit_code = 4;
-                record.message = "one or more parent tasks failed";
-                record.provenance = tracker.finish({}, false, task.restart_count);
-                any_failed = true;
-            } else {
-                try {
-                    const std::vector<std::string> arguments = read_arguments(task);
-                    const CacheKeyInput cache_input = make_cache_input(
-                        task, arguments, parent_keys);
-                    record.cache_key = content_addressed_cache_key(cache_input);
-                    const std::string cached_path = cache_record_path(
-                        options.cache_directory, record.cache_key);
-                    if (std::filesystem::exists(cached_path)) {
-                        const std::string payload = load_cache_record(
-                            options.cache_directory, record.cache_key);
-                        write_all(task.result_file, payload);
-                        const std::vector<CachedArtifact> artifacts = load_cache_artifacts(
-                            options.cache_directory, record.cache_key);
-                        restore_task_artifacts(task, arguments, artifacts);
-                        record.artifact_count = artifacts.size();
-                        populate_physical_summary(record, payload);
-                        record.cache_hit = true;
-                        record.status = "computed";
-                        record.exit_code = 0;
-                        record.message = "restored immutable cached result and artifact bundle";
-                    } else {
-                        std::vector<std::string> words = {"tutrast", task.command};
-                        words.insert(words.end(), arguments.begin(), arguments.end());
-                        std::vector<char*> pointers;
-                        for (std::string& word : words) pointers.push_back(word.data());
-                        std::ostringstream task_out;
-                        std::ostringstream task_err;
-                        record.exit_code = dispatch_command_line(
-                            static_cast<int>(pointers.size()), pointers.data(),
-                            task_out, task_err);
-                        record.message = task_err.str().empty()
-                            ? task_out.str() : task_err.str();
-                        if (record.exit_code != 0 || !std::filesystem::is_regular_file(task.result_file)) {
-                            record.status = "failed";
-                            any_failed = true;
-                        } else {
-                            const std::string payload = read_all(task.result_file);
-                            (void)store_immutable_cache_record(
-                                options.cache_directory, cache_input, payload);
-                            const std::vector<CachedArtifact> artifacts
-                                = collect_task_artifacts(task, arguments);
-                            store_immutable_cache_artifacts(
-                                options.cache_directory, record.cache_key, artifacts);
-                            record.artifact_count = artifacts.size();
-                            populate_physical_summary(record, payload);
-                            record.status = "computed";
-                        }
-                    }
-                } catch (const std::exception& error) {
-                    record.status = "failed";
-                    record.exit_code = 2;
-                    record.message = error.what();
-                    any_failed = true;
-                }
-                record.provenance = tracker.finish(
-                    record.cache_key, record.cache_hit, task.restart_count);
+            task_indices.emplace(tasks[index].task_id, index);
+        }
+        std::map<std::string, WorkflowTaskResult> completed;
+        std::vector<std::optional<WorkflowTaskResult>> records(tasks.size());
+        std::vector<bool> scheduled(tasks.size(), false);
+        bool any_failed = false;
+        std::size_t finished = 0;
+        while (finished < tasks.size()) {
+            std::vector<std::size_t> ready;
+            for (std::size_t index = 0; index < tasks.size(); ++index) {
+                if (scheduled[index]) continue;
+                const bool parents_complete = std::all_of(
+                    tasks[index].parent_task_ids.begin(),
+                    tasks[index].parent_task_ids.end(),
+                    [&](const std::string& parent) {
+                        return completed.count(parent) != 0;
+                    });
+                if (!parents_complete) continue;
+                ready.push_back(index);
+                if (ready.size() == options.jobs) break;
             }
-            completed.emplace(task.task_id, record);
-            results.push_back(record);
+            if (ready.empty()) {
+                throw std::runtime_error("workflow dependency scheduling stalled");
+            }
+            std::vector<std::pair<std::size_t, std::future<WorkflowTaskResult>>> futures;
+            for (const std::size_t index : ready) {
+                std::vector<std::string> parent_keys;
+                bool dependency_failed = false;
+                for (const std::string& parent : tasks[index].parent_task_ids) {
+                    const WorkflowTaskResult& parent_result = completed.at(parent);
+                    dependency_failed = dependency_failed
+                        || parent_result.status == "failed"
+                        || parent_result.status == "dependency_failed";
+                    parent_keys.push_back(parent_result.cache_key);
+                }
+                scheduled[index] = true;
+                futures.emplace_back(index, std::async(
+                    std::launch::async, execute_task,
+                    std::cref(options), std::cref(tasks[index]),
+                    std::move(parent_keys), dependency_failed));
+            }
+            for (auto& [index, future] : futures) {
+                WorkflowTaskResult record = future.get();
+                any_failed = any_failed
+                    || record.status == "failed"
+                    || record.status == "dependency_failed";
+                completed.emplace(record.task.task_id, record);
+                records[index] = std::move(record);
+                ++finished;
+            }
             if (options.fail_fast && any_failed) break;
+        }
+        std::vector<WorkflowTaskResult> results;
+        for (auto& record : records) {
+            if (record.has_value()) results.push_back(std::move(*record));
         }
         write_summary(options, results);
         out << "Workflow tasks=" << results.size()

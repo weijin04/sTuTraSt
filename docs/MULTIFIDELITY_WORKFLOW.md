@@ -9,6 +9,7 @@ result files produced by `path`, `diffusion`, `ensemble`, `adsorption`,
 tutrast workflow \
   --manifest workflow_tasks.csv \
   --cache-dir .tutrast-cache \
+  --jobs 4 \
   --output-prefix results/campaign
 ```
 
@@ -33,6 +34,11 @@ content-hashed artifact bundle. For `pes-grid`, both the cube and its provenance
 sidecar are bundled. Implicit `pseudo_atoms.def` and
 `force_field_mixing_rules.def` inputs are hashed into the PES cache identity.
 
+Ready tasks whose dependencies have completed run concurrently up to `--jobs`
+(default 1). Result ordering remains the manifest order, and a child is never
+started before every parent has completed. Tasks must use distinct output
+prefixes; nested OpenMP thread counts should be chosen to avoid oversubscription.
+
 Failures are isolated by default. Independent later tasks still run, while a
 child of a failed task is marked `dependency_failed`. `--fail-fast` stops at the
 first failure. Failed and skipped tasks are never cached as successful results.
@@ -53,5 +59,6 @@ flux as model-only rather than direct flux. The HTML is a dependency/cache/run
 summary; scientific detail remains in each typed result.
 
 Current limits are intentional and explicit: CSV fields cannot contain commas,
-tasks run serially, and result-value extraction is conservative. Parallel DAG
-scheduling remains delivery-closure work.
+and result-value extraction is conservative. `--fail-fast` stops new scheduling
+after the current concurrent batch completes; already-running tasks are not
+cancelled.

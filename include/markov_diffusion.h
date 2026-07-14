@@ -87,6 +87,16 @@ struct MarkovDiffusionOptions {
     double eigenvalue_absolute_zero_m2_per_s = 1.0e-40;
 };
 
+// Infer the unique stationary distribution of an irreducible continuous-time
+// jump network. The implementation uses sparse uniformization and never forms
+// a dense rate matrix. It is intended for import/export paths whose rates are
+// authoritative but whose equilibrium weights were not supplied separately.
+std::vector<double> infer_stationary_distribution(
+    std::size_t state_count,
+    const std::vector<NetworkEdge>& edges,
+    double tolerance = 1.0e-13,
+    int maximum_iterations = 1000000);
+
 DiffusionTensorResult solve_periodic_markov_diffusion(
     const std::vector<NetworkState>& states,
     const std::vector<NetworkEdge>& edges,

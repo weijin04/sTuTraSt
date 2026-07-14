@@ -46,6 +46,7 @@ The scripts below are executable entry points rather than pseudocode:
 examples/run_multifidelity_workflow.sh example_output/workflow
 examples/run_kr_xe_pair.sh example_output/kr_xe
 examples/grid_to_plumed.sh example_output/plumed
+examples/grid_to_diffusion.sh case_dir example_output/diffusion
 ```
 
 The first demonstrates a cached multi-stage workflow. The Kr/Xe inputs are
@@ -60,4 +61,3 @@ a distinct nonzero status while retaining their diagnostic JSON. `workflow`
 records task failures, continues independent branches by default, and marks
 dependent tasks `dependency_failed`; `--fail-fast` changes only scheduling, not
 the scientific result semantics.
-

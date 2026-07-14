@@ -10,6 +10,7 @@
 #include "matrix_utils.h"
 #include "legacy_analyze.h"
 #include "basin_labels.h"
+#include "legacy_network_export.h"
 
 #include <iostream>
 #include <fstream>
@@ -24,10 +25,16 @@
 #include <iomanip>
 
 int run_legacy_analyze() {
-    return run_legacy_analyze({});
+    return run_legacy_analyze(LegacyAnalyzeOptions{});
 }
 
 int run_legacy_analyze(const std::string& basin_labels_path) {
+    LegacyAnalyzeOptions options;
+    options.basin_labels_path = basin_labels_path;
+    return run_legacy_analyze(options);
+}
+
+int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
     std::cout << "============================================" << '\n';
     std::cout << "TuTraSt - C++ Implementation" << '\n';
     std::cout << "Tunnel and Transition State Search Algorithm" << '\n';
@@ -54,8 +61,10 @@ int run_legacy_analyze(const std::string& basin_labels_path) {
     std::array<int, 3> ngrid;
     std::array<double, 3> grid_size;
     std::vector<std::vector<double>> pot_data;
+    GridGeometry grid_geometry;
     
-    if (!CubeParser::parse("grid.cube", params.energy_unit, ngrid, grid_size, pot_data)) {
+    if (!CubeParser::parse(
+            "grid.cube", params.energy_unit, ngrid, grid_size, pot_data, &grid_geometry)) {
         std::cerr << "Error: Failed to parse grid.cube" << std::endl;
         return 1;
     }
@@ -273,11 +282,11 @@ int run_legacy_analyze(const std::string& basin_labels_path) {
         std::cout << "\nNo breakthrough directions found; skipping TS/tunnel/process generation." << '\n';
     }
 
-    if (!basin_labels_path.empty()) {
+    if (!options.basin_labels_path.empty()) {
         try {
             write_basin_labels(
-                basin_labels_path, "grid.cube", *grid, *cluster_mgr, *ts_mgr);
-            std::cout << "Wrote V2 basin labels " << basin_labels_path << '\n';
+                options.basin_labels_path, "grid.cube", *grid, *cluster_mgr, *ts_mgr);
+            std::cout << "Wrote V2 basin labels " << options.basin_labels_path << '\n';
         } catch (const std::exception& error) {
             std::cerr << "Error: " << error.what() << '\n';
             return 1;
@@ -368,6 +377,18 @@ int run_legacy_analyze(const std::string& basin_labels_path) {
         std::string T_str = std::to_string(static_cast<int>(T));
         if (!processes.empty()) {
             output_writer->write_processes("processes_" + T_str + ".dat", processes);
+            if (!options.network_output_prefix.empty()) {
+                try {
+                    const auto artifacts = write_legacy_network_export(
+                        options.network_output_prefix, T, kappa, processes,
+                        *cluster_mgr, grid_geometry, "input.param", "grid.cube");
+                    std::cout << "Wrote V2 network " << artifacts.states_path
+                              << " and " << artifacts.edges_path << '\n';
+                } catch (const std::exception& error) {
+                    std::cerr << "Error: " << error.what() << '\n';
+                    return 1;
+                }
+            }
         }
         
         // Match MATLAB fallback: if no processes, emit zero diffusion for each temperature.

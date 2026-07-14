@@ -37,6 +37,7 @@ set(SOURCES
     src/main.cpp
     src/cli.cpp
     src/legacy_analyze.cpp
+    src/legacy_network_export.cpp
     src/basin_labels.cpp
     src/grid_geometry.cpp
     src/potential_grid.cpp
@@ -108,6 +109,7 @@ set(HEADERS
     include/matrix_utils.h
     include/cli.h
     include/legacy_analyze.h
+    include/legacy_network_export.h
     include/basin_labels.h
     include/grid_geometry.h
     include/potential_grid.h
@@ -609,5 +611,14 @@ if(BUILD_TESTING)
             -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-legacy-regression
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_legacy_regression.cmake
+    )
+
+    add_test(
+        NAME legacy_network_export
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-legacy-network-export
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_legacy_network_export.cmake
     )
 endif()

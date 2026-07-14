@@ -20,6 +20,36 @@ method.
 
 ## Commands
 
+Compatibility analysis can now export a normalized network explicitly without
+changing any default legacy output:
+
+```sh
+tutrast analyze --export-basin-labels basin_labels.csv \
+  --export-network-prefix normalized
+tutrast diffusion \
+  --states normalized_T300_network_states.csv \
+  --edges normalized_T300_network_edges.csv \
+  --cell normalized_T300_cell.dat --temperature 300 \
+  --output-prefix Kr_300
+```
+
+The export writes one set per temperature. Legacy rates already contain the
+historical transmission coefficient 0.5, so the exporter records the
+pre-transmission rate and `kappa=0.5`; `diffusion` reconstructs the exact used
+rate once. Equilibrium probabilities are the unique stationary distribution
+of that continuous-time rate matrix, and relative free energies are
+`-RT ln(pi/pi_max)`. This choice is recorded in `*_network_meta.json`, together
+with input hashes and units. It does not invent basin free energies absent from
+the historical file format. Detailed-balance residuals remain an independent
+audit rather than being forced to zero.
+
+For a case directory already containing `input.param` and `grid.cube`, the
+complete compatibility-grid to deterministic self-diffusion flow is:
+
+```sh
+examples/grid_to_diffusion.sh case_dir results/grid_diffusion
+```
+
 ```sh
 tutrast diffusion --states network_states.csv --edges network_edges.csv \
   --cell cell.dat --temperature 298 --output-prefix Kr_298
@@ -67,3 +97,7 @@ insufficient transitions, poor linear MSD fits, and missing displacement along
 an analytically diffusive direction. Increase run count and horizon when the
 confidence interval or diffusive-fit gate fails; changing only the random seed
 is not evidence of convergence.
+
+`stationary_residual` is a dimensionless rate-scale-normalized norm of
+`pi Q`; this keeps the convergence test invariant when every rate is expressed
+on a uniformly faster or slower time scale.

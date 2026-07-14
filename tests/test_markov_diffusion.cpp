@@ -26,6 +26,16 @@ Matrix3d diagonal_cell(double x, double y, double z) {
 
 int main() {
     {
+        const std::vector<NetworkEdge> edges = {
+            {"ab", 0, 1, 4.0, {}, 1.0},
+            {"ba", 1, 0, 1.0, {}, 1.0},
+        };
+        const auto stationary = infer_stationary_distribution(2, edges);
+        require_close(stationary[0], 0.2, 1.0e-11);
+        require_close(stationary[1], 0.8, 1.0e-11);
+    }
+
+    {
         // Symmetric one-state periodic walk: D_x = k*a^2.
         const std::vector<NetworkState> states = {{"s0", {}, 0.0, 1.0}};
         const std::vector<NetworkEdge> edges = {

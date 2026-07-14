@@ -206,14 +206,21 @@ std::vector<PeriodicImage> independent_periodic_windings(
 double stationary_residual(const SparseGenerator& generator,
                            const std::vector<NetworkState>& states) {
     Vector residual(states.size(), 0.0);
+    double rate_scale = 0.0;
     for (std::size_t row = 0; row < states.size(); ++row) {
+        double absolute_row_sum = 0.0;
         for (std::size_t offset = generator.row_offsets[row];
              offset < generator.row_offsets[row + 1]; ++offset) {
             residual[generator.column_indices[offset]]
                 += states[row].equilibrium_probability * generator.values[offset];
+            absolute_row_sum += std::abs(generator.values[offset]);
         }
+        rate_scale = std::max(rate_scale, absolute_row_sum);
     }
-    return norm(residual);
+    // Q carries s^-1, so an absolute residual makes the same probability
+    // vector appear worse merely because every rate is scaled up. Report and
+    // gate the dimensionless relative stationarity defect instead.
+    return norm(residual) / std::max(rate_scale, std::numeric_limits<double>::min());
 }
 
 Vector reduced_multiply(const SparseGenerator& generator, const Vector& input) {
@@ -436,6 +443,73 @@ void jacobi_eigensystem(std::array<std::array<double, 3>, 3> matrix,
 }
 
 }  // namespace
+
+std::vector<double> infer_stationary_distribution(
+    std::size_t state_count,
+    const std::vector<NetworkEdge>& edges,
+    double tolerance,
+    int maximum_iterations) {
+    if (state_count == 0 || !std::isfinite(tolerance) || tolerance <= 0.0
+        || maximum_iterations <= 0) {
+        throw std::invalid_argument("stationary inference requires states, a positive tolerance and iterations");
+    }
+    for (const auto& edge : edges) {
+        if (edge.from >= state_count || edge.to >= state_count
+            || !std::isfinite(edge.rate_per_s) || edge.rate_per_s < 0.0) {
+            throw std::invalid_argument("stationary inference received an invalid edge");
+        }
+    }
+    if (state_count == 1) {
+        return {1.0};
+    }
+    if (!strongly_connected(state_count, edges)) {
+        throw std::invalid_argument(
+            "stationary inference requires one irreducible communicating component");
+    }
+
+    std::vector<double> exit_rate(state_count, 0.0);
+    for (const auto& edge : edges) {
+        exit_rate[edge.from] += edge.rate_per_s;
+    }
+    const double maximum_exit = *std::max_element(exit_rate.begin(), exit_rate.end());
+    if (!(maximum_exit > 0.0) || !std::isfinite(maximum_exit)) {
+        throw std::invalid_argument("stationary inference requires a positive finite exit rate");
+    }
+    // A rate strictly larger than every exit rate gives every state a positive
+    // self-transition, avoiding periodic power iteration.
+    const double uniformization_rate = maximum_exit * 1.01;
+    std::vector<double> probability(state_count, 1.0 / state_count);
+    std::vector<double> next(state_count, 0.0);
+    for (int iteration = 0; iteration < maximum_iterations; ++iteration) {
+        std::fill(next.begin(), next.end(), 0.0);
+        for (std::size_t state = 0; state < state_count; ++state) {
+            next[state] += probability[state]
+                         * (1.0 - exit_rate[state] / uniformization_rate);
+        }
+        for (const auto& edge : edges) {
+            next[edge.to] += probability[edge.from]
+                           * edge.rate_per_s / uniformization_rate;
+        }
+        const double sum = std::accumulate(next.begin(), next.end(), 0.0);
+        if (!(sum > 0.0) || !std::isfinite(sum)) {
+            throw std::runtime_error("stationary iteration produced invalid probabilities");
+        }
+        double change = 0.0;
+        for (std::size_t state = 0; state < state_count; ++state) {
+            next[state] /= sum;
+            change += std::abs(next[state] - probability[state]);
+        }
+        probability.swap(next);
+        if (change <= tolerance) {
+            if (std::any_of(probability.begin(), probability.end(),
+                            [](double value) { return !(value > 0.0) || !std::isfinite(value); })) {
+                throw std::runtime_error("stationary iteration underflowed a state probability");
+            }
+            return probability;
+        }
+    }
+    throw std::runtime_error("stationary distribution did not converge within the iteration limit");
+}
 
 DiffusionTensorResult solve_periodic_markov_diffusion(
     const std::vector<NetworkState>& states,

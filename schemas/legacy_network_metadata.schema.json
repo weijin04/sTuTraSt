@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/legacy_network_metadata.schema.json",
+  "title": "sTuTraSt compatibility-analysis normalized network metadata",
+  "type": "object",
+  "required": [
+    "schema_version", "physical_quantity", "temperature_K", "energy_unit",
+    "length_unit", "rate_unit", "equilibrium_probability_source",
+    "free_energy_source", "legacy_rate_contains_transmission_coefficient",
+    "transmission_coefficient", "state_count", "directed_edge_count",
+    "input_files", "artifacts"
+  ],
+  "properties": {
+    "schema_version": {"const": "2.0"},
+    "physical_quantity": {"const": "D_self_infinite_input_network"},
+    "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+    "energy_unit": {"const": "kJ/mol"},
+    "length_unit": {"const": "angstrom"},
+    "rate_unit": {"const": "s^-1"},
+    "equilibrium_probability_source": {
+      "const": "stationary_distribution_of_legacy_rate_matrix"
+    },
+    "free_energy_source": {
+      "const": "-RT_ln_stationary_probability_relative_to_maximum"
+    },
+    "legacy_rate_contains_transmission_coefficient": {"const": true},
+    "transmission_coefficient": {"type": "number", "exclusiveMinimum": 0},
+    "state_count": {"type": "integer", "minimum": 1},
+    "directed_edge_count": {"type": "integer", "minimum": 1},
+    "input_files": {
+      "type": "object",
+      "required": ["input_param", "grid"],
+      "properties": {
+        "input_param": {"$ref": "#/$defs/hashedFile"},
+        "grid": {"$ref": "#/$defs/hashedFile"}
+      },
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "object",
+      "required": ["states", "edges", "cell"],
+      "properties": {
+        "states": {"type": "string", "minLength": 1},
+        "edges": {"type": "string", "minLength": 1},
+        "cell": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "hashedFile": {
+      "type": "object",
+      "required": ["path", "sha256"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

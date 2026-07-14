@@ -1,4 +1,5 @@
 #include "cli.h"
+#include "legacy_analyze.h"
 
 #include <cstdlib>
 #include <initializer_list>
@@ -12,6 +13,12 @@ int run_legacy_analyze() {
 
 int run_legacy_analyze(const std::string& path) {
     return path.empty() ? 37 : 36;
+}
+
+int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
+    if (!options.basin_labels_path.empty() && !options.network_output_prefix.empty()) return 35;
+    if (!options.network_output_prefix.empty()) return 34;
+    return options.basin_labels_path.empty() ? 37 : 36;
 }
 
 int run_diffusion_command(int, char**, std::ostream&, std::ostream&) {
@@ -118,6 +125,16 @@ int main() {
 
     require(dispatch({"tutrast", "analyze", "--export-basin-labels", "labels.csv"},
                      out, err) == 36);
+    require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "analyze", "--export-network-prefix", "network"},
+                     out, err) == 34);
+    require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "analyze", "--export-network-prefix", "network",
+                      "--export-basin-labels", "labels.csv"}, out, err) == 35);
     require(out.empty());
     require(err.empty());
 

@@ -37,6 +37,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_diffusion jsonschema \
         -i "$build_root/on/test-diffusion-cli/result_diffusion_tensor.json" \
         "$root/schemas/diffusion_tensor.schema.json"
+    run_timed schema_legacy_network jsonschema \
+        -i "$build_root/on/test-legacy-network-export/normalized_T300_network_meta.json" \
+        "$root/schemas/legacy_network_metadata.schema.json"
     run_timed schema_kmc jsonschema \
         -i "$build_root/on/test-diffusion-cli/validated_kmc_validation.json" \
         "$root/schemas/kmc_validation.schema.json"

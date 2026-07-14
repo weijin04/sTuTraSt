@@ -54,9 +54,11 @@ void print_global_help(std::ostream& out) {
 }
 
 void print_analyze_help(std::ostream& out) {
-    out << "Usage: tutrast analyze [--export-basin-labels <basin_labels.csv>]\n\n"
+    out << "Usage: tutrast analyze [options]\n\n"
+        << "  --export-basin-labels <basin_labels.csv>\n"
+        << "  --export-network-prefix <path>   Export a normalized network per temperature\n\n"
         << "Runs the compatibility analysis using input.param and grid.cube in the\n"
-        << "current directory. The optional V2 sidecar does not alter legacy files.\n";
+        << "current directory. Optional V2 sidecars do not alter legacy files.\n";
 }
 
 void print_path_help(std::ostream& out) {
@@ -283,12 +285,27 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             return 0;
         }
         if (argc == 2) return run_legacy_analyze();
-        if (argc == 4 && std::string_view(argv[2]) == "--export-basin-labels"
-            && std::string_view(argv[3]).size() > 0) {
-            return run_legacy_analyze(argv[3]);
+        LegacyAnalyzeOptions options;
+        bool basin_labels_set = false;
+        bool network_prefix_set = false;
+        for (int index = 2; index < argc; ++index) {
+            const std::string_view option(argv[index]);
+            if (++index >= argc || std::string_view(argv[index]).empty()) {
+                err << "Error: " << option << " requires a non-empty value.\n";
+                return 2;
+            }
+            if (option == "--export-basin-labels" && !basin_labels_set) {
+                options.basin_labels_path = argv[index];
+                basin_labels_set = true;
+            } else if (option == "--export-network-prefix" && !network_prefix_set) {
+                options.network_output_prefix = argv[index];
+                network_prefix_set = true;
+            } else {
+                err << "Error: unknown or repeated analyze option: " << option << ".\n";
+                return 2;
+            }
         }
-        err << "Error: analyze accepts only --export-basin-labels <path>.\n";
-        return 2;
+        return run_legacy_analyze(options);
     }
     if (command == "path") {
         if (argc == 3 && is_help(argv[2])) {

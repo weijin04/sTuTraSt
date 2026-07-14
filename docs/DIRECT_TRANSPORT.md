@@ -89,6 +89,7 @@ emits the full matrix, including cross terms.
 <out>_direct_runs.csv
 <out>_direct_conditions.csv
 <out>_direct_matrix.csv
+<out>_direct_transport_visualization.svg
 ```
 
 The JSON validates against `schemas/direct_transport.schema.json` and hashes

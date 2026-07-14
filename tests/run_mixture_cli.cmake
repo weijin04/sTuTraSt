@@ -30,11 +30,17 @@ foreach(output
     "${prefix}_mixture_components.csv"
     "${prefix}_mixture_flux.csv"
     "${prefix}_mixture_matrices.csv"
-    "${prefix}_upgrade_decision.json")
+    "${prefix}_upgrade_decision.json"
+    "${prefix}_separation_visualization.svg"
+    "${prefix}_upgrade_visualization.svg")
     if(NOT EXISTS "${output}")
         message(FATAL_ERROR "missing mixture output: ${output}")
     endif()
 endforeach()
+file(READ "${prefix}_upgrade_visualization.svg" upgrade_svg)
+if(NOT upgrade_svg MATCHES "Multi-fidelity ladder")
+    message(FATAL_ERROR "upgrade visualization lacks fidelity ladder")
+endif()
 file(READ "${prefix}_mixture_transport.json" result)
 foreach(required
     "\"positive_semidefinite\":true"

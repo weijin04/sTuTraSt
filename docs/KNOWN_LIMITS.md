@@ -46,8 +46,9 @@ confidence grade or replaced with a zero-valued result.
 
 ## Reporting
 
-- The HTML workflow report is a task/cache/provenance summary. The complete set
-  of requested scientific visualizations is not yet generated automatically.
+- Path, diffusion, kMC uncertainty, mixture separation, direct transport, and
+  upgrade-decision SVGs are generated automatically. The HTML workflow report
+  remains a task/cache/provenance summary and does not yet aggregate pore-network,
+  conformer-distribution, pressure-scan, and loading-scan plots into one dashboard.
 - Physical outputs absent at a stage are `not_computed` or `not_applicable`;
   failed work is `failed`. These states are distinct from numerical zero.
-

@@ -4,6 +4,7 @@
 #include "path_smoothing.h"
 #include "path_resampling.h"
 #include "plumed_export.h"
+#include "scientific_visualization.h"
 #include "sha256.h"
 
 #include <algorithm>
@@ -1017,4 +1018,15 @@ void write_path_outputs(
         }
         file << "]\n}\n";
     }
+    std::vector<PathVisualizationPoint> visualization_points;
+    visualization_points.reserve(points.size());
+    for (const auto& point : points) {
+        visualization_points.push_back({
+            point.cartesian.x, point.cartesian.y, point.cartesian.z,
+            point.normalized_progress, point.energy_interpolated,
+            point.curvature, point.in_ts || point.near_ts});
+    }
+    write_path_visualization_svg(
+        output_path(inputs.output_prefix, "path_visualization.svg"),
+        visualization_points);
 }

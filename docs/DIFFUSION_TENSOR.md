@@ -51,6 +51,10 @@ them explicitly. The estimated working memory is printed before simulation.
   residuals.
 - `uncertainty_report.json`: statistical method and convergence summary.
 - `kmc_trajectories.csv`: optional event history only when requested.
+- `diffusion_visualization.svg`: principal-direction tensor glyph and normalized
+  principal diffusivities.
+- `uncertainty_visualization.svg`: analytical/kMC comparison with run-bootstrap
+  95% intervals when kMC validation is requested.
 
 The tensor describes infinite-dilution single-particle self diffusion. It is
 not a finite-loading, Maxwell--Stefan, collective, Fick, or transport

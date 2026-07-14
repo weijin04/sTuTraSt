@@ -1,6 +1,7 @@
 #include "mixture_command.h"
 
 #include "mixture_transport.h"
+#include "scientific_visualization.h"
 #include "sha256.h"
 
 #include <algorithm>
@@ -626,6 +627,10 @@ void write_outputs(const Options& options,
         json_string(upgrade, result.upgrade.triggered_rules[index]);
     }
     upgrade << "]\n}\n";
+    write_mixture_separation_visualization_svg(
+        options.output_prefix + "_separation_visualization.svg", result);
+    write_upgrade_visualization_svg(
+        options.output_prefix + "_upgrade_visualization.svg", result.upgrade);
 }
 
 }  // namespace

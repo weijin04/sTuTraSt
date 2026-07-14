@@ -3,6 +3,7 @@
 #include "kmc_validation.h"
 #include "markov_diffusion.h"
 #include "network_io.h"
+#include "scientific_visualization.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -175,6 +176,8 @@ int run_diffusion_command(int argc, char** argv, std::ostream& out, std::ostream
         const DiffusionTensorResult result = solve_periodic_markov_diffusion(
             network.states, network.edges, cell, solver_options);
         write_diffusion_outputs(options.output_prefix, network, result, options.temperature_K);
+        write_diffusion_visualization_svg(
+            options.output_prefix + "_diffusion_visualization.svg", result);
         bool validation_converged = true;
         if (options.validate_with_kmc) {
             const std::size_t estimated_bytes = estimate_kmc_validation_memory_bytes(options.kmc);
@@ -182,6 +185,9 @@ int run_diffusion_command(int argc, char** argv, std::ostream& out, std::ostream
             const KmcValidationResult validation = validate_diffusion_with_kmc(
                 network.states, network.edges, cell, result, options.kmc);
             write_kmc_validation_outputs(options.output_prefix, validation, result);
+            write_kmc_uncertainty_visualization_svg(
+                options.output_prefix + "_uncertainty_visualization.svg",
+                result, validation);
             validation_converged = validation.converged;
             out << "KMC validation: runs=" << validation.completed_runs
                 << ", events=" << validation.total_events

@@ -80,6 +80,7 @@ set(SOURCES
     src/workflow_cache.cpp
     src/runtime_provenance.cpp
     src/workflow_command.cpp
+    src/scientific_visualization.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -150,6 +151,7 @@ set(HEADERS
     include/workflow_cache.h
     include/runtime_provenance.h
     include/workflow_command.h
+    include/scientific_visualization.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -231,6 +233,17 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_platform_schema PRIVATE include)
     add_test(NAME platform_schema COMMAND test_platform_schema)
+
+    add_executable(test_scientific_visualization
+        tests/test_scientific_visualization.cpp
+        src/scientific_visualization.cpp
+    )
+    target_include_directories(test_scientific_visualization PRIVATE include)
+    add_test(
+        NAME scientific_visualization
+        COMMAND test_scientific_visualization
+            ${CMAKE_CURRENT_BINARY_DIR}/test-scientific-visualization
+    )
 
     add_executable(test_path_endpoints
         tests/test_path_endpoints.cpp

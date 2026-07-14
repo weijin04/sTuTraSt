@@ -7,6 +7,7 @@
     "schema_version", "scope", "git_commit", "generated_at_utc", "compiler",
     "hardware", "build_type",
     "openmp_off_tests", "openmp_on_tests", "schema_validation",
+    "visualization_validation",
     "force_field", "framework_overrides", "fixture_sha256", "timings",
     "mip203_gate", "overall_status"
   ],
@@ -24,6 +25,7 @@
     "openmp_off_tests": {"$ref": "#/$defs/tests"},
     "openmp_on_tests": {"$ref": "#/$defs/tests"},
     "schema_validation": {"enum": ["passed", "not_run_jsonschema_cli_unavailable"]},
+    "visualization_validation": {"enum": ["passed", "not_run_xmllint_unavailable"]},
     "force_field": {"const": "UFF+Greathouse/uff-greathouse-v1"},
     "framework_overrides": {"type": "object"},
     "fixture_sha256": {

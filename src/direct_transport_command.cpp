@@ -1,6 +1,7 @@
 #include "direct_transport_command.h"
 
 #include "direct_transport.h"
+#include "scientific_visualization.h"
 #include "sha256.h"
 
 #include <cmath>
@@ -454,6 +455,8 @@ void write_outputs(const Options& options,
             }
         }
     } else matrix << "not_computed,not_computed,not_computed\n";
+    write_direct_transport_visualization_svg(
+        options.output_prefix + "_direct_transport_visualization.svg", result);
 }
 
 }  // namespace

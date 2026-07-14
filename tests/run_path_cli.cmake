@@ -34,12 +34,18 @@ if(NOT path_status EQUAL 0)
     message(FATAL_ERROR "path CLI failed: ${path_error}")
 endif()
 foreach(process 1 2 3 4)
-    foreach(suffix path.csv path.xyz path_multimodel.pdb path_meta.json energy_profile.csv)
+    foreach(suffix path.csv path.xyz path_multimodel.pdb path_meta.json energy_profile.csv
+                   path_visualization.svg)
         if(NOT EXISTS "${TEST_ROOT}/result_process_${process}_${suffix}")
             message(FATAL_ERROR "missing process ${process} path output ${suffix}")
         endif()
     endforeach()
 endforeach()
+file(READ "${TEST_ROOT}/result_process_1_path_visualization.svg" path_svg)
+if(NOT path_svg MATCHES "Periodic path and energy profile"
+   OR NOT path_svg MATCHES "selected TS region")
+    message(FATAL_ERROR "path visualization lacks path/TS semantics")
+endif()
 file(READ "${TEST_ROOT}/result_process_1_path_meta.json" direct_json)
 if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+00"
    OR NOT direct_json MATCHES "\"valid\": true"

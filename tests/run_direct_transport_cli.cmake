@@ -36,7 +36,8 @@ foreach(output
     "${prefix}_direct_transport.json"
     "${prefix}_direct_runs.csv"
     "${prefix}_direct_conditions.csv"
-    "${prefix}_direct_matrix.csv")
+    "${prefix}_direct_matrix.csv"
+    "${prefix}_direct_transport_visualization.svg")
     if(NOT EXISTS "${output}")
         message(FATAL_ERROR "missing direct-transport output: ${output}")
     endif()

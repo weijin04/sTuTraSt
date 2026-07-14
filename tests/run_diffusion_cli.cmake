@@ -19,7 +19,8 @@ if(NOT status EQUAL 0)
     message(FATAL_ERROR "diffusion CLI failed: ${error}")
 endif()
 foreach(suffix diffusion_tensor.json diffusion_eigenvectors.csv
-               detailed_balance_report.csv network_states.csv network_edges.csv)
+               detailed_balance_report.csv network_states.csv network_edges.csv
+               diffusion_visualization.svg)
     if(NOT EXISTS "${TEST_ROOT}/result_${suffix}")
         message(FATAL_ERROR "missing diffusion output ${suffix}")
     endif()
@@ -51,7 +52,8 @@ execute_process(
 if(NOT validation_status EQUAL 0)
     message(FATAL_ERROR "KMC validation CLI failed: ${validation_error}; ${validation_output}")
 endif()
-foreach(suffix kmc_validation.json uncertainty_report.json kmc_msd.csv)
+foreach(suffix kmc_validation.json uncertainty_report.json kmc_msd.csv
+               uncertainty_visualization.svg)
     if(NOT EXISTS "${TEST_ROOT}/validated_${suffix}")
         message(FATAL_ERROR "missing KMC validation output ${suffix}")
     endif()

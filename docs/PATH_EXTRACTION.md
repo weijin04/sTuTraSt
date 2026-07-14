@@ -166,6 +166,8 @@ For each directed process the command writes:
 - `<prefix>_energy_profile.csv`: arc-length energy profile.
 - `<prefix>_path_multimodel.pdb`: guest-only visualization frames by default,
   or complete invariant framework+guest PATHMSD references with `--framework`.
+- `<prefix>_path_visualization.svg`: continuously unwrapped XY/XZ projections,
+  the energy profile, and selected-TS markers.
 - `<prefix>_path_meta.json`: hashes, build identity, grid/cell matrices,
   algorithm settings, cost, timing, peak RSS, QC flags, and warnings.
 

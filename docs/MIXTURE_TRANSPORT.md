@@ -153,6 +153,8 @@ Outputs are:
 <out>_mixture_flux.csv
 <out>_mixture_matrices.csv
 <out>_upgrade_decision.json
+<out>_separation_visualization.svg
+<out>_upgrade_visualization.svg
 ```
 
 The main JSON validates against `schemas/mixture_transport.schema.json` and all

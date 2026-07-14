@@ -76,6 +76,18 @@ if command -v jsonschema >/dev/null 2>&1; then
     schema_status=passed
 fi
 
+visualization_status=not_run_xmllint_unavailable
+if command -v xmllint >/dev/null 2>&1; then
+    run_timed visualization_svg xmllint --noout \
+        "$build_root/on/test-path-cli/result_process_1_path_visualization.svg" \
+        "$build_root/on/test-diffusion-cli/result_diffusion_visualization.svg" \
+        "$build_root/on/test-diffusion-cli/validated_uncertainty_visualization.svg" \
+        "$build_root/on/test-mixture-cli/weak_separation_visualization.svg" \
+        "$build_root/on/test-mixture-cli/weak_upgrade_visualization.svg" \
+        "$build_root/on/test-direct-transport-cli/result_direct_transport_visualization.svg"
+    visualization_status=passed
+fi
+
 commit=$(git -C "$root" rev-parse HEAD)
 compiler=$(c++ --version | sed -n '1p' | sed 's/"/\\"/g')
 cpu=$(lscpu | sed -n 's/^Model name:[[:space:]]*//p' | sed -n '1p' | sed 's/"/\\"/g')
@@ -106,6 +118,7 @@ printf '  "build_type":"Release",\n' >>"$report"
 printf '  "openmp_off_tests":{"passed":%s,"failed":0},\n' "$off_tests" >>"$report"
 printf '  "openmp_on_tests":{"passed":%s,"failed":0},\n' "$on_tests" >>"$report"
 printf '  "schema_validation":"%s",\n' "$schema_status" >>"$report"
+printf '  "visualization_validation":"%s",\n' "$visualization_status" >>"$report"
 printf '  "force_field":"UFF+Greathouse/uff-greathouse-v1",\n' >>"$report"
 printf '  "framework_overrides":{"O_carb":{"epsilon_over_k_K":70.5,"sigma_angstrom":3.11},"C":{"epsilon_over_k_K":47.0,"sigma_angstrom":3.74}},\n' >>"$report"
 printf '  "fixture_sha256":{"legacy_grid":"%s","synthetic_Kr_grid":"%s","synthetic_Xe_grid":"%s"},\n' \

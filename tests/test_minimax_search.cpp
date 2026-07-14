@@ -1,5 +1,6 @@
 #include "minimax_search.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
@@ -94,6 +95,47 @@ int main() {
             }
         }
         require(found);
+    }
+
+    {
+        // A periodic self connection must end in the requested nonzero image.
+        const std::array<int, 3> dimensions = {3, 1, 1};
+        PotentialGrid grid(orthogonal_geometry(dimensions), std::vector<double>(3, 0.0));
+        PathGraph graph(grid, {NeighborConnectivity::Six, 1.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {1, 0, 0};
+        constraint.image_extent = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, graph.encode(0, 0, 0), graph.encode(0, 0, 0), constraint);
+        require(path.found);
+        require(path.images.back().a == 1);
+        require_close(path.cost.path_length_angstrom, 3.0);
+    }
+
+    {
+        // The unconstrained low route avoids the selected TS; constrained search must use it.
+        const std::array<int, 3> dimensions = {5, 3, 1};
+        std::vector<double> energies(15, 100.0);
+        for (int x = 0; x < 5; ++x) {
+            energies[index(x, 0, 0, dimensions)] = 0.0;
+            energies[index(x, 1, 0, dimensions)] = (x == 2 ? 5.0 : 1.0);
+        }
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        const auto start = graph.encode(0, 1, 0);
+        const auto target = graph.encode(4, 1, 0);
+        const auto selected_ts = graph.encode(2, 1, 0);
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        constraint.require_region_passage = true;
+        constraint.required_region.assign(graph.node_count(), 0);
+        constraint.required_region[static_cast<std::size_t>(selected_ts)] = 1;
+        const DiscretePath path = minimax_search_periodic(
+            graph, start, target, constraint, PathMetric::Minimax);
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 5.0);
+        require(std::find(path.nodes.begin(), path.nodes.end(), selected_ts) != path.nodes.end());
     }
 
     return 0;

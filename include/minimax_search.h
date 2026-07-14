@@ -31,4 +31,19 @@ DiscretePath minimax_search(const PathGraph& graph,
                             const std::vector<PathNodeIndex>& targets,
                             PathMetric metric = PathMetric::Lexicographic);
 
+struct PeriodicSearchConstraint {
+    PeriodicImage required_target_image;
+    int image_extent = 1;
+    std::vector<std::uint8_t> forbidden_nodes;
+    std::vector<std::uint8_t> required_region;
+    bool require_region_passage = false;
+};
+
+DiscretePath minimax_search_periodic(
+    const PathGraph& graph,
+    PathNodeIndex start,
+    PathNodeIndex target,
+    const PeriodicSearchConstraint& constraint,
+    PathMetric metric = PathMetric::Lexicographic);
+
 #endif

@@ -2,10 +2,13 @@
 
 #include "ensemble_analysis.h"
 #include "ensemble_manifest.h"
+#include "ensemble_topology.h"
 #include "path_command.h"
+#include "path_io.h"
 
 #include <limits>
 #include <filesystem>
+#include <map>
 #include <ostream>
 #include <stdexcept>
 #include <string>
@@ -58,8 +61,8 @@ Options parse_options(int argc, char** argv) {
     if (options.k_paths != 1) {
         throw std::invalid_argument("ensemble --k-paths > 1 requires the pending path deduplication gate");
     }
-    if (options.topology_cluster) {
-        throw std::invalid_argument("--topology-cluster requires the pending cross-conformer shape gate");
+    if (options.topology_cluster && !options.all_processes) {
+        throw std::invalid_argument("--topology-cluster requires --all-processes");
     }
     return options;
 }
@@ -130,6 +133,33 @@ int run_ensemble_command(int argc, char** argv, std::ostream& out, std::ostream&
                                              + conformer.manifest.conformer_id);
                 }
             }
+        }
+        if (options.topology_cluster) {
+            std::vector<EnsemblePathTopology> paths;
+            std::map<double, std::size_t> conformer_counts;
+            std::map<double, double> weight_sums;
+            for (std::size_t index = 0; index < result.conformers.size(); ++index) {
+                const auto& conformer = result.conformers[index];
+                ++conformer_counts[conformer.manifest.temperature_K];
+                weight_sums[conformer.manifest.temperature_K]
+                    += conformer.manifest.effective_weight;
+                const std::vector<LegacyPathProcess> processes = read_legacy_processes(
+                    conformer.manifest.optional_files.at("processes_file"));
+                const std::string prefix = options.output_prefix + "_task_"
+                    + std::to_string(index) + "_" + conformer.manifest.conformer_id;
+                for (const auto& process : processes) {
+                    paths.push_back(read_ensemble_path_topology(
+                        prefix + "_process_" + std::to_string(process.row_id) + "_path.csv",
+                        conformer.manifest.conformer_id, options.probe,
+                        conformer.manifest.temperature_K,
+                        conformer.manifest.effective_weight, process));
+                }
+            }
+            const EnsembleTopologyResult topology = cluster_ensemble_path_topologies(
+                std::move(paths), conformer_counts, weight_sums);
+            write_ensemble_topology_outputs(options.output_prefix, topology);
+            out << "Topology clusters=" << topology.clusters.size()
+                << ", paths=" << topology.paths.size() << "\n";
         }
         write_ensemble_diffusion_outputs(options.output_prefix, result);
         out << "Ensemble analyzed independently: conformers=" << result.conformers.size()

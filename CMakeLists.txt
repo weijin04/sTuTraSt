@@ -62,6 +62,7 @@ set(SOURCES
     src/ensemble_manifest.cpp
     src/ensemble_analysis.cpp
     src/ensemble_command.cpp
+    src/ensemble_topology.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -114,6 +115,7 @@ set(HEADERS
     include/ensemble_manifest.h
     include/ensemble_analysis.h
     include/ensemble_command.h
+    include/ensemble_topology.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -284,6 +286,15 @@ if(BUILD_TESTING)
     target_include_directories(test_ensemble_analysis PRIVATE include)
     add_test(NAME ensemble_analysis COMMAND test_ensemble_analysis
         ${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-analysis)
+
+    add_executable(test_ensemble_topology
+        tests/test_ensemble_topology.cpp
+        src/grid_geometry.cpp
+        src/ensemble_topology.cpp
+    )
+    target_include_directories(test_ensemble_topology PRIVATE include)
+    add_test(NAME ensemble_topology COMMAND test_ensemble_topology
+        ${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-topology.csv)
 
     add_test(
         NAME ensemble_cli_smoke

@@ -50,7 +50,11 @@ UFF+Greathouse/Lorentz--Berthelot, charge, and electrostatics provenance. These
 are infinite-dilution self-diffusion results, not finite-loading, transport,
 Maxwell--Stefan, or flux coefficients.
 
-Cross-conformer path-shape clustering and explicit coupled
-`(conformer, basin)` switching networks remain separate gates; requesting
-`--topology-cluster` currently fails explicitly rather than silently grouping
-paths by crossing vector alone.
+With `--all-processes --topology-cluster`, exported paths are grouped using
+basin connection, periodic crossing, TS position relative to the source,
+unwrapped-shape Hausdorff distance, overlap, length, and barrier position.
+`*_topology_assignments.csv` records every decision feature;
+`*_topology_clusters.csv` reports conformer fraction, weighted/open
+probability, barrier distribution, mean rate, and weighted 95% rate interval.
+Explicit coupled `(conformer, basin)` switching networks remain a separate
+gate.

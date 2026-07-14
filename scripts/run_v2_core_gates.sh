@@ -20,9 +20,11 @@ run_timed build_off cmake --build "$build_root/off" -j2
 run_timed test_off ctest --test-dir "$build_root/off" --output-on-failure -j2
 
 run_timed configure_on cmake -S "$root" -B "$build_root/on" \
-    -DCMAKE_BUILD_TYPE=Release -DTUTRAST_ENABLE_OPENMP=ON -DBUILD_TESTING=ON
+    -DCMAKE_BUILD_TYPE=Release -DTUTRAST_ENABLE_OPENMP=ON \
+    -DTUTRAST_BUILD_BENCHMARKS=ON -DBUILD_TESTING=ON
 run_timed build_on cmake --build "$build_root/on" -j2
 run_timed test_on ctest --test-dir "$build_root/on" --output-on-failure -j2
+run_timed benchmark_mixture "$build_root/on/benchmark_mixture_transport"
 
 run_timed kr_xe_example env TUTRAST_EXE="$build_root/on/tutrast" \
     bash "$root/examples/run_kr_xe_pair.sh" "$build_root/kr_xe"
@@ -85,7 +87,7 @@ printf '  "framework_overrides":{"O_carb":{"epsilon_over_k_K":70.5,"sigma_angstr
 printf '  "fixture_sha256":{"legacy_grid":"%s","synthetic_Kr_grid":"%s","synthetic_Xe_grid":"%s"},\n' \
     "$legacy_hash" "$kr_hash" "$xe_hash" >>"$report"
 printf '  "timings":{\n' >>"$report"
-for name in configure_off build_off test_off configure_on build_on test_on kr_xe_example; do
+for name in configure_off build_off test_off configure_on build_on test_on benchmark_mixture kr_xe_example; do
     value=$(<"$report_dir/metrics/$name.json")
     comma=,
     [[ $name == kr_xe_example ]] && comma=

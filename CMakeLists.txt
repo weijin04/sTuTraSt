@@ -177,6 +177,13 @@ if(TUTRAST_BUILD_BENCHMARKS)
         src/markov_diffusion.cpp
     )
     target_include_directories(benchmark_markov_diffusion PRIVATE include)
+
+    add_executable(benchmark_mixture_transport
+        benchmarks/benchmark_mixture_transport.cpp
+        src/mixture_transport.cpp
+        src/upgrade_policy.cpp
+    )
+    target_include_directories(benchmark_mixture_transport PRIVATE include)
 endif()
 
 include(CTest)

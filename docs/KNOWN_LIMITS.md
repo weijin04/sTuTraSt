@@ -1,0 +1,53 @@
+# Known limits
+
+These limits are part of the result contract. They must not be hidden by a
+confidence grade or replaced with a zero-valued result.
+
+## Physical validation
+
+- Canonical MIP-203 Kr/Xe potential grids, basin/TS files, and process crossing
+  data are absent. The bundled Kr/Xe pair is a synthetic workflow regression,
+  not a MIP-203 prediction.
+- A matched public dataset containing direct mixture transport for both a rigid
+  framework and a flexible framework has not been integrated. The V2.3
+  equation-recovery fixture validates the adapter, not physical accuracy.
+- The fixed simulation force-field contract is UFF + Greathouse with
+  Lorentz--Berthelot mixing, `O_carb` 70.5 K/3.11 angstrom and `C` 47 K/3.74
+  angstrom. Imported external results retain their own provenance and are not
+  relabeled as this force field.
+
+## Simulation backends
+
+- Adsorption, mixture, and direct-transport adapters import standardized
+  external results; they do not launch a GCMC, EMD, or NEMD engine.
+- Direct-transport final intervals use independent-run variation. The current
+  within-trajectory standard error is diagnostic and is not an
+  autocorrelation-corrected production error bar.
+- PLUMED reference ordering, weights, and generated syntax have an internal
+  smoke test. No PLUMED executable is installed in the validation environment,
+  so runtime acceptance is not claimed.
+
+## Workflow and scale
+
+- Workflow CSV has no quoted-field parser; fields and paths cannot contain
+  commas. Arguments files avoid shell parsing and contain one token per line.
+- Workflow scheduling is serial. Scientific kernels and independent conformer
+  and kMC work can use OpenMP, but the workflow DAG itself is not parallel.
+- The immutable cache restores only the declared primary result. Auxiliary
+  CSV/PDB/trajectory bundles must remain present when a child consumes them.
+- The mixture solver is dense and cubic in component count. This is suitable
+  for ordinary gas mixtures, not hundreds of components.
+- Large cube input is streamed during parsing, but the final scalar grid is
+  resident in memory. General memory-mapped or out-of-core path search is not
+  implemented.
+- Coarse/fine path acceleration is validated for correctness on small fixtures;
+  large-grid acceleration depends on corridor selectivity and has not been
+  generalized into a guaranteed speedup claim.
+
+## Reporting
+
+- The HTML workflow report is a task/cache/provenance summary. The complete set
+  of requested scientific visualizations is not yet generated automatically.
+- Physical outputs absent at a stage are `not_computed` or `not_applicable`;
+  failed work is `failed`. These states are distinct from numerical zero.
+

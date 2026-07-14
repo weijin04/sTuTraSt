@@ -1,5 +1,11 @@
 # PLUMED PATHMSD export
 
+For the complete legacy-grid-to-reference workflow, run
+`examples/grid_to_plumed.sh --help`. The script executes compatible analysis,
+exports the basin-label sidecar, extracts the selected validated curved path,
+and writes `plumed_path.dat` in one command while fixing the force-field
+provenance to UFF + Greathouse.
+
 ## Command
 
 ```sh

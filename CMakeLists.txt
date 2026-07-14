@@ -383,6 +383,17 @@ if(BUILD_TESTING)
     )
 
     add_test(
+        NAME grid_to_plumed_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/examples/grid_to_plumed.sh
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
+            -DFRAMEWORK=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke/framework.cif
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-grid-to-plumed
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_grid_to_plumed.cmake
+    )
+
+    add_test(
         NAME cli_help_side_effect_free
         COMMAND ${CMAKE_COMMAND}
             -DTUTRAST_EXE=$<TARGET_FILE:tutrast>

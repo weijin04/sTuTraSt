@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "result_type": "D_self_infinite",
+  "key": {
+    "structure_id": "synthetic",
+    "gas_or_mixture_id": "Kr",
+    "conformer_id": "rigid-000",
+    "temperature_K": 300,
+    "pressure_Pa": {"status": "not_applicable", "reason": "infinite dilution"},
+    "loading_mol_per_kg": {"status": "not_applicable", "reason": "infinite dilution"},
+    "composition": [1.0],
+    "method_id": "periodic_markov_cell_problem",
+    "direction": [1, 0, 0]
+  },
+  "method": {
+    "regime": "infinite_dilution",
+    "framework": "rigid",
+    "mixture": false,
+    "assumptions": []
+  },
+  "force_field_id": "UFF+Greathouse/uff-greathouse-v1",
+  "D_self_infinite": {"status": "computed", "value": [[1e-9,0,0],[0,0,0],[0,0,0]]},
+  "uncertainty": {
+    "standard_error": {"status": "not_computed", "reason": "deterministic solver"},
+    "confidence_interval": {"status": "not_computed", "reason": "not evaluated"},
+    "confidence": "B",
+    "basis": "synthetic analytical validation"
+  },
+  "provenance": {
+    "git_commit": "fixture",
+    "input_sha256": {},
+    "cache_key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "parent_result_ids": []
+  }
+}

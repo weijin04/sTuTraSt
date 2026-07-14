@@ -47,6 +47,19 @@ int main() {
     invalid.status = AvailabilityStatus::Failed;
     invalid.reason.clear();
     require(!invalid.valid());
+    const std::vector<AvailableValue<double>> availability_cases = {
+        AvailableValue<double>::computed(1.25),
+        AvailableValue<double>::not_computed("not requested"),
+        AvailableValue<double>::not_applicable("wrong regime"),
+        AvailableValue<double>::failed("solver \"failed\"\nwith detail"),
+    };
+    for (const auto& availability : availability_cases) {
+        const AvailableValue<double> decoded = parse_available_double(
+            serialize_available_double(availability));
+        require(decoded.status == availability.status);
+        require(decoded.value == availability.value);
+        require(decoded.reason == availability.reason);
+    }
 
     ResultKey key;
     key.structure_id = "MIP-203";

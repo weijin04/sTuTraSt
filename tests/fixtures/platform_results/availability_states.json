@@ -1,0 +1,6 @@
+{
+  "computed": {"status": "computed", "value": 0.0},
+  "not_computed": {"status": "not_computed", "reason": "not requested"},
+  "not_applicable": {"status": "not_applicable", "reason": "wrong regime"},
+  "failed": {"status": "failed", "reason": "solver failed"}
+}

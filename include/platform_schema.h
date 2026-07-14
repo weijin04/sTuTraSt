@@ -242,5 +242,8 @@ struct SeparationResult {
 };
 
 bool validate_result_key(const ResultKey& key, std::string& error);
+std::string availability_status_name(AvailabilityStatus status);
+std::string serialize_available_double(const AvailableValue<double>& value);
+AvailableValue<double> parse_available_double(const std::string& json);
 
 #endif

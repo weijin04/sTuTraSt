@@ -52,6 +52,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_direct jsonschema \
         -i "$build_root/on/test-direct-transport-cli/result_direct_transport.json" \
         "$root/schemas/direct_transport.schema.json"
+    if command -v jq >/dev/null 2>&1; then
+        run_timed schema_platform bash "$root/tests/validate_platform_schema.sh"
+    fi
     schema_status=passed
 fi
 

@@ -894,6 +894,25 @@ void write_path_outputs(
              << inputs.k_path_searches_attempted << ",\n"
              << "  \"k_path_search_budget_exhausted\": "
              << (inputs.k_path_search_budget_exhausted ? "true" : "false") << ",\n"
+             << "  \"coarse_fine\": {\"status\":";
+        json_string(file, inputs.coarse_fine_status);
+        file << ",\"factor\":" << inputs.coarse_factor
+             << ",\"refine_radius_angstrom\":" << inputs.refine_radius_angstrom
+             << ",\"coarse_dimensions\":[" << inputs.coarse_dimensions[0] << ','
+             << inputs.coarse_dimensions[1] << ',' << inputs.coarse_dimensions[2]
+             << "],\"coarse_path_points\":" << inputs.coarse_path_points
+             << ",\"corridor_nodes\":" << inputs.corridor_nodes
+             << ",\"coarse_guidance_barrier_kjmol\":";
+        if (inputs.coarse_guidance_barrier_available) {
+            file << inputs.coarse_guidance_barrier_kjmol;
+        } else {
+            file << "\"not_computed\"";
+        }
+        file << ",\"final_barrier_source\":\"original_grid\""
+             << ",\"corridor_used\":"
+             << (inputs.coarse_corridor_used ? "true" : "false")
+             << ",\"fallback_full_grid\":"
+             << (inputs.coarse_fallback_full_grid ? "true" : "false") << "},\n"
              << "  \"total_path_search_wall_seconds\": "
              << inputs.search_wall_seconds + inputs.bypass_search_wall_seconds << ",\n"
              << "  \"peak_rss_kib_at_validation\": "

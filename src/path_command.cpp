@@ -2,6 +2,7 @@
 
 #include "cube_parser.h"
 #include "basin_labels.h"
+#include "coarse_path_search.h"
 #include "k_path_search.h"
 #include "minimax_search.h"
 #include "path_export.h"
@@ -60,6 +61,7 @@ struct Options {
     double smooth_tolerance = 0.0;
     double path_lambda = 500.0;
     double z_upper = 0.0;
+    double refine_radius = 0.0;
     PathMetric metric = PathMetric::Minimax;
     std::string smooth = "none";
 };
@@ -136,7 +138,10 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--frames") {
             options.frames = integer(value(), option);
         }
-        else if (option == "--refine-radius") { (void)number(value(), option); options.refine_radius_set = true; }
+        else if (option == "--refine-radius") {
+            options.refine_radius = number(value(), option);
+            options.refine_radius_set = true;
+        }
         else if (option == "--smooth-tolerance") {
             options.smooth_tolerance = number(value(), option);
         }
@@ -174,8 +179,15 @@ Options parse_options(int argc, char** argv) {
     if (options.k_paths < 1 || options.k_paths > 64) {
         throw std::invalid_argument("--k-paths must be between 1 and 64");
     }
-    if (options.coarse_factor != 1 || options.refine_radius_set) {
-        throw std::invalid_argument("coarse/fine path refinement is not available yet");
+    if (options.coarse_factor < 1 || options.coarse_factor > 64) {
+        throw std::invalid_argument("--coarse-factor must be between 1 and 64");
+    }
+    if (options.coarse_factor == 1 && options.refine_radius_set) {
+        throw std::invalid_argument("--refine-radius requires --coarse-factor above 1");
+    }
+    if (options.coarse_factor > 1 && options.k_paths > 1) {
+        throw std::invalid_argument(
+            "coarse/fine refinement and multi-path generation cannot yet be combined");
     }
     if (options.smooth != "none" && options.smooth != "energy-aware-spline") {
         throw std::invalid_argument("--smooth must be none or energy-aware-spline");
@@ -191,6 +203,7 @@ Options parse_options(int argc, char** argv) {
     if (options.hard_mask_energy < 0.0 || options.energy_cutoff < 0.0
         || options.edge_spacing < 0.0 || options.smooth_tolerance < 0.0
         || options.path_lambda <= 0.0 || options.z_upper < 0.0
+        || (options.refine_radius_set && options.refine_radius <= 0.0)
         || options.probe_label.empty()
         || options.force_field_id.empty() || options.charge_version.empty()) {
         throw std::invalid_argument(
@@ -398,8 +411,11 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 -process.crossing.a, -process.crossing.b, -process.crossing.c};
             const auto cached = reverse_cache.find(reverse_key);
             const bool reverse_path_cache_hit
-                = options.k_paths == 1 && cached != reverse_cache.end();
+                = options.k_paths == 1 && options.coarse_factor == 1
+                && cached != reverse_cache.end();
             KPathSearchResult path_search;
+            CoarseFinePathResult coarse_fine;
+            double effective_refine_radius = 0.0;
             double search_wall_seconds = 0.0;
             double search_cpu_seconds = 0.0;
             if (reverse_path_cache_hit) {
@@ -409,7 +425,20 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             } else {
                 const auto wall_start = std::chrono::steady_clock::now();
                 const std::clock_t cpu_start = std::clock();
-                if (options.k_paths == 1) {
+                if (options.coarse_factor > 1) {
+                    effective_refine_radius = options.refine_radius_set
+                        ? options.refine_radius
+                        : 2.0 * options.coarse_factor
+                            * graph.grid().geometry().shortest_voxel_length();
+                    coarse_fine = search_coarse_then_refine(
+                        graph, start_node, target_node, constraint, options.metric,
+                        options.coarse_factor, effective_refine_radius);
+                    path_search.searches_attempted = 1;
+                    if (coarse_fine.path.found) {
+                        path_search.candidates.push_back({
+                            std::move(coarse_fine.path), 0.0, 0.0});
+                    }
+                } else if (options.k_paths == 1) {
                     DiscretePath path = minimax_search_periodic(
                         graph, start_node, target_node, constraint, options.metric);
                     path_search.searches_attempted = 1;
@@ -468,7 +497,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                         lower_bypass_barrier_kjmol
                             = lower_bypass.cost.maximum_energy_kjmol;
                     }
-                    if (options.k_paths == 1) {
+                    if (options.k_paths == 1 && options.coarse_factor == 1) {
                         reverse_cache.emplace(cache_key, CachedPathQc{
                             path, lower_bypass_found, lower_bypass_barrier_kjmol});
                     }
@@ -514,6 +543,18 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.k_path_searches_attempted = path_search.searches_attempted;
             inputs.k_path_search_budget_exhausted
                 = path_search.search_budget_exhausted;
+            inputs.coarse_factor = options.coarse_factor;
+            inputs.refine_radius_angstrom = effective_refine_radius;
+            inputs.coarse_fine_status = coarse_fine.status;
+            inputs.coarse_dimensions = coarse_fine.coarse_dimensions;
+            inputs.coarse_path_points = coarse_fine.coarse_path_points;
+            inputs.corridor_nodes = coarse_fine.corridor_nodes;
+            inputs.coarse_guidance_barrier_kjmol
+                = coarse_fine.coarse_guidance_barrier_kjmol;
+            inputs.coarse_guidance_barrier_available
+                = coarse_fine.coarse_guidance_barrier_available;
+            inputs.coarse_corridor_used = coarse_fine.corridor_used;
+            inputs.coarse_fallback_full_grid = coarse_fine.fallback_full_grid;
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
             inputs.lower_unspecified_bypass_found = lower_bypass_found;
             if (lower_bypass_found) {

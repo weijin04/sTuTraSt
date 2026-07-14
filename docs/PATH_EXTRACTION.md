@@ -183,8 +183,14 @@ records the requested and returned counts, candidate rank, shape separation,
 overlap, search count and search-budget status. Returning fewer than requested
 is valid when no further distinct topology exists and is reported as a warning.
 
-## Deliberately rejected options
+`--coarse-factor F` enables a two-level search. A conservative block-reduced
+grid supplies only a candidate centerline; the command then builds a Cartesian
+corridor of radius `--refine-radius` and repeats the complete constrained
+search on the original grid. If the radius is omitted, it defaults to twice
+the factor times the shortest original voxel length. A failed coarse or
+corridor search falls back to the original full grid. Metadata records both
+the coarse guidance barrier and `final_barrier_source=original_grid`; only the
+latter is reported as the physical path barrier. Coarse refinement currently
+cannot be combined with `--k-paths` above one and is rejected explicitly.
 
-Until its validation gate is implemented, the command rejects coarse/fine
-refinement before writing outputs. There is no silent straight-line or
-unchecked-spline fallback.
+There is no straight-line or unchecked-spline fallback.

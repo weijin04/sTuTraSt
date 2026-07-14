@@ -1,5 +1,6 @@
 #include "minimax_search.h"
 #include "k_path_search.h"
+#include "coarse_path_search.h"
 
 #include <algorithm>
 #include <cmath>
@@ -66,6 +67,39 @@ int main() {
         require(path.found);
         require_close(path.cost.maximum_energy_kjmol, 4.0);
         require(path.nodes.size() >= 7);
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const CoarseFinePathResult refined = search_coarse_then_refine(
+            graph, graph.encode(1, 2, 0), graph.encode(5, 2, 0),
+            constraint, PathMetric::Lexicographic, 2, 1.5);
+        require(refined.path.found);
+        require_close(refined.path.cost.maximum_energy_kjmol, 4.0);
+        require(refined.coarse_guidance_barrier_available);
+        require_close(refined.coarse_guidance_barrier_kjmol, 0.0);
+        require(refined.status == "corridor_used");
+        require(refined.corridor_used);
+        require(!refined.fallback_full_grid);
+    }
+
+    {
+        // A coarse guide in an open 3D cell must refine on the original grid.
+        const std::array<int, 3> dimensions = {8, 8, 4};
+        PotentialGrid grid(orthogonal_geometry(dimensions),
+                           std::vector<double>(8 * 8 * 4, 0.0));
+        PathGraph graph(grid, {NeighborConnectivity::TwentySix, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        const CoarseFinePathResult refined = search_coarse_then_refine(
+            graph, graph.encode(1, 1, 1), graph.encode(6, 6, 2),
+            constraint, PathMetric::Lexicographic, 2, 2.0);
+        require(refined.path.found);
+        require_close(refined.path.cost.maximum_energy_kjmol, 0.0);
+        require(refined.coarse_guidance_barrier_available);
+        require(refined.status == "corridor_used");
+        require(refined.corridor_used);
+        require(!refined.fallback_full_grid);
     }
 
     {

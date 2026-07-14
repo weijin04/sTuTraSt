@@ -29,7 +29,7 @@
     "candidate_rank", "requested_k_paths", "returned_k_paths",
     "minimum_candidate_hausdorff_angstrom",
     "maximum_candidate_overlap_fraction", "k_path_searches_attempted",
-    "k_path_search_budget_exhausted", "plumed_export"
+    "k_path_search_budget_exhausted", "coarse_fine", "plumed_export"
   ],
   "properties": {
     "schema_version": {"const": 1},
@@ -142,6 +142,31 @@
     "maximum_candidate_overlap_fraction": {"type": "number", "minimum": 0, "maximum": 1},
     "k_path_searches_attempted": {"type": "integer", "minimum": 0},
     "k_path_search_budget_exhausted": {"type": "boolean"},
+    "coarse_fine": {
+      "type": "object",
+      "required": [
+        "status", "factor", "refine_radius_angstrom", "coarse_dimensions",
+        "coarse_path_points", "corridor_nodes", "coarse_guidance_barrier_kjmol",
+        "final_barrier_source", "corridor_used", "fallback_full_grid"
+      ],
+      "properties": {
+        "status": {
+          "enum": ["not_requested", "corridor_used",
+                   "fallback_full_coarse_failed", "fallback_full_corridor_failed"]
+        },
+        "factor": {"type": "integer", "minimum": 1, "maximum": 64},
+        "refine_radius_angstrom": {"type": "number", "minimum": 0},
+        "coarse_dimensions": {"$ref": "#/$defs/integer3"},
+        "coarse_path_points": {"type": "integer", "minimum": 0},
+        "corridor_nodes": {"type": "integer", "minimum": 0},
+        "coarse_guidance_barrier_kjmol": {
+          "oneOf": [{"type": "number"}, {"const": "not_computed"}]
+        },
+        "final_barrier_source": {"const": "original_grid"},
+        "corridor_used": {"type": "boolean"},
+        "fallback_full_grid": {"type": "boolean"}
+      }
+    },
     "plumed_export": {
       "oneOf": [
         {"const": "not_computed_without_framework_alignment"},

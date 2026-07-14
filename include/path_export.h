@@ -46,6 +46,16 @@ struct PathExportInputs {
     double maximum_candidate_overlap_fraction = 0.0;
     std::size_t k_path_searches_attempted = 1;
     bool k_path_search_budget_exhausted = false;
+    int coarse_factor = 1;
+    double refine_radius_angstrom = 0.0;
+    std::string coarse_fine_status = "not_requested";
+    std::array<int, 3> coarse_dimensions = {0, 0, 0};
+    std::size_t coarse_path_points = 0;
+    std::size_t corridor_nodes = 0;
+    double coarse_guidance_barrier_kjmol = 0.0;
+    bool coarse_guidance_barrier_available = false;
+    bool coarse_corridor_used = false;
+    bool coarse_fallback_full_grid = false;
     long peak_rss_kib_at_validation = -1;
     bool lower_unspecified_bypass_found = false;
     double lower_unspecified_bypass_barrier_kjmol

@@ -225,6 +225,28 @@ endif()
 
 execute_process(
     COMMAND "${TUTRAST_EXE}" path
+        --grid "${K_PATH_FIXTURE_DIR}/grid.cube"
+        --basis "${K_PATH_FIXTURE_DIR}/basis.dat"
+        --ts "${K_PATH_FIXTURE_DIR}/TS_data.out"
+        --processes "${K_PATH_FIXTURE_DIR}/processes_300.dat"
+        --ts-group 1 --from-basin 1 --to-basin 2 --neighbors 6
+        --hard-mask-energy 10 --coarse-factor 2 --refine-radius 1.5
+        --output-prefix "${TEST_ROOT}/coarse_refined"
+    RESULT_VARIABLE coarse_status OUTPUT_QUIET ERROR_VARIABLE coarse_error
+)
+if(NOT coarse_status EQUAL 0)
+    message(FATAL_ERROR "coarse/fine path extraction failed: ${coarse_error}")
+endif()
+file(READ "${TEST_ROOT}/coarse_refined_path_meta.json" coarse_json)
+if(NOT coarse_json MATCHES "\"status\":\"corridor_used\""
+   OR NOT coarse_json MATCHES "\"coarse_guidance_barrier_kjmol\":0"
+   OR NOT coarse_json MATCHES "\"final_barrier_source\":\"original_grid\""
+   OR NOT coarse_json MATCHES "\"maximum_energy_kjmol\": 2")
+    message(FATAL_ERROR "coarse/fine metadata or original-grid barrier is invalid")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
         --grid "${TEST_ROOT}/legacy/grid.cube"
         --basis "${TEST_ROOT}/legacy/basis.dat"
         --ts "${TEST_ROOT}/legacy/TS_data.out"

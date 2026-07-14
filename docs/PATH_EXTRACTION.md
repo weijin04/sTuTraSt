@@ -167,6 +167,12 @@ For each directed process the command writes:
 - `<prefix>_path_meta.json`: hashes, build identity, grid/cell matrices,
   algorithm settings, cost, timing, peak RSS, QC flags, and warnings.
 
+Path mode streams cube values directly into the final x-fastest potential
+array. It does not retain the legacy raw, transposed, and six-column row copies
+simultaneously. Metadata records `cube_io_mode=streaming_transpose` and the
+exact final potential-array byte count. Compatibility `analyze` deliberately
+retains its original parser and output semantics.
+
 Guest-only PDB frames cannot safely define PLUMED alignment weights, so PLUMED
 is `not_computed_without_framework_alignment` unless `--framework` is given.
 Framework mode validates the CIF cell, atom selections and non-collinear

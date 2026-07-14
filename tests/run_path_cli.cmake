@@ -57,6 +57,8 @@ if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+0
    OR NOT direct_json MATCHES "\"continuous_self_intersection\": false"
    OR NOT direct_json MATCHES "\"lower_unspecified_bypass_found\":"
    OR NOT direct_json MATCHES "\"reverse_path_cache_hit\": false"
+   OR NOT direct_json MATCHES "\"cube_io_mode\": \"streaming_transpose\""
+   OR NOT direct_json MATCHES "\"cube_value_storage_bytes\": 512"
    OR NOT direct_json MATCHES "\"frame_spacing_cv_below_5_percent\": true"
    OR NOT direct_json MATCHES "\"export_path_points\": 32"
    OR NOT direct_json MATCHES "\"equal_arc_resampled\": true"

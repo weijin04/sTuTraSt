@@ -3,6 +3,8 @@
 
 #include "types.h"
 #include "grid_geometry.h"
+#include "potential_grid.h"
+#include <optional>
 #include <string>
 #include <vector>
 #include <array>
@@ -15,6 +17,11 @@ public:
                      std::array<double, 3>& grid_size,
                      std::vector<std::vector<double>>& pot_data,
                      GridGeometry* geometry = nullptr);
+
+    // Streams values directly into final x-fastest storage, avoiding the
+    // legacy raw/transposed/row copies used by compatibility analysis.
+    static std::optional<PotentialGrid> parse_streaming_grid(
+        const std::string& filename, int energy_unit);
     
 private:
     // Convert energy units

@@ -759,6 +759,10 @@ void write_path_outputs(
              << inputs.requested_energy_cutoff_kjmol << ",\n"
              << "  \"requested_hard_mask_energy_kjmol\": "
              << inputs.requested_hard_mask_energy_kjmol << ",\n"
+             << "  \"cube_io_mode\": ";
+        json_string(file, inputs.cube_io_mode);
+        file << ",\n  \"cube_value_storage_bytes\": "
+             << inputs.cube_value_storage_bytes << ",\n"
              << "  \"effective_search_energy_ceiling_kjmol\": "
              << graph.options().hard_mask_energy_kjmol << ",\n"
              << "  \"edge_sampling_spacing_angstrom\": "

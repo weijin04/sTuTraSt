@@ -34,6 +34,8 @@ struct PathExportInputs {
     PathMetric metric = PathMetric::Minimax;
     double requested_energy_cutoff_kjmol = 0.0;
     double requested_hard_mask_energy_kjmol = 0.0;
+    std::string cube_io_mode = "streaming_transpose";
+    std::size_t cube_value_storage_bytes = 0;
     double search_wall_seconds = 0.0;
     double search_cpu_seconds = 0.0;
     double bypass_search_wall_seconds = 0.0;

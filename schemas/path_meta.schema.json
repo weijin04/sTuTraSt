@@ -24,6 +24,7 @@
     "export_integrated_energy_kjmol_angstrom", "validation", "warnings",
     "hard_mask_minimum_clearance_angstrom", "hard_mask_clearance_method",
     "lower_unspecified_bypass_found", "lower_unspecified_bypass_barrier_kjmol",
+    "cube_io_mode", "cube_value_storage_bytes",
     "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
     "total_path_search_wall_seconds", "reverse_path_cache_hit",
     "candidate_rank", "requested_k_paths", "returned_k_paths",
@@ -133,6 +134,8 @@
         {"const": "not_found_below_selected_barrier"}
       ]
     },
+    "cube_io_mode": {"const": "streaming_transpose"},
+    "cube_value_storage_bytes": {"type": "integer", "minimum": 8},
     "bypass_search_wall_seconds": {"type": "number", "minimum": 0},
     "bypass_search_cpu_seconds": {"type": "number", "minimum": 0},
     "total_path_search_wall_seconds": {"type": "number", "minimum": 0},

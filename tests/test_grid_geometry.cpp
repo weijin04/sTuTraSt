@@ -100,6 +100,20 @@ int main(int argc, char** argv) {
                   std::pow(0.529177249, 3));
     require(parsed_geometry.declared_energy_unit == 1);
     require(parsed_geometry.internal_energy_unit == "kJ/mol");
+    const std::optional<PotentialGrid> streamed
+        = CubeParser::parse_streaming_grid(argv[1], 1);
+    require(streamed.has_value());
+    require(streamed->geometry().dimensions == parsed_dimensions);
+    const PotentialGrid legacy_path_grid
+        = PotentialGrid::from_cube_rows(parsed_geometry, parsed_values);
+    for (int z = 0; z < parsed_dimensions[2]; ++z) {
+        for (int y = 0; y < parsed_dimensions[1]; ++y) {
+            for (int x = 0; x < parsed_dimensions[0]; ++x) {
+                require_close(streamed->energy_at(x, y, z),
+                              legacy_path_grid.energy_at(x, y, z));
+            }
+        }
+    }
 
     std::vector<double> hard_values(8, 0.0);
     hard_values[1] = 8.0;

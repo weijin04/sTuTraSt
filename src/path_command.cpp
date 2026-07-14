@@ -297,15 +297,13 @@ long peak_rss_kib() {
 int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err) {
     try {
         const Options options = parse_options(argc, argv);
-        std::array<int, 3> dimensions = {};
-        std::array<double, 3> grid_size = {};
-        std::vector<std::vector<double>> rows;
-        GridGeometry geometry;
-        if (!CubeParser::parse(options.grid, options.energy_unit,
-                               dimensions, grid_size, rows, &geometry)) {
+        std::optional<PotentialGrid> parsed_grid
+            = CubeParser::parse_streaming_grid(options.grid, options.energy_unit);
+        if (!parsed_grid.has_value()) {
             throw std::runtime_error("failed to parse path cube: " + options.grid);
         }
-        PotentialGrid grid = PotentialGrid::from_cube_rows(geometry, rows);
+        PotentialGrid grid = std::move(*parsed_grid);
+        const std::array<int, 3> dimensions = grid.geometry().dimensions;
         PathGraphOptions graph_options;
         graph_options.connectivity = connectivity(options.neighbors);
         graph_options.hard_mask_energy_kjmol = std::min(
@@ -550,6 +548,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.metric = options.metric;
             inputs.requested_energy_cutoff_kjmol = options.energy_cutoff;
             inputs.requested_hard_mask_energy_kjmol = options.hard_mask_energy;
+            inputs.cube_io_mode = "streaming_transpose";
+            inputs.cube_value_storage_bytes = grid.node_count() * sizeof(double);
             inputs.search_wall_seconds = search_wall_seconds;
             inputs.search_cpu_seconds = search_cpu_seconds;
             inputs.bypass_search_wall_seconds = bypass_search_wall_seconds;

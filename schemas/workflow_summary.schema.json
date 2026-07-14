@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/workflow_summary.schema.json",
+  "title": "sTuTraSt workflow execution summary",
+  "type": "object",
+  "required": ["schema_version", "tasks"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "tasks": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "task_id", "command", "status", "exit_code", "result_file",
+          "cache_key", "cache_hit", "wall_seconds", "cpu_seconds",
+          "peak_rss_kib", "restart_count", "message"
+        ],
+        "properties": {
+          "task_id": {"type": "string", "minLength": 1},
+          "command": {"type": "string", "minLength": 1},
+          "status": {"enum": ["computed", "failed", "dependency_failed"]},
+          "exit_code": {"type": "integer"},
+          "result_file": {"type": "string", "minLength": 1},
+          "cache_key": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"},
+          "cache_hit": {"type": "boolean"},
+          "wall_seconds": {"type": "number", "minimum": 0},
+          "cpu_seconds": {"type": "number", "minimum": 0},
+          "peak_rss_kib": {"type": "integer", "minimum": 1},
+          "restart_count": {"type": "integer", "minimum": 0},
+          "message": {"type": "string"}
+        }
+      }
+    }
+  }
+}

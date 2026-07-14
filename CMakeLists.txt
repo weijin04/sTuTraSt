@@ -79,6 +79,7 @@ set(SOURCES
     src/direct_transport_command.cpp
     src/workflow_cache.cpp
     src/runtime_provenance.cpp
+    src/workflow_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -148,6 +149,7 @@ set(HEADERS
     include/direct_transport_command.h
     include/workflow_cache.h
     include/runtime_provenance.h
+    include/workflow_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -469,6 +471,15 @@ if(BUILD_TESTING)
             -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/direct_transport
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-direct-transport-cli
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_direct_transport_cli.cmake
+    )
+
+    add_test(
+        NAME workflow_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/direct_transport
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-workflow-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_workflow_cli.cmake
     )
 
     add_test(

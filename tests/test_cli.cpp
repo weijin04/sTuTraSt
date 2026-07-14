@@ -54,6 +54,10 @@ int run_direct_transport_command(int, char**, std::ostream&, std::ostream&) {
     return 46;
 }
 
+int run_workflow_command(int, char**, std::ostream&, std::ostream&) {
+    return 47;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -97,6 +101,11 @@ int main() {
     require(dispatch({"tutrast", "direct-transport", "--help"}, out, err) == 0);
     require(out.find("--maximum-conservation-residual") != std::string::npos);
     require(out.find("--minimum-linear-r2") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "workflow", "--help"}, out, err) == 0);
+    require(out.find("--cache-dir") != std::string::npos);
+    require(out.find("--fail-fast") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "adsorption-batch", "--help"}, out, err) == 0);

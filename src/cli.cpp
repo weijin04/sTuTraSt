@@ -10,6 +10,7 @@
 #include "adsorption_batch_command.h"
 #include "mixture_command.h"
 #include "direct_transport_command.h"
+#include "workflow_command.h"
 
 #include <ostream>
 #include <string>
@@ -33,6 +34,7 @@ void print_global_help(std::ostream& out) {
         << "  tutrast adsorption-batch [options] Run temperature/pressure/loading scans\n\n"
         << "  tutrast mixture [options]        Solve mixture MS/Onsager transport\n\n"
         << "  tutrast direct-transport [options] Import and validate NEMD time series\n\n"
+        << "  tutrast workflow [options]       Run cached multi-stage manifests\n\n"
         << "Commands:\n"
         << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
         << "  path         TS-constrained periodic minimax path extraction\n"
@@ -44,6 +46,7 @@ void print_global_help(std::ostream& out) {
         << "  adsorption-batch  Failure-isolated single-component scan manifest\n\n"
         << "  mixture      Mixture GCMC state, cross friction, flux, and selectivity\n\n"
         << "  direct-transport  Repeated-run NEMD flux and transport matrix\n\n"
+        << "  workflow      Failure-isolated cached multi-fidelity task manifest\n\n"
         << "Run 'tutrast <command> --help' for command-specific options.\n";
 }
 
@@ -221,6 +224,14 @@ void print_direct_transport_help(std::ostream& out) {
         << "  --output-prefix <path>\n";
 }
 
+void print_workflow_help(std::ostream& out) {
+    out << "Usage: tutrast workflow [options]\n\n"
+        << "  --manifest <workflow_tasks.csv>\n"
+        << "  --cache-dir <path>\n"
+        << "  --output-prefix <path>\n"
+        << "  --fail-fast                     Stop after first failed task\n";
+}
+
 bool is_help(std::string_view value) {
     return value == "-h" || value == "--help";
 }
@@ -326,8 +337,15 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
         }
         return run_direct_transport_command(argc, argv, out, err);
     }
+    if (command == "workflow") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_workflow_help(out);
+            return 0;
+        }
+        return run_workflow_command(argc, argv, out, err);
+    }
 
     err << "Error: unknown command '" << command
-        << "'. Expected analyze, path, diffusion, ensemble, convergence, compare-probes, adsorption, adsorption-batch, mixture, or direct-transport.\n";
+        << "'. Expected analyze, path, diffusion, ensemble, convergence, compare-probes, adsorption, adsorption-batch, mixture, direct-transport, or workflow.\n";
     return 2;
 }

@@ -1,0 +1,465 @@
+#include "workflow_command.h"
+
+#include "cli.h"
+#include "runtime_provenance.h"
+#include "sha256.h"
+#include "workflow_cache.h"
+
+#include <filesystem>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <map>
+#include <set>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#ifndef TUTRAST_GIT_COMMIT
+#define TUTRAST_GIT_COMMIT "unknown"
+#endif
+
+namespace {
+
+struct Options {
+    std::string manifest_file;
+    std::string cache_directory;
+    std::string output_prefix = "workflow";
+    bool fail_fast = false;
+};
+
+struct WorkflowTask {
+    std::string task_id;
+    std::vector<std::string> parent_task_ids;
+    std::string command;
+    std::string arguments_file;
+    std::string result_file;
+    std::string structure_id;
+    std::string gas_or_mixture;
+    std::string temperature_K;
+    std::string pressure_Pa;
+    std::string composition;
+    std::string framework_model;
+    std::string flexibility_level;
+    int restart_count = 0;
+};
+
+struct WorkflowTaskResult {
+    WorkflowTask task;
+    std::string status = "failed";
+    int exit_code = 2;
+    std::string cache_key;
+    bool cache_hit = false;
+    std::string message;
+    ComputationProvenance provenance;
+    std::map<std::string, std::string> summary;
+};
+
+std::vector<std::string> split(const std::string& text, char delimiter) {
+    std::vector<std::string> result;
+    std::stringstream stream(text);
+    std::string field;
+    while (std::getline(stream, field, delimiter)) result.push_back(field);
+    if (!text.empty() && text.back() == delimiter) result.emplace_back();
+    return result;
+}
+
+Options parse_options(int argc, char** argv) {
+    Options options;
+    for (int index = 2; index < argc; ++index) {
+        const std::string option = argv[index];
+        if (option == "--fail-fast") {
+            options.fail_fast = true;
+            continue;
+        }
+        if (++index >= argc) throw std::invalid_argument(option + " requires a value");
+        const std::string value = argv[index];
+        if (option == "--manifest") options.manifest_file = value;
+        else if (option == "--cache-dir") options.cache_directory = value;
+        else if (option == "--output-prefix") options.output_prefix = value;
+        else throw std::invalid_argument("unknown workflow option: " + option);
+    }
+    if (options.manifest_file.empty() || options.cache_directory.empty()
+        || options.output_prefix.empty()) {
+        throw std::invalid_argument(
+            "workflow requires --manifest, --cache-dir, and --output-prefix");
+    }
+    return options;
+}
+
+std::filesystem::path resolve_path(const std::filesystem::path& base,
+                                   const std::string& path) {
+    const std::filesystem::path value(path);
+    return value.is_absolute() ? value : (base / value).lexically_normal();
+}
+
+std::vector<WorkflowTask> read_manifest(const Options& options) {
+    std::ifstream input(options.manifest_file);
+    if (!input) throw std::runtime_error("cannot open workflow manifest");
+    std::string line;
+    if (!std::getline(input, line)) throw std::runtime_error("empty workflow manifest");
+    const std::vector<std::string> header = split(line, ',');
+    std::map<std::string, std::size_t> columns;
+    for (std::size_t index = 0; index < header.size(); ++index) columns[header[index]] = index;
+    const std::vector<std::string> required = {
+        "schema_version", "task_id", "parent_task_ids", "command", "arguments_file", "result_file",
+        "structure_id", "gas_or_mixture", "temperature_K", "pressure_Pa",
+        "composition", "framework_model", "flexibility_level", "restart_count"};
+    for (const std::string& name : required) {
+        if (columns.count(name) == 0) throw std::runtime_error("missing workflow column: " + name);
+    }
+    const std::filesystem::path base
+        = std::filesystem::absolute(options.manifest_file).parent_path();
+    std::vector<WorkflowTask> tasks;
+    std::set<std::string> task_ids;
+    while (std::getline(input, line)) {
+        if (line.empty()) continue;
+        const std::vector<std::string> fields = split(line, ',');
+        if (fields.size() != header.size()) {
+            throw std::runtime_error("workflow manifest row width mismatch");
+        }
+        auto value = [&](const std::string& name) -> const std::string& {
+            return fields[columns.at(name)];
+        };
+        WorkflowTask task;
+        if (value("schema_version") != "1") {
+            throw std::invalid_argument("workflow schema_version must be 1");
+        }
+        task.task_id = value("task_id");
+        if (!value("parent_task_ids").empty()) {
+            task.parent_task_ids = split(value("parent_task_ids"), ';');
+        }
+        task.command = value("command");
+        task.arguments_file = resolve_path(base, value("arguments_file")).string();
+        task.result_file = resolve_path(base, value("result_file")).string();
+        task.structure_id = value("structure_id");
+        task.gas_or_mixture = value("gas_or_mixture");
+        task.temperature_K = value("temperature_K");
+        task.pressure_Pa = value("pressure_Pa");
+        task.composition = value("composition");
+        task.framework_model = value("framework_model");
+        task.flexibility_level = value("flexibility_level");
+        std::size_t consumed = 0;
+        task.restart_count = std::stoi(value("restart_count"), &consumed);
+        if (consumed != value("restart_count").size() || task.restart_count < 0) {
+            throw std::invalid_argument("restart_count must be a nonnegative integer");
+        }
+        if (task.task_id.empty() || task.command.empty() || task.command == "workflow"
+            || task.structure_id.empty() || task.gas_or_mixture.empty()
+            || task.framework_model.empty() || task.flexibility_level.empty()
+            || !task_ids.insert(task.task_id).second) {
+            throw std::invalid_argument("invalid or duplicate workflow task");
+        }
+        tasks.push_back(task);
+    }
+    if (tasks.empty()) throw std::invalid_argument("workflow manifest has no tasks");
+    return tasks;
+}
+
+std::vector<std::string> read_arguments(const WorkflowTask& task) {
+    std::ifstream input(task.arguments_file);
+    if (!input) throw std::runtime_error("cannot open arguments file: " + task.arguments_file);
+    const std::filesystem::path base
+        = std::filesystem::path(task.arguments_file).parent_path();
+    std::vector<std::string> arguments;
+    std::string line;
+    std::string previous;
+    while (std::getline(input, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        std::string value = line;
+        if (!value.empty() && value[0] != '-' && !previous.empty()) {
+            const std::filesystem::path relative = base / value;
+            if (previous == "--output-prefix") value = relative.lexically_normal().string();
+            else if (std::filesystem::exists(relative)) value = relative.lexically_normal().string();
+        }
+        arguments.push_back(value);
+        previous = value;
+    }
+    return arguments;
+}
+
+CacheKeyInput make_cache_input(
+    const WorkflowTask& task,
+    const std::vector<std::string>& arguments,
+    const std::vector<std::string>& parent_keys) {
+    CacheKeyInput input;
+    input.stage = task.command;
+    input.parent_cache_keys = parent_keys;
+    input.normalized_options["git_commit"] = TUTRAST_GIT_COMMIT;
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        const std::string name = "argument_" + std::to_string(index);
+        if (index > 0 && arguments[index - 1] == "--output-prefix") {
+            input.normalized_options[name] = "<output-prefix>";
+        } else if (std::filesystem::is_regular_file(arguments[index])) {
+            input.input_sha256[name] = sha256_file(arguments[index]);
+        } else {
+            input.normalized_options[name] = arguments[index];
+        }
+    }
+    return input;
+}
+
+std::string read_all(const std::string& path) {
+    std::ifstream input(path, std::ios::binary);
+    if (!input) throw std::runtime_error("cannot read workflow result: " + path);
+    return std::string(std::istreambuf_iterator<char>(input),
+                       std::istreambuf_iterator<char>());
+}
+
+std::string number_after(const std::string& json, const std::string& marker) {
+    const std::size_t position = json.find(marker);
+    if (position == std::string::npos) return "not_computed";
+    const char* begin = json.c_str() + position + marker.size();
+    char* end = nullptr;
+    (void)std::strtod(begin, &end);
+    if (end == begin) return "not_computed";
+    return std::string(begin, static_cast<std::size_t>(end - begin));
+}
+
+void populate_physical_summary(WorkflowTaskResult& record,
+                               const std::string& payload) {
+    if (record.task.command == "path") {
+        record.summary["barrier"] = number_after(payload, "\"maximum_energy_kjmol\":");
+    } else if (record.task.command == "diffusion") {
+        record.summary["D_self_infinite"] = "computed_in_result_file";
+        record.summary["uncertainty"] = "computed_in_companion_file";
+    } else if (record.task.command == "ensemble") {
+        record.summary["D_self_infinite"] = "computed_ensemble_in_result_file";
+        record.summary["uncertainty"] = "computed_in_result_file";
+    } else if (record.task.command == "adsorption"
+               || record.task.command == "adsorption-batch") {
+        if (payload.find("\"D_self_loading\":{\"status\":\"computed\"")
+            != std::string::npos) {
+            record.summary["D_self_loading"] = "computed_series_in_result_file";
+        }
+        if (payload.find("\"D_transport\":{\"status\":\"computed\"")
+            != std::string::npos) {
+            record.summary["D_transport"] = "computed_series_in_result_file";
+        }
+        record.summary["uncertainty"] = "computed_in_result_file";
+    } else if (record.task.command == "mixture") {
+        record.summary["D_MS"] = "computed_matrix_in_result_file";
+        record.summary["flux"] = "approximate_model_flux_in_result_file";
+        record.summary["alpha_adsorption"] = number_after(
+            payload, "\"alpha_adsorption\":{\"status\":\"computed\",\"value\":");
+        record.summary["alpha_diffusion"] = number_after(
+            payload, "\"alpha_diffusion_framework\":{\"status\":\"computed\",\"value\":");
+        record.summary["alpha_flux"] = "not_applicable_model_flux_only";
+        record.summary["uncertainty"] = "computed_in_result_file";
+        record.summary["upgrade_required"]
+            = payload.find("\"upgrade_required\":true") != std::string::npos
+            ? "true" : "false";
+    } else if (record.task.command == "direct-transport") {
+        if (payload.find("\"D_transport\":{\"status\":\"computed\"")
+            != std::string::npos) {
+            record.summary["D_transport"] = "computed_matrix_in_result_file";
+        }
+        record.summary["flux"] = "computed_vector_in_result_file";
+        record.summary["alpha_flux"] = number_after(
+            payload, "\"alpha_flux\":{\"status\":\"computed\",\"value\":");
+        record.summary["uncertainty"] = "computed_in_result_file";
+    }
+}
+
+std::string summary_value(const WorkflowTaskResult& result,
+                          const std::string& name) {
+    const auto found = result.summary.find(name);
+    return found == result.summary.end() ? "not_computed" : found->second;
+}
+
+void write_all(const std::string& path, const std::string& value) {
+    const std::filesystem::path parent = std::filesystem::path(path).parent_path();
+    if (!parent.empty()) std::filesystem::create_directories(parent);
+    std::ofstream output(path, std::ios::binary | std::ios::trunc);
+    if (!output) throw std::runtime_error("cannot restore workflow result: " + path);
+    output.write(value.data(), static_cast<std::streamsize>(value.size()));
+    if (!output) throw std::runtime_error("cannot restore workflow result: " + path);
+}
+
+void json_string(std::ostream& output, const std::string& value) {
+    output << '"';
+    for (char character : value) {
+        if (character == '"' || character == '\\') output << '\\';
+        if (character == '\n') output << "\\n";
+        else output << character;
+    }
+    output << '"';
+}
+
+std::string html_escape(const std::string& value) {
+    std::string result;
+    for (char character : value) {
+        if (character == '&') result += "&amp;";
+        else if (character == '<') result += "&lt;";
+        else if (character == '>') result += "&gt;";
+        else if (character == '"') result += "&quot;";
+        else result.push_back(character);
+    }
+    return result;
+}
+
+void write_summary(const Options& options,
+                   const std::vector<WorkflowTaskResult>& results) {
+    const std::filesystem::path parent
+        = std::filesystem::path(options.output_prefix).parent_path();
+    if (!parent.empty()) std::filesystem::create_directories(parent);
+    std::ofstream json(options.output_prefix + "_workflow.json");
+    std::ofstream csv(options.output_prefix + "_screening.csv");
+    std::ofstream html(options.output_prefix + "_report.html");
+    if (!json || !csv || !html) throw std::runtime_error("cannot write workflow summary");
+    json << std::setprecision(17);
+    csv << std::setprecision(17);
+    json << "{\n  \"schema_version\":1,\n  \"tasks\":[";
+    csv << "task_id,structure_id,gas_or_mixture,temperature_K,pressure_Pa,composition,"
+           "framework_model,flexibility_level,status,result_file,cache_key,cache_hit,"
+           "runtime_seconds,peak_rss_kib,barrier,D_self_infinite,D_self_loading,D_MS,"
+           "D_transport,flux,alpha_adsorption,alpha_diffusion,alpha_flux,uncertainty,"
+           "confidence_level,upgrade_required,upgrade_reason\n";
+    html << "<!doctype html><html><head><meta charset=\"utf-8\"><title>sTuTraSt workflow</title>"
+            "<style>body{font-family:sans-serif}table{border-collapse:collapse}"
+            "th,td{border:1px solid #ccc;padding:.35rem}</style></head><body>"
+            "<h1>sTuTraSt workflow report</h1><table><tr><th>Task</th><th>Stage</th>"
+            "<th>Structure</th><th>Gas/mixture</th><th>Status</th><th>Cache</th>"
+            "<th>Wall s</th><th>Message</th></tr>";
+    for (std::size_t index = 0; index < results.size(); ++index) {
+        if (index != 0) json << ',';
+        const auto& result = results[index];
+        json << "{\"task_id\":"; json_string(json, result.task.task_id);
+        json << ",\"command\":"; json_string(json, result.task.command);
+        json << ",\"status\":"; json_string(json, result.status);
+        json << ",\"exit_code\":" << result.exit_code
+             << ",\"result_file\":"; json_string(json, result.task.result_file);
+        json << ",\"cache_key\":"; json_string(json, result.cache_key);
+        json << ",\"cache_hit\":" << (result.cache_hit ? "true" : "false")
+             << ",\"wall_seconds\":" << result.provenance.wall_seconds
+             << ",\"cpu_seconds\":" << result.provenance.cpu_seconds
+             << ",\"peak_rss_kib\":" << result.provenance.peak_rss_kib
+             << ",\"restart_count\":" << result.task.restart_count
+             << ",\"message\":"; json_string(json, result.message);
+        json << '}';
+        csv << result.task.task_id << ',' << result.task.structure_id << ','
+            << result.task.gas_or_mixture << ',' << result.task.temperature_K << ','
+            << result.task.pressure_Pa << ',' << result.task.composition << ','
+            << result.task.framework_model << ',' << result.task.flexibility_level << ','
+            << result.status << ',' << result.task.result_file << ',' << result.cache_key << ','
+            << (result.cache_hit ? "true" : "false") << ','
+            << result.provenance.wall_seconds << ',' << result.provenance.peak_rss_kib;
+        for (const char* field : {
+                 "barrier", "D_self_infinite", "D_self_loading", "D_MS",
+                 "D_transport", "flux", "alpha_adsorption", "alpha_diffusion",
+                 "alpha_flux", "uncertainty", "confidence_level",
+                 "upgrade_required", "upgrade_reason"}) {
+            csv << ',' << summary_value(result, field);
+        }
+        csv << '\n';
+        html << "<tr><td>" << html_escape(result.task.task_id) << "</td><td>"
+             << html_escape(result.task.command) << "</td><td>"
+             << html_escape(result.task.structure_id) << "</td><td>"
+             << html_escape(result.task.gas_or_mixture) << "</td><td>"
+             << html_escape(result.status) << "</td><td>"
+             << (result.cache_hit ? "hit" : "miss") << "</td><td>"
+             << result.provenance.wall_seconds << "</td><td>"
+             << html_escape(result.message) << "</td></tr>";
+    }
+    json << "]\n}\n";
+    html << "</table><p>Physical values remain in each typed result file; unavailable "
+            "summary fields use not_computed, never zero.</p></body></html>\n";
+}
+
+}  // namespace
+
+int run_workflow_command(int argc, char** argv,
+                         std::ostream& out, std::ostream& err) {
+    try {
+        const Options options = parse_options(argc, argv);
+        const std::vector<WorkflowTask> tasks = read_manifest(options);
+        std::map<std::string, WorkflowTaskResult> completed;
+        std::vector<WorkflowTaskResult> results;
+        bool any_failed = false;
+        for (const WorkflowTask& task : tasks) {
+            RuntimeProvenanceTracker tracker;
+            WorkflowTaskResult record;
+            record.task = task;
+            std::vector<std::string> parent_keys;
+            bool dependency_failed = false;
+            for (const std::string& parent : task.parent_task_ids) {
+                const auto found = completed.find(parent);
+                if (found == completed.end()) {
+                    throw std::invalid_argument(
+                        "workflow parent must precede child: " + parent);
+                }
+                if (found->second.status == "failed"
+                    || found->second.status == "dependency_failed") {
+                    dependency_failed = true;
+                }
+                parent_keys.push_back(found->second.cache_key);
+            }
+            if (dependency_failed) {
+                record.status = "dependency_failed";
+                record.exit_code = 4;
+                record.message = "one or more parent tasks failed";
+                record.provenance = tracker.finish({}, false, task.restart_count);
+                any_failed = true;
+            } else {
+                try {
+                    const std::vector<std::string> arguments = read_arguments(task);
+                    const CacheKeyInput cache_input = make_cache_input(
+                        task, arguments, parent_keys);
+                    record.cache_key = content_addressed_cache_key(cache_input);
+                    const std::string cached_path = cache_record_path(
+                        options.cache_directory, record.cache_key);
+                    if (std::filesystem::exists(cached_path)) {
+                        const std::string payload = load_cache_record(
+                            options.cache_directory, record.cache_key);
+                        write_all(task.result_file, payload);
+                        populate_physical_summary(record, payload);
+                        record.cache_hit = true;
+                        record.status = "computed";
+                        record.exit_code = 0;
+                        record.message = "restored immutable cached result";
+                    } else {
+                        std::vector<std::string> words = {"tutrast", task.command};
+                        words.insert(words.end(), arguments.begin(), arguments.end());
+                        std::vector<char*> pointers;
+                        for (std::string& word : words) pointers.push_back(word.data());
+                        std::ostringstream task_out;
+                        std::ostringstream task_err;
+                        record.exit_code = dispatch_command_line(
+                            static_cast<int>(pointers.size()), pointers.data(),
+                            task_out, task_err);
+                        record.message = task_err.str().empty()
+                            ? task_out.str() : task_err.str();
+                        if (record.exit_code != 0 || !std::filesystem::is_regular_file(task.result_file)) {
+                            record.status = "failed";
+                            any_failed = true;
+                        } else {
+                            const std::string payload = read_all(task.result_file);
+                            (void)store_immutable_cache_record(
+                                options.cache_directory, cache_input, payload);
+                            populate_physical_summary(record, payload);
+                            record.status = "computed";
+                        }
+                    }
+                } catch (const std::exception& error) {
+                    record.status = "failed";
+                    record.exit_code = 2;
+                    record.message = error.what();
+                    any_failed = true;
+                }
+                record.provenance = tracker.finish(
+                    record.cache_key, record.cache_hit, task.restart_count);
+            }
+            completed.emplace(task.task_id, record);
+            results.push_back(record);
+            if (options.fail_fast && any_failed) break;
+        }
+        write_summary(options, results);
+        out << "Workflow tasks=" << results.size()
+            << ", failed=" << (any_failed ? "true" : "false") << '\n';
+        return any_failed ? 3 : 0;
+    } catch (const std::exception& error) {
+        err << "Error: " << error.what() << '\n';
+        return 2;
+    }
+}

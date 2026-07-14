@@ -55,6 +55,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     if command -v jq >/dev/null 2>&1; then
         run_timed schema_platform bash "$root/tests/validate_platform_schema.sh"
     fi
+    run_timed schema_workflow jsonschema \
+        -i "$build_root/on/test-workflow-cli/second_workflow.json" \
+        "$root/schemas/workflow_summary.schema.json"
     schema_status=passed
 fi
 

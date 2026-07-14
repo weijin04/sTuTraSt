@@ -65,6 +65,8 @@ void print_path_help(std::ostream& out) {
         << "  --probe-label <string>\n"
         << "  --align-selection <file-or-indices>\n"
         << "  --displace-selection <file-or-indices>\n"
+        << "  --path-lambda <inverse-angstrom-squared>  Default: 500\n"
+        << "  --z-upper <angstrom-squared>             Default: auto\n"
         << "  --output-prefix <path>\n";
 }
 

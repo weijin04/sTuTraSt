@@ -162,18 +162,18 @@ For each directed process the command writes:
   region and IDs.
 - `<prefix>_path.xyz`: unwrapped probe centerline.
 - `<prefix>_energy_profile.csv`: arc-length energy profile.
-- `<prefix>_path_multimodel.pdb`: guest-only visualization frames with the
-  complete triclinic unit cell.
+- `<prefix>_path_multimodel.pdb`: guest-only visualization frames by default,
+  or complete invariant framework+guest PATHMSD references with `--framework`.
 - `<prefix>_path_meta.json`: hashes, build identity, grid/cell matrices,
   algorithm settings, cost, timing, peak RSS, QC flags, and warnings.
 
-Guest-only PDB frames cannot safely define PLUMED alignment weights. Therefore
-the command records PLUMED as `not_computed_without_framework_alignment` and
-does not emit a misleading PATHMSD file.
+Guest-only PDB frames cannot safely define PLUMED alignment weights, so PLUMED
+is `not_computed_without_framework_alignment` unless `--framework` is given.
+Framework mode validates the CIF cell, atom selections and non-collinear
+alignment before writing `plumed_path.dat`; see `docs/PLUMED_EXPORT.md`.
 
 ## Deliberately rejected options
 
 Until their validation gates are implemented, the command rejects `--k-paths`
-above one, coarse/fine refinement, framework alignment, and PLUMED export
-before writing outputs. There is no silent straight-line or unchecked-spline
-fallback.
+above one and coarse/fine refinement before writing outputs. There is no silent
+straight-line or unchecked-spline fallback.

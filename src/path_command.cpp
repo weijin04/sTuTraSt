@@ -39,6 +39,9 @@ struct Options {
     std::string probe_label = "X";
     std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
     std::string charge_version = "structure-provided";
+    std::string framework;
+    std::string alignment_selection;
+    std::string displacement_selection;
     int ts_group = 0;
     int from_basin = 0;
     int to_basin = 0;
@@ -50,12 +53,12 @@ struct Options {
     int frames = 32;
     bool all_processes = false;
     bool refine_radius_set = false;
-    bool framework_set = false;
-    bool selections_set = false;
     double hard_mask_energy = 1.0e6;
     double energy_cutoff = 1.0e6;
     double edge_spacing = 0.0;
     double smooth_tolerance = 0.0;
+    double path_lambda = 500.0;
+    double z_upper = 0.0;
     PathMetric metric = PathMetric::Minimax;
     std::string smooth = "none";
 };
@@ -136,10 +139,12 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--smooth-tolerance") {
             options.smooth_tolerance = number(value(), option);
         }
-        else if (option == "--framework") { (void)value(); options.framework_set = true; }
-        else if (option == "--align-selection" || option == "--displace-selection") {
-            (void)value(); options.selections_set = true;
-        } else {
+        else if (option == "--framework") options.framework = value();
+        else if (option == "--align-selection") options.alignment_selection = value();
+        else if (option == "--displace-selection") options.displacement_selection = value();
+        else if (option == "--path-lambda") options.path_lambda = number(value(), option);
+        else if (option == "--z-upper") options.z_upper = number(value(), option);
+        else {
             throw std::invalid_argument("unknown path option: " + option);
         }
     }
@@ -177,12 +182,14 @@ Options parse_options(int argc, char** argv) {
     if (options.frames < 20 || options.frames > 200) {
         throw std::invalid_argument("--frames must be between 20 and 200");
     }
-    if (options.framework_set || options.selections_set) {
-        throw std::invalid_argument(
-            "framework-aware alignment and PLUMED export are not available yet; no files were written");
+    if (options.framework.empty()
+        && (!options.alignment_selection.empty()
+            || !options.displacement_selection.empty())) {
+        throw std::invalid_argument("atom selections require --framework");
     }
     if (options.hard_mask_energy < 0.0 || options.energy_cutoff < 0.0
         || options.edge_spacing < 0.0 || options.smooth_tolerance < 0.0
+        || options.path_lambda <= 0.0 || options.z_upper < 0.0
         || options.probe_label.empty()
         || options.force_field_id.empty() || options.charge_version.empty()) {
         throw std::invalid_argument(
@@ -448,6 +455,9 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 ? options.output_prefix + "_process_" + std::to_string(process.row_id)
                 : options.output_prefix;
             inputs.probe_label = options.probe_label;
+            inputs.framework_cif = options.framework;
+            inputs.alignment_selection = options.alignment_selection;
+            inputs.displacement_selection = options.displacement_selection;
             inputs.force_field_id = options.force_field_id;
             inputs.charge_version = options.charge_version;
             inputs.start = start;
@@ -475,6 +485,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.frames = options.frames;
             inputs.smoothing = options.smooth;
             inputs.simplification_tolerance_kjmol = options.smooth_tolerance;
+            inputs.path_lambda = options.path_lambda;
+            inputs.z_upper = options.z_upper;
             PathValidationSummary validation = validate_discrete_path(
                 graph, path, inputs, selected_mask);
             if (!validation.valid) {
@@ -489,8 +501,10 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 validation.warnings.push_back(
                     "a strictly lower path avoiding the selected TS group exists");
             }
-            validation.warnings.push_back(
-                "PLUMED export requires a framework and the pending alignment-weight gate");
+            if (options.framework.empty()) {
+                validation.warnings.push_back(
+                    "PLUMED export was not requested because --framework was omitted");
+            }
             solved.push_back({std::move(path), std::move(inputs),
                               std::move(selected_mask), std::move(validation)});
         }

@@ -47,6 +47,8 @@ set(SOURCES
     src/path_simplification.cpp
     src/path_smoothing.cpp
     src/path_quality.cpp
+    src/framework_io.cpp
+    src/plumed_export.cpp
     src/path_resampling.cpp
     src/path_export.cpp
     src/path_command.cpp
@@ -93,6 +95,8 @@ set(HEADERS
     include/path_simplification.h
     include/path_smoothing.h
     include/path_quality.h
+    include/framework_io.h
+    include/plumed_export.h
     include/path_resampling.h
     include/path_export.h
     include/path_command.h
@@ -211,6 +215,26 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_path_quality PRIVATE include)
     add_test(NAME path_quality COMMAND test_path_quality)
+
+    add_executable(test_framework_io
+        tests/test_framework_io.cpp
+        src/grid_geometry.cpp
+        src/framework_io.cpp
+    )
+    target_include_directories(test_framework_io PRIVATE include)
+    add_test(NAME framework_io COMMAND test_framework_io
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/framework_smoke/framework.cif)
+
+    add_executable(test_plumed_export
+        tests/test_plumed_export.cpp
+        src/grid_geometry.cpp
+        src/framework_io.cpp
+        src/plumed_export.cpp
+    )
+    target_include_directories(test_plumed_export PRIVATE include)
+    add_test(NAME plumed_export COMMAND test_plumed_export
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/framework_smoke/framework.cif
+        ${CMAKE_CURRENT_BINARY_DIR}/test-plumed-export)
 
     add_executable(test_markov_diffusion
         tests/test_markov_diffusion.cpp

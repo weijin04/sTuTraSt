@@ -20,6 +20,9 @@ struct PathExportInputs {
     std::string basin_labels_path;
     std::string output_prefix;
     std::string probe_label = "X";
+    std::string framework_cif;
+    std::string alignment_selection;
+    std::string displacement_selection;
     std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
     std::string charge_version = "structure-provided";
     LegacyBasisSite start;
@@ -43,6 +46,8 @@ struct PathExportInputs {
     int frames = 32;
     std::string smoothing = "none";
     double simplification_tolerance_kjmol = 0.0;
+    double path_lambda = 500.0;
+    double z_upper = 0.0;
     const BasinLabelGrid* basin_labels = nullptr;
     const HardMaskClearanceField* hard_mask_clearance = nullptr;
 };

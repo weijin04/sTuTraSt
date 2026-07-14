@@ -115,6 +115,70 @@ execute_process(
         --basis "${TEST_ROOT}/legacy/basis.dat"
         --ts "${TEST_ROOT}/legacy/TS_data.out"
         --processes "${TEST_ROOT}/legacy/processes_300.dat"
+        --basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
+        --ts-group 1 --from-basin 1 --to-basin 2
+        --hard-mask-energy 10 --framework "${FIXTURE_DIR}/framework.cif"
+        --align-selection 1-4 --displace-selection 2
+        --path-lambda 400 --z-upper 0.16 --probe Kr
+        --output-prefix "${TEST_ROOT}/plumed"
+    RESULT_VARIABLE plumed_status OUTPUT_QUIET ERROR_VARIABLE plumed_error
+)
+if(NOT plumed_status EQUAL 0)
+    message(FATAL_ERROR "framework/PLUMED path export failed: ${plumed_error}")
+endif()
+foreach(required plumed_path.dat path_multimodel.pdb path_frames/frame_0001.pdb)
+    if(NOT EXISTS "${TEST_ROOT}/plumed_${required}")
+        message(FATAL_ERROR "missing framework/PLUMED output ${required}")
+    endif()
+endforeach()
+file(READ "${TEST_ROOT}/plumed_plumed_path.dat" plumed_input)
+if(NOT plumed_input MATCHES "PATHMSD REFERENCE=plumed_path_multimodel.pdb LAMBDA=400"
+   OR NOT plumed_input MATCHES "UPPER_WALLS ARG=pathcv.zzz AT=0.16"
+   OR NOT plumed_input MATCHES "ARG=pathcv.sss,pathcv.zzz,zwall.bias")
+    message(FATAL_ERROR "PLUMED template is incomplete: ${plumed_input}")
+endif()
+file(READ "${TEST_ROOT}/plumed_path_multimodel.pdb" plumed_pdb)
+if(NOT plumed_pdb MATCHES "OCCUPANCY=alignment_weight BETA=displacement_weight"
+   OR NOT plumed_pdb MATCHES "HETATM    5 GKr")
+    message(FATAL_ERROR "PLUMED reference weights/order are incomplete: ${plumed_pdb}")
+endif()
+file(READ "${TEST_ROOT}/plumed_path_meta.json" plumed_json)
+if(NOT plumed_json MATCHES "\"status\":\"generated\""
+   OR NOT plumed_json MATCHES "\"guest_atom_index\":5"
+   OR NOT plumed_json MATCHES "\"guest_atom_label\":\"GKr\""
+   OR NOT plumed_json MATCHES "\"alignment_atoms\":"
+   OR NOT plumed_json MATCHES "\"displacement_atoms\":"
+   OR NOT plumed_json MATCHES "\"pbc_mode\":\"PATHMSD_automatic_rebuild\""
+   OR NOT plumed_json MATCHES "\"minimum_framework_center_distance_angstrom\":"
+   OR NOT plumed_json MATCHES "\"framework_surface_clearance_angstrom\":\"not_computed_without_atom_radii\""
+   OR NOT plumed_json MATCHES "\"occupancy_column\":\"alignment_weight\"")
+    message(FATAL_ERROR "PLUMED metadata is incomplete: ${plumed_json}")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
+        --grid "${TEST_ROOT}/legacy/grid.cube"
+        --basis "${TEST_ROOT}/legacy/basis.dat"
+        --ts "${TEST_ROOT}/legacy/TS_data.out"
+        --processes "${TEST_ROOT}/legacy/processes_300.dat"
+        --ts-group 1 --from-basin 1 --to-basin 2 --hard-mask-energy 10
+        --framework "${FIXTURE_DIR}/framework.cif" --align-selection 1-2
+        --output-prefix "${TEST_ROOT}/unsafe_plumed"
+    RESULT_VARIABLE unsafe_plumed_status OUTPUT_QUIET ERROR_VARIABLE unsafe_plumed_error
+)
+if(NOT unsafe_plumed_status EQUAL 2
+   OR NOT EXISTS "${TEST_ROOT}/unsafe_plumed_path.csv"
+   OR EXISTS "${TEST_ROOT}/unsafe_plumed_plumed_path.dat")
+    message(FATAL_ERROR
+        "unsafe PATHMSD alignment must fail while retaining generic path coordinates")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
+        --grid "${TEST_ROOT}/legacy/grid.cube"
+        --basis "${TEST_ROOT}/legacy/basis.dat"
+        --ts "${TEST_ROOT}/legacy/TS_data.out"
+        --processes "${TEST_ROOT}/legacy/processes_300.dat"
         --from-basin 1 --to-basin 2 --k-paths 2
         --output-prefix "${TEST_ROOT}/unsupported"
     RESULT_VARIABLE unsupported_status OUTPUT_QUIET ERROR_VARIABLE unsupported_error

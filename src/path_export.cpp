@@ -3,6 +3,7 @@
 #include "path_simplification.h"
 #include "path_smoothing.h"
 #include "path_resampling.h"
+#include "plumed_export.h"
 #include "sha256.h"
 
 #include <algorithm>
@@ -10,6 +11,7 @@
 #include <fstream>
 #include <iomanip>
 #include <limits>
+#include <optional>
 #include <set>
 #include <sstream>
 #include <stdexcept>
@@ -664,7 +666,8 @@ void write_path_outputs(
         }
     }
     const std::string pdb_path = output_path(inputs.output_prefix, "path_multimodel.pdb");
-    {
+    std::optional<PlumedExportResult> plumed_result;
+    if (inputs.framework_cif.empty()) {
         std::ofstream file(pdb_path);
         require_output(file, pdb_path);
         const auto lengths = cell_lengths(geometry.cell_matrix_angstrom);
@@ -685,6 +688,19 @@ void write_path_outputs(
                  << "ENDMDL\n";
         }
         file << "END\n";
+    } else {
+        std::vector<PlumedPathFrame> frames;
+        frames.reserve(points.size());
+        for (const auto& point : points) frames.push_back({point.wrapped_fractional});
+        const double suggested_z_upper = inputs.z_upper > 0.0 ? inputs.z_upper
+            : std::isfinite(minimum_clearance)
+                ? std::max(0.01, 0.25 * minimum_clearance * minimum_clearance)
+                : 0.25;
+        plumed_result = export_plumed_path(
+            geometry, frames,
+            {inputs.framework_cif, inputs.alignment_selection,
+             inputs.displacement_selection, inputs.output_prefix,
+             inputs.probe_label, inputs.path_lambda, suggested_z_upper});
     }
     const std::string meta_path = output_path(inputs.output_prefix, "path_meta.json");
     {
@@ -701,13 +717,16 @@ void write_path_outputs(
              << "  \"mixing_rule\": \"Lorentz-Berthelot\",\n"
              << "  \"inputs\": [\n";
         std::vector<std::pair<std::string, std::string>> artifacts;
-        artifacts.reserve(5);
+        artifacts.reserve(6);
         artifacts.emplace_back("grid", inputs.grid_path);
         artifacts.emplace_back("basis", inputs.basis_path);
         artifacts.emplace_back("ts", inputs.ts_path);
         artifacts.emplace_back("processes", inputs.processes_path);
         if (!inputs.basin_labels_path.empty()) {
             artifacts.emplace_back("basin_labels", inputs.basin_labels_path);
+        }
+        if (!inputs.framework_cif.empty()) {
+            artifacts.emplace_back("framework", inputs.framework_cif);
         }
         for (std::size_t index = 0; index < artifacts.size(); ++index) {
             file << "    {\"role\": "; json_string(file, artifacts[index].first);
@@ -868,7 +887,43 @@ void write_path_outputs(
              << inputs.search_wall_seconds + inputs.bypass_search_wall_seconds << ",\n"
              << "  \"peak_rss_kib_at_validation\": "
              << inputs.peak_rss_kib_at_validation << ",\n"
-             << "  \"plumed_export\": \"not_computed_without_framework_alignment\",\n"
+             << "  \"plumed_export\": ";
+        if (plumed_result.has_value()) {
+            file << "{\"status\":\"generated\",\"reference_pdb\":";
+            json_string(file, plumed_result->reference_pdb);
+            file << ",\"input_file\":";
+            json_string(file, plumed_result->plumed_input);
+            file << ",\"framework_atom_count\":"
+                 << plumed_result->framework_atom_count
+                 << ",\"guest_atom_index\":" << plumed_result->guest_atom_index
+                 << ",\"guest_atom_label\":";
+            json_string(file, plumed_result->guest_atom_label);
+            file << ",\"path_lambda_inverse_angstrom2\":" << inputs.path_lambda
+                 << ",\"z_upper_angstrom2\":" << plumed_result->z_upper
+                 << ",\"minimum_framework_center_distance_angstrom\":"
+                 << plumed_result->minimum_framework_center_distance_angstrom
+                 << ",\"framework_surface_clearance_angstrom\":"
+                    "\"not_computed_without_atom_radii\""
+                 << ",\"alignment_atoms\":[";
+            for (std::size_t index = 0; index < plumed_result->alignment_atoms.size(); ++index) {
+                if (index != 0) file << ',';
+                file << plumed_result->alignment_atoms[index];
+            }
+            file << "],\"displacement_atoms\":[";
+            for (std::size_t index = 0; index < plumed_result->displacement_atoms.size(); ++index) {
+                if (index != 0) file << ',';
+                file << plumed_result->displacement_atoms[index];
+            }
+            file << "],\"alignment_policy\":";
+            json_string(file, plumed_result->alignment_policy);
+            file << ",\"guest_in_displacement\":true"
+                 << ",\"pbc_mode\":\"PATHMSD_automatic_rebuild\""
+                 << ",\"occupancy_column\":\"alignment_weight\""
+                 << ",\"beta_column\":\"displacement_weight\"}";
+        } else {
+            file << "\"not_computed_without_framework_alignment\"";
+        }
+        file << ",\n"
              << "  \"validation\": {\"valid\": " << (validation.valid ? "true" : "false")
              << ", \"starts_at_requested_basin\": "
              << (validation.starts_at_requested_basin ? "true" : "false")

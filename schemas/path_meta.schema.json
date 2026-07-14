@@ -25,7 +25,7 @@
     "hard_mask_minimum_clearance_angstrom", "hard_mask_clearance_method",
     "lower_unspecified_bypass_found", "lower_unspecified_bypass_barrier_kjmol",
     "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
-    "total_path_search_wall_seconds", "reverse_path_cache_hit"
+    "total_path_search_wall_seconds", "reverse_path_cache_hit", "plumed_export"
   ],
   "properties": {
     "schema_version": {"const": 1},
@@ -37,11 +37,11 @@
     "charge_version": {"type": "string", "minLength": 1},
     "mixing_rule": {"type": "string", "minLength": 1},
     "inputs": {
-      "type": "array", "minItems": 4, "maxItems": 5,
+      "type": "array", "minItems": 4, "maxItems": 6,
       "items": {
         "type": "object", "required": ["role", "path", "sha256"],
         "properties": {
-          "role": {"enum": ["grid", "basis", "ts", "processes", "basin_labels"]},
+          "role": {"enum": ["grid", "basis", "ts", "processes", "basin_labels", "framework"]},
           "path": {"type": "string"},
           "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
         }
@@ -131,6 +131,55 @@
     "bypass_search_cpu_seconds": {"type": "number", "minimum": 0},
     "total_path_search_wall_seconds": {"type": "number", "minimum": 0},
     "reverse_path_cache_hit": {"type": "boolean"},
+    "plumed_export": {
+      "oneOf": [
+        {"const": "not_computed_without_framework_alignment"},
+        {
+          "type": "object",
+          "required": ["status", "reference_pdb", "input_file",
+                       "framework_atom_count", "guest_atom_index",
+                       "guest_atom_label",
+                       "path_lambda_inverse_angstrom2", "z_upper_angstrom2",
+                       "minimum_framework_center_distance_angstrom",
+                       "framework_surface_clearance_angstrom",
+                       "alignment_atoms", "displacement_atoms",
+                       "alignment_policy",
+                       "guest_in_displacement", "pbc_mode",
+                       "occupancy_column", "beta_column"],
+          "properties": {
+            "status": {"const": "generated"},
+            "reference_pdb": {"type": "string"},
+            "input_file": {"type": "string"},
+            "framework_atom_count": {"type": "integer", "minimum": 3},
+            "guest_atom_index": {"type": "integer", "minimum": 4},
+            "guest_atom_label": {"type": "string", "minLength": 1, "maxLength": 4},
+            "path_lambda_inverse_angstrom2": {"type": "number", "exclusiveMinimum": 0},
+            "z_upper_angstrom2": {"type": "number", "exclusiveMinimum": 0},
+            "minimum_framework_center_distance_angstrom": {
+              "type": "number", "minimum": 0
+            },
+            "framework_surface_clearance_angstrom": {
+              "const": "not_computed_without_atom_radii"
+            },
+            "alignment_atoms": {
+              "type": "array", "minItems": 3,
+              "items": {"type": "integer", "minimum": 1}, "uniqueItems": true
+            },
+            "displacement_atoms": {
+              "type": "array",
+              "items": {"type": "integer", "minimum": 1}, "uniqueItems": true
+            },
+            "alignment_policy": {
+              "enum": ["all_non_hydrogen_framework_atoms", "explicit_selection"]
+            },
+            "guest_in_displacement": {"const": true},
+            "pbc_mode": {"const": "PATHMSD_automatic_rebuild"},
+            "occupancy_column": {"const": "alignment_weight"},
+            "beta_column": {"const": "displacement_weight"}
+          }
+        }
+      ]
+    },
     "validation": {
       "type": "object",
       "required": ["valid", "starts_at_requested_basin", "ends_at_requested_basin",

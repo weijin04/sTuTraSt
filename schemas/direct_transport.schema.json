@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/direct_transport.schema.json",
+  "title": "sTuTraSt direct NEMD transport result",
+  "type": "object",
+  "required": [
+    "schema_version", "result_type", "adapter_id", "condition",
+    "component_order", "runs", "conditions", "validation", "D_transport",
+    "alpha_flux", "status", "warnings", "force_field", "provenance"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "result_type": {"const": "direct_transport"},
+    "adapter_id": {"const": "tutrast.nemd_timeseries_csv/v1"},
+    "condition": {
+      "type": "object",
+      "required": [
+        "temperature_K", "feed_pressure_Pa", "permeate_pressure_Pa",
+        "direction", "feed_mole_fractions"
+      ],
+      "properties": {
+        "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+        "feed_pressure_Pa": {"type": "number", "minimum": 0},
+        "permeate_pressure_Pa": {"type": "number", "minimum": 0},
+        "direction": {"type": "string", "minLength": 1},
+        "feed_mole_fractions": {
+          "type": "object", "minProperties": 2,
+          "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+        }
+      }
+    },
+    "component_order": {
+      "type": "array", "minItems": 2, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "runs": {
+      "type": "array", "minItems": 2,
+      "items": {
+        "type": "object",
+        "required": [
+          "run_id", "drive_id", "drive_scale", "system_length_angstrom",
+          "membrane_thickness_angstrom", "framework_mode", "seed",
+          "report_condition", "steady", "mass_conserved", "converged",
+          "flux_mol_per_m2_s", "flux_standard_error",
+          "concentration_gradient_mol_per_m4", "flux_drift_fraction",
+          "mass_drift_fraction", "conservation_residual"
+        ],
+        "properties": {
+          "run_id": {"type": "string", "minLength": 1},
+          "drive_id": {"type": "string", "minLength": 1},
+          "drive_scale": {"type": "number", "exclusiveMinimum": 0},
+          "system_length_angstrom": {"type": "number", "exclusiveMinimum": 0},
+          "membrane_thickness_angstrom": {"type": "number", "exclusiveMinimum": 0},
+          "framework_mode": {"type": "string", "minLength": 1},
+          "seed": {"type": "integer", "minimum": 0},
+          "report_condition": {"type": "boolean"},
+          "steady": {"type": "boolean"},
+          "mass_conserved": {"type": "boolean"},
+          "converged": {"type": "boolean"},
+          "flux_mol_per_m2_s": {"$ref": "#/$defs/vector"},
+          "flux_standard_error": {"$ref": "#/$defs/nonnegative_vector"},
+          "concentration_gradient_mol_per_m4": {"$ref": "#/$defs/vector"},
+          "flux_drift_fraction": {"$ref": "#/$defs/nonnegative_vector"},
+          "mass_drift_fraction": {"$ref": "#/$defs/nonnegative_vector"},
+          "conservation_residual": {"$ref": "#/$defs/nonnegative_vector"}
+        }
+      }
+    },
+    "conditions": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "drive_id", "drive_scale", "system_length_angstrom",
+          "membrane_thickness_angstrom", "framework_mode", "report_condition",
+          "repeat_count", "repeats_sufficient",
+          "converged", "flux_mol_per_m2_s", "flux_standard_error",
+          "flux_ci95_lower", "flux_ci95_upper",
+          "concentration_gradient_mol_per_m4"
+        ],
+        "properties": {
+          "drive_id": {"type": "string", "minLength": 1},
+          "drive_scale": {"type": "number", "exclusiveMinimum": 0},
+          "system_length_angstrom": {"type": "number", "exclusiveMinimum": 0},
+          "membrane_thickness_angstrom": {"type": "number", "exclusiveMinimum": 0},
+          "framework_mode": {"type": "string", "minLength": 1},
+          "report_condition": {"type": "boolean"},
+          "repeat_count": {"type": "integer", "minimum": 1},
+          "repeats_sufficient": {"type": "boolean"},
+          "converged": {"type": "boolean"},
+          "flux_mol_per_m2_s": {"$ref": "#/$defs/vector"},
+          "flux_standard_error": {"$ref": "#/$defs/nonnegative_vector"},
+          "flux_ci95_lower": {"$ref": "#/$defs/vector"},
+          "flux_ci95_upper": {"$ref": "#/$defs/vector"},
+          "concentration_gradient_mol_per_m4": {"$ref": "#/$defs/vector"}
+        }
+      }
+    },
+    "validation": {
+      "type": "object",
+      "required": [
+        "linear_response_checked", "linear_response_passed",
+        "minimum_linear_response_r_squared", "finite_size_checked",
+        "finite_size_passed", "maximum_finite_size_relative_difference"
+      ],
+      "properties": {
+        "linear_response_checked": {"type": "boolean"},
+        "linear_response_passed": {"type": "boolean"},
+        "minimum_linear_response_r_squared": {"type": "number"},
+        "finite_size_checked": {"type": "boolean"},
+        "finite_size_passed": {"type": "boolean"},
+        "maximum_finite_size_relative_difference": {"type": "number", "minimum": 0}
+      }
+    },
+    "D_transport": {"$ref": "#/$defs/availability"},
+    "alpha_flux": {"$ref": "#/$defs/availability"},
+    "status": {"enum": ["converged", "unconverged", "failed"]},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "force_field": {
+      "type": "object",
+      "required": [
+        "id", "mixing_rule", "O_carb", "C", "source_application",
+        "charge_version", "electrostatics_method"
+      ],
+      "properties": {
+        "id": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+        "mixing_rule": {"const": "Lorentz-Berthelot"},
+        "source_application": {
+          "enum": ["required_for_simulation_source", "not_applicable_synthetic_source"]
+        },
+        "charge_version": {"type": "string", "minLength": 1},
+        "electrostatics_method": {"type": "string", "minLength": 1}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "git_commit", "source_program", "source_version", "source_kind",
+        "manifest_sha256", "series_sha256", "run_count"
+      ],
+      "properties": {
+        "git_commit": {"type": "string", "minLength": 1},
+        "source_program": {"type": "string", "minLength": 1},
+        "source_version": {"type": "string", "minLength": 1},
+        "source_kind": {"enum": ["simulation", "synthetic"]},
+        "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "series_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "run_count": {"type": "integer", "minimum": 1}
+      }
+    }
+  },
+  "$defs": {
+    "vector": {"type": "array", "minItems": 2, "items": {"type": "number"}},
+    "nonnegative_vector": {
+      "type": "array", "minItems": 2,
+      "items": {"type": "number", "minimum": 0}
+    },
+    "availability": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["status", "value", "units"],
+          "properties": {
+            "status": {"const": "computed"},
+            "value": {},
+            "units": {"type": "string", "minLength": 1},
+            "standard_error": {"type": "number", "minimum": 0},
+            "ci95_lower": {"type": "number"},
+            "ci95_upper": {"type": "number"}
+          }
+        },
+        {
+          "type": "object", "required": ["status", "reason"],
+          "properties": {
+            "status": {"const": "not_computed"},
+            "reason": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    }
+  }
+}

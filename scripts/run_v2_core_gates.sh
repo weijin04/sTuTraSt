@@ -49,6 +49,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_mixture jsonschema \
         -i "$build_root/on/test-mixture-cli/weak_mixture_transport.json" \
         "$root/schemas/mixture_transport.schema.json"
+    run_timed schema_direct jsonschema \
+        -i "$build_root/on/test-direct-transport-cli/result_direct_transport.json" \
+        "$root/schemas/direct_transport.schema.json"
     schema_status=passed
 fi
 

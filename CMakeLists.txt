@@ -75,6 +75,8 @@ set(SOURCES
     src/adsorption_batch_command.cpp
     src/mixture_transport.cpp
     src/mixture_command.cpp
+    src/direct_transport.cpp
+    src/direct_transport_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -140,6 +142,8 @@ set(HEADERS
     include/adsorption_batch_command.h
     include/mixture_transport.h
     include/mixture_command.h
+    include/direct_transport.h
+    include/direct_transport_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -424,6 +428,22 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_mixture_transport PRIVATE include)
     add_test(NAME mixture_transport COMMAND test_mixture_transport)
+
+    add_executable(test_direct_transport
+        tests/test_direct_transport.cpp
+        src/direct_transport.cpp
+    )
+    target_include_directories(test_direct_transport PRIVATE include)
+    add_test(NAME direct_transport COMMAND test_direct_transport)
+
+    add_test(
+        NAME direct_transport_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/direct_transport
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-direct-transport-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_direct_transport_cli.cmake
+    )
 
     add_test(
         NAME mixture_cli_smoke

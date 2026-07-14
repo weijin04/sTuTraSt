@@ -9,6 +9,7 @@
 #include "adsorption_command.h"
 #include "adsorption_batch_command.h"
 #include "mixture_command.h"
+#include "direct_transport_command.h"
 
 #include <ostream>
 #include <string>
@@ -31,6 +32,7 @@ void print_global_help(std::ostream& out) {
         << "  tutrast adsorption [options]     Import a single-component isotherm\n\n"
         << "  tutrast adsorption-batch [options] Run temperature/pressure/loading scans\n\n"
         << "  tutrast mixture [options]        Solve mixture MS/Onsager transport\n\n"
+        << "  tutrast direct-transport [options] Import and validate NEMD time series\n\n"
         << "Commands:\n"
         << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
         << "  path         TS-constrained periodic minimax path extraction\n"
@@ -41,6 +43,7 @@ void print_global_help(std::ostream& out) {
         << "  adsorption   Isotherm, thermodynamic factor, and loading corrections\n\n"
         << "  adsorption-batch  Failure-isolated single-component scan manifest\n\n"
         << "  mixture      Mixture GCMC state, cross friction, flux, and selectivity\n\n"
+        << "  direct-transport  Repeated-run NEMD flux and transport matrix\n\n"
         << "Run 'tutrast <command> --help' for command-specific options.\n";
 }
 
@@ -196,6 +199,28 @@ void print_mixture_help(std::ostream& out) {
         << "  --output-prefix <path>\n";
 }
 
+void print_direct_transport_help(std::ostream& out) {
+    out << "Usage: tutrast direct-transport [options]\n\n"
+        << "  --manifest <nemd_runs.csv>\n"
+        << "  --series <nemd_timeseries.csv>\n"
+        << "  --components <A:xA,B:xB,...>\n"
+        << "  --selectivity <numerator/denominator>\n"
+        << "  --temperature <K>\n"
+        << "  --feed-pressure <Pa> --permeate-pressure <Pa>\n"
+        << "  --direction <x|y|z|vector-label>\n"
+        << "  --source-program <name> --source-version <version>\n"
+        << "  --source-kind <simulation|synthetic>\n"
+        << "  --charge-version <id> --electrostatics-method <id>\n"
+        << "  --steady-tail-fraction <0..1>\n"
+        << "  --maximum-flux-drift <fraction>\n"
+        << "  --maximum-mass-drift <fraction>\n"
+        << "  --maximum-conservation-residual <fraction>\n"
+        << "  --minimum-linear-r2 <value>\n"
+        << "  --maximum-finite-size-difference <fraction>\n"
+        << "  --minimum-repeats <integer>\n"
+        << "  --output-prefix <path>\n";
+}
+
 bool is_help(std::string_view value) {
     return value == "-h" || value == "--help";
 }
@@ -294,8 +319,15 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
         }
         return run_mixture_command(argc, argv, out, err);
     }
+    if (command == "direct-transport") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_direct_transport_help(out);
+            return 0;
+        }
+        return run_direct_transport_command(argc, argv, out, err);
+    }
 
     err << "Error: unknown command '" << command
-        << "'. Expected analyze, path, diffusion, ensemble, convergence, compare-probes, adsorption, adsorption-batch, or mixture.\n";
+        << "'. Expected analyze, path, diffusion, ensemble, convergence, compare-probes, adsorption, adsorption-batch, mixture, or direct-transport.\n";
     return 2;
 }

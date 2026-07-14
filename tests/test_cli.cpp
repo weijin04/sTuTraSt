@@ -50,6 +50,10 @@ int run_mixture_command(int, char**, std::ostream&, std::ostream&) {
     return 45;
 }
 
+int run_direct_transport_command(int, char**, std::ostream&, std::ostream&) {
+    return 46;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -88,6 +92,11 @@ int main() {
     require(dispatch({"tutrast", "mixture", "--help"}, out, err) == 0);
     require(out.find("--thermodynamic-factor") != std::string::npos);
     require(out.find("--cross-friction-threshold") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "direct-transport", "--help"}, out, err) == 0);
+    require(out.find("--maximum-conservation-residual") != std::string::npos);
+    require(out.find("--minimum-linear-r2") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "adsorption-batch", "--help"}, out, err) == 0);

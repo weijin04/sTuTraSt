@@ -40,6 +40,8 @@ set(SOURCES
     src/potential_grid.cpp
     src/path_graph.cpp
     src/minimax_search.cpp
+    src/platform_schema.cpp
+    src/upgrade_policy.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -71,6 +73,8 @@ set(HEADERS
     include/provenance.h
     include/path_graph.h
     include/minimax_search.h
+    include/platform_schema.h
+    include/upgrade_policy.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -101,6 +105,14 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_minimax_search PRIVATE include)
     add_test(NAME minimax_search COMMAND test_minimax_search)
+
+    add_executable(test_platform_schema
+        tests/test_platform_schema.cpp
+        src/platform_schema.cpp
+        src/upgrade_policy.cpp
+    )
+    target_include_directories(test_platform_schema PRIVATE include)
+    add_test(NAME platform_schema COMMAND test_platform_schema)
 
     add_executable(test_grid_geometry
         tests/test_grid_geometry.cpp

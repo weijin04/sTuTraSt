@@ -3,7 +3,7 @@
 ## Verdict
 
 The V2.0 core gates pass on commit
-`fba16834d7afdcce13c31b48f67803081cd9ab62`. This is not the final V2.0
+`72737a98f60cbc19f4693fc9591aada0b90183be`. This is not the final MIP-203
 acceptance result: the canonical MIP-203 Kr/Xe potential grids and matching
 process assets are not present in this repository, so the MIP-203 acceptance
 gate remains pending. Synthetic Kr/Xe examples are workflow tests and are not
@@ -15,26 +15,27 @@ Run the complete gate from the repository root:
 
 ```bash
 scripts/run_v2_core_gates.sh
-jsonschema -i validation_reports/v2_core_validation.json \
+scripts/validate_json_schema.sh validation_reports/v2_core_validation.json \
   schemas/v2_core_validation.schema.json
 ```
 
 The script creates fresh Release builds with OpenMP both disabled and enabled,
-runs all tests, runs the independent Kr/Xe path-comparison example, validates
-path, deterministic diffusion, kMC, uncertainty, conformer, adsorption,
-mixture, direct-transport, workflow, comparison, and convergence outputs when
-the `jsonschema` CLI is available, and records hashes, wall time, and peak
-resident memory. Generated build trees are intentionally ignored by Git.
+runs all tests, public aggregate transport checks, workflow parallel benchmark,
+and the independent Kr/Xe path-comparison example. It validates path,
+deterministic diffusion, kMC, uncertainty, conformer, adsorption, mixture,
+direct-transport, workflow, comparison, and convergence outputs through
+`jsonschema`, Python `jsonschema`, or pinned AJV, and records hashes, wall time,
+and peak resident memory. Generated build trees are intentionally ignored by
+Git.
 
 ## Environment and results
 
-- Compiler: GCC 15.2.0.
-- CPU: AMD Ryzen 9 9950X3D 16-Core Processor.
-- GPU present: NVIDIA GeForce RTX 5090, driver 610.62. The V2.0 core gate is a
-  CPU test and does not claim GPU acceleration.
-- Release, OpenMP disabled: 39/39 tests passed.
-- Release, OpenMP enabled: 40/40 tests passed. The extra test is the OpenMP
-  conformer-parallel determinism check.
+- Compiler: Apple Clang 21.0.0.
+- CPU/GPU: Apple M4 Pro. The V2.0 core gate is a CPU test and does not claim
+  GPU acceleration.
+- Release, OpenMP disabled: 43/43 tests passed.
+- Release, OpenMP enabled via Homebrew `libomp`: 44/44 tests passed. The extra
+  test is the OpenMP conformer-parallel determinism check.
 - Schema validation: passed for all outputs enumerated in the reproduction
   section, including computed and explicit unavailable result semantics.
 - Fixed grid force field: UFF + Greathouse, Lorentz-Berthelot mixing;
@@ -49,13 +50,15 @@ The complete machine-readable record, including input SHA-256 hashes, is
 
 | Gate | Wall time | Peak RSS |
 |---|---:|---:|
-| Configure, OpenMP off | 2.12 s | 30.8 MiB |
-| Build, OpenMP off (`-j2`) | 14.90 s | 200.7 MiB |
-| Test, OpenMP off | 1.47 s | 20.5 MiB |
-| Configure, OpenMP on | 2.35 s | 31.0 MiB |
-| Build, OpenMP on (`-j2`) | 15.58 s | 199.8 MiB |
-| Test, OpenMP on | 1.45 s | 20.4 MiB |
-| Synthetic Kr/Xe paired workflow | 0.01 s | 7.7 MiB |
+| Configure, OpenMP off | 1.09 s | 44.0 MiB |
+| Build, OpenMP off (`-j2`) | 30.63 s | 243.2 MiB |
+| Test, OpenMP off | 2.94 s | 21.3 MiB |
+| Configure, OpenMP on | 1.48 s | 44.0 MiB |
+| Build, OpenMP on (`-j2`) | 32.99 s | 248.1 MiB |
+| Test, OpenMP on | 2.98 s | 20.8 MiB |
+| 64-task workflow parallel benchmark | 1.46 s | 14.6 MiB |
+| Synthetic Kr/Xe paired workflow | 0.01 s | 6.8 MiB |
+| Public aggregate transport reference gate | 0.03 s | 23.7 MiB |
 
 These figures describe the gate commands, not maximum aggregate memory across
 all concurrently running compiler children. Algorithm-scale measurements are
@@ -72,6 +75,6 @@ path/QC case takes 16.96 s and 71.7 MiB.
 - PLUMED: reference ordering, PDB weights, and generated configuration syntax
   pass internal smoke tests. A PLUMED executable is not installed, so no
   external PLUMED runtime test is claimed.
-- V2.1--V2.3 have separate validation reports. The external rigid/flexible
-  mixture transport comparison remains pending; synthetic direct-transport
-  equation recovery is not substituted for that physical validation.
+- V2.1--V2.3 have separate validation reports. The rigid FAU and restrained-
+  flexible MEFMEQ comparisons pass as aggregate public-reference checks; they
+  do not replace engine-native trajectories or independent reproduction runs.

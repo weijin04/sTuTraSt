@@ -2,9 +2,9 @@
 
 ## Verdict
 
-The generic external NEMD time-series adapter, repeated-run statistics, and
-direct transport result pipeline pass on commit
-`0ec46cbac4911fb3850f6122ac4071250664a00b`. The machine-readable snapshot is
+The generic external NEMD time-series adapter, repeated-run statistics, direct
+transport result pipeline, and public aggregate reference gate pass on commit
+`72737a98f60cbc19f4693fc9591aada0b90183be`. The machine-readable snapshot is
 `validation_reports/v2_3_validation.json` and validates against
 `schemas/v2_3_validation.schema.json`.
 
@@ -29,9 +29,10 @@ direct transport result pipeline pass on commit
 
 A fresh Release build-tree run on the recorded commit produced:
 
-- OpenMP disabled: 35/35 tests passed.
-- OpenMP enabled: 36/36 tests passed.
+- OpenMP disabled: 43/43 tests passed.
+- OpenMP enabled: 44/44 tests passed.
 - Direct-transport JSON schema: passed.
+- Public aggregate transport schema: passed.
 - Legacy output regression: passed in both configurations.
 - OpenSpec strict validation: passed.
 
@@ -54,9 +55,20 @@ nonconservative, nonlinear in driving strength, and finite-size-sensitive. Each
 case becomes `unconverged`; no final `alpha_flux` is emitted for nonstationary
 or nonconservative report data.
 
-The 16-run/640-sample end-to-end adapter took 3.272 ms per invocation over 100
-separate CLI executions and 6,108 KiB peak RSS in a separate single execution.
-This excludes NEMD trajectory generation and measures adapter analysis plus I/O.
+On Apple M4 Pro with Apple Clang 21 Release/OpenMP enabled, the 16-run/640-sample
+end-to-end adapter took 3.569 ms per invocation over 100 separate CLI executions
+and 3,024 KiB peak RSS in a separate single execution. This excludes NEMD
+trajectory generation and measures adapter analysis plus I/O.
+
+## Public reference gate
+
+The rigid case checks digitized published model lines against NEMD Onsager
+points for n-butane/ethane in siliceous FAU at 300 K. Twelve `L11`, `L22`, and
+cross-`L12` checks pass the documented 0.20 plot-unit digitization tolerance.
+The restrained-flexible case imports the published equimolar H2/CH4 MEFMEQ
+NEMD permeabilities of 3000 and 220 barrer and verifies the direct ratio
+13.6364. Full provenance and per-check errors are in
+`validation_reports/reference_transport_validation.json`.
 
 ## Remaining boundary
 
@@ -64,6 +76,6 @@ The adapter is engine-neutral and validates standardized external time series;
 it does not yet create or launch engine-specific input decks. The current
 within-trajectory error is a diagnostic naive standard error, while final
 intervals use independent-run variation. Engine-native trajectories must be
-retained for autocorrelation-aware reanalysis. The OpenSpec V2.3 rigid and
-flexible mixture comparison against external reference transport data remains
-pending and is not replaced by this synthetic equation-recovery test.
+retained for autocorrelation-aware reanalysis. The public cases are aggregate
+checks, not independent reruns of either paper, and the MEFMEQ framework was
+tethered rather than fully flexible.

@@ -2,23 +2,36 @@
 
 ## Last action
 
-Committed `8565de1` (`Export legacy analysis as deterministic diffusion network`): explicit `analyze --export-network-prefix` now writes temperature-specific states, edges, full cell, provenance metadata and feeds `diffusion` without hand-built CSV. Release/OpenMP-ON local build passed 43/43 tests; the one-command `examples/grid_to_diffusion.sh` smoke produced a converged one-dimensional `D_self_infinite`, its metadata passed `schemas/legacy_network_metadata.schema.json`, and default legacy file hashes remained unchanged. Worktree was clean before this handoff file.
+Committed `72737a9` (`Complete portable validation and parallel workflow gates`).
+The macOS release gate then rebuilt OpenMP OFF/ON from that commit: 43/43 and
+44/44 tests passed, all generated schemas and SVGs passed, and the traceable
+reports were refreshed under `validation_reports/`. Ready workflow tasks now
+run with `--jobs`; the 64-task Apple M4 Pro check measured 1.97x at four jobs.
+Rigid FAU and restrained-flexible MEFMEQ aggregate transport reference checks
+also pass with explicit provenance and limitations.
 
 ## Next action
 
-Run `rtk proxy bash scripts/run_v2_core_gates.sh .validation-build validation_reports`. If both Release builds, all tests, schemas and SVG checks pass, inspect `validation_reports/v2_core_validation.json`, update `docs/V2_0_VALIDATION_REPORT.md` with the new commit/test counts and normalized-network gate, then commit the refreshed report artifacts.
+Obtain the approved canonical MIP-203 asset set and run
+`examples/run_mip203_kr_xe.sh ASSET_DIR OUTPUT_DIR`, then review its hashes and
+provenance before closing the two MIP-specific OpenSpec acceptance items.
 
 ## Why
 
-The implementation subtask is complete, but the published V2.0 validation report predates the new network exporter, visualization schema field and 43rd test. A clean OpenMP-OFF/ON gate is the next authoritative release checkpoint.
+All repository-owned delivery tasks are complete. MIP-203 physical acceptance
+cannot be reproduced from a CIF or published barrier alone; it requires the
+project's matching Kr/Xe potential grids, basis/TS records, processes and
+convergence manifest.
 
 ## Open threads
 
-- Authoritative checklist: `../openspec/changes/add-multifidelity-separation-platform/tasks.md`; remaining items are 5.5, 6.2, 6.4 and 6.5.
-- Add honest runnable rigid-zeolite and flexible-conformer examples; canonical MIP-203 CIF/grid/process assets are absent, so physical MIP-203 validation cannot yet be claimed.
-- Validate rigid and flexible mixture transport against matched public reference data.
-- Benchmark workflow DAG parallel efficiency, large-grid memory and acceleration; task scheduling is still serial.
-- `examples/grid_to_diffusion.sh` closes `grid.cube -> D_self_infinite`; the final general CIF-to-report orchestration still needs analyze-stage dependency integration after `pes-grid`.
+- `add-multifidelity-separation-platform` is 35/35 complete.
+- `add-periodic-path-diffusion-suite` remains 58/60: 9.6 MIP-203 acceptance
+  and the MIP-inclusive part of 9.7 require external canonical assets.
+- The public 2026 MIP-203-Suc paper reports Kr/Xe barriers, but those published
+  aggregates are not the suite's required cube/basis/TS/process fixture.
+- PLUMED syntax/reference smoke passes; external PLUMED runtime acceptance is
+  still environment-dependent because no PLUMED executable is installed.
 
 ## Do not
 

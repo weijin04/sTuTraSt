@@ -1,5 +1,19 @@
 # Performance benchmarks
 
+## Parallel workflow DAG
+
+`benchmarks/benchmark_workflow_parallel.sh` creates 64 independent direct-
+transport analysis tasks with distinct cache identities and compares fresh
+`--jobs 1` and `--jobs 4` executions. On commit
+`72737a98f60cbc19f4693fc9591aada0b90183be`, Apple Clang 21 Release/OpenMP
+enabled on Apple M4 Pro, serial execution took 198.154 ms and four-task
+execution took 100.778 ms: 1.97x speedup and 49.2% parallel efficiency. The
+complete benchmark process used 14,912 KiB peak RSS.
+
+This measures scheduler plus adapter/I/O throughput for small independent
+tasks. It is not an MD acceleration claim. Nested OpenMP and external-engine
+thread counts must be limited to prevent oversubscription.
+
 ## Immutable workflow cache
 
 `benchmarks/benchmark_workflow_cache.sh` measures the complete workflow process,
@@ -28,10 +42,10 @@ work whose primary immutable result is already present.
 The V2.3 end-to-end benchmark imports 16 independent-run records and 640
 long-form component samples, performs all stationarity, conservation,
 repeat-error, linear-response, finite-size, matrix, and selectivity checks, and
-writes four outputs. On commit `0ec46cbac4911fb3850f6122ac4071250664a00b`
-with GCC 15.2.0 Release/OpenMP enabled on the AMD Ryzen 9 9950X3D, 100 separate
-CLI executions took 327.155 ms, or 3.272 ms per execution. A separate single
-execution used 6,108 KiB peak RSS.
+writes five outputs. On commit `72737a98f60cbc19f4693fc9591aada0b90183be`
+with Apple Clang 21 Release/OpenMP enabled on Apple M4 Pro, 100 separate CLI
+executions averaged 3.569 ms per execution. A separate single execution used
+3,024 KiB peak RSS.
 
 Process startup, CSV parsing, and output replacement are included; synthetic
 fixture generation is excluded. This is adapter-analysis throughput, not MD

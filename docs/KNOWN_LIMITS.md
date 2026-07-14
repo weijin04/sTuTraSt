@@ -8,6 +8,10 @@ confidence grade or replaced with a zero-valued result.
 - Canonical MIP-203 Kr/Xe potential grids, basin/TS files, and process crossing
   data are absent. The bundled Kr/Xe pair is a synthetic workflow regression,
   not a MIP-203 prediction.
+- The [2026 MIP-203-Suc publication](https://doi.org/10.1038/s41467-025-67537-3)
+  reports experimental separation and CI-NEB barriers, but article aggregates
+  are not interchangeable with the matching cube/basis/TS/process fixture
+  required by this path-regression gate.
 - Public aggregate mixture-transport checks cover rigid siliceous FAU and a
   restrained-flexible MEFMEQ membrane. They validate digitized model/NEMD
   agreement and lossless import of reported permeabilities, respectively; no

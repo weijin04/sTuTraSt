@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "scope": "V2.2_mixture_transport",
+  "git_commit": "c545310fa920d24e7b072ac20f2fff8e02d988db",
+  "generated_at_utc": "2026-07-14T11:03:07Z",
+  "force_field": "UFF+Greathouse/uff-greathouse-v1",
+  "tests": {
+    "openmp_off": {"passed": 33, "failed": 0},
+    "openmp_on": {"passed": 34, "failed": 0}
+  },
+  "schemas": {
+    "weak_mixture": "passed",
+    "strong_mixture": "passed"
+  },
+  "synthetic_cases": {
+    "weak": {
+      "fixture_sha256": "7c2eabab5a0ebb76f593d567faeea996ed2dc462b2ce7bae5de31e95e4aaefd9",
+      "cross_friction_flux_fraction": 0.12306617132649265,
+      "alpha_flux_MS": 2.125,
+      "alpha_flux_MS_standard_error": 0.047307049674914441,
+      "alpha_flux_Onsager": 2.5438596491228074,
+      "alpha_flux_Onsager_standard_error": 0.053990830481306137,
+      "recommended_level": "L4",
+      "status": "passed"
+    },
+    "strong": {
+      "fixture_sha256": "f88a25878dbcf95f3eb84cbceb78e12ed01fc310a938d819881cfe572f238d6d",
+      "cross_friction_flux_fraction": 0.11370154739699659,
+      "alpha_flux_MS": 0.54220779220779214,
+      "alpha_flux_MS_standard_error": 0.015581641002412654,
+      "recommended_level": "L6",
+      "status": "passed"
+    }
+  },
+  "physical_guardrails": {
+    "all_exchange_terms_retained": "passed",
+    "nonsymmetric_onsager_rejected": "passed",
+    "indefinite_onsager_rejected": "passed",
+    "incomplete_exchange_rejected": "passed",
+    "flux_types_distinct": "passed",
+    "uncertainty_propagated": "passed",
+    "force_field_provenance": "passed"
+  },
+  "benchmark": {
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor",
+    "compiler": "GCC 15.2.0 C++17 Release",
+    "rows": [
+      {"components": 2, "repetitions": 1000, "wall_ms_per_solve": 0.000410028, "peak_rss_kib": 4104},
+      {"components": 8, "repetitions": 250, "wall_ms_per_solve": 0.00140238, "peak_rss_kib": 4104},
+      {"components": 32, "repetitions": 62, "wall_ms_per_solve": 0.010851, "peak_rss_kib": 4360},
+      {"components": 128, "repetitions": 15, "wall_ms_per_solve": 0.292553, "peak_rss_kib": 5384}
+    ]
+  },
+  "status": "passed"
+}

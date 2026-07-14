@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/platform_result.schema.json",
+  "title": "sTuTraSt typed physical result envelope",
+  "type": "object",
+  "required": [
+    "schema_version", "result_type", "key", "method", "force_field_id",
+    "uncertainty", "provenance"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "result_type": {
+      "enum": [
+        "D_self_infinite", "D_self_loading", "D_collective", "D_MS",
+        "L_onsager", "D_transport", "flux", "separation"
+      ]
+    },
+    "key": {
+      "type": "object",
+      "required": [
+        "structure_id", "gas_or_mixture_id", "conformer_id", "temperature_K",
+        "method_id", "direction"
+      ],
+      "properties": {
+        "structure_id": {"type": "string", "minLength": 1},
+        "gas_or_mixture_id": {"type": "string", "minLength": 1},
+        "conformer_id": {"type": "string", "minLength": 1},
+        "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+        "pressure_Pa": {"$ref": "#/$defs/availability"},
+        "loading_mol_per_kg": {"$ref": "#/$defs/availability"},
+        "composition": {"type": "array", "items": {"type": "number"}},
+        "method_id": {"type": "string", "minLength": 1},
+        "direction": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {"type": "number"}
+        }
+      }
+    },
+    "method": {
+      "type": "object",
+      "required": ["regime", "framework", "mixture", "assumptions"],
+      "properties": {
+        "regime": {"enum": ["infinite_dilution", "finite_loading", "mixture"]},
+        "framework": {"enum": ["rigid", "flexible_conformer", "flexible_explicit"]},
+        "mixture": {"type": "boolean"},
+        "assumptions": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "force_field_id": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+    "uncertainty": {
+      "type": "object",
+      "required": ["standard_error", "confidence_interval", "confidence", "basis"],
+      "properties": {
+        "standard_error": {"$ref": "#/$defs/availability"},
+        "confidence_interval": {"$ref": "#/$defs/availability"},
+        "confidence": {"enum": ["A", "B", "C", "D", "E"]},
+        "basis": {"type": "string", "minLength": 1}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["git_commit", "input_sha256", "cache_key", "parent_result_ids"],
+      "properties": {
+        "git_commit": {"type": "string", "minLength": 1},
+        "input_sha256": {"type": "object"},
+        "cache_key": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "parent_result_ids": {"type": "array", "items": {"type": "string"}}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"result_type": {"const": "D_self_infinite"}}},
+      "then": {"required": ["D_self_infinite"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "D_self_loading"}}},
+      "then": {"required": ["D_self_loading"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "D_collective"}}},
+      "then": {"required": ["D_collective"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "D_MS"}}},
+      "then": {"required": ["D_MS"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "L_onsager"}}},
+      "then": {"required": ["L_onsager"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "D_transport"}}},
+      "then": {"required": ["D_transport"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "flux"}}},
+      "then": {"required": ["J"]}
+    },
+    {
+      "if": {"properties": {"result_type": {"const": "separation"}}},
+      "then": {"required": ["alpha_adsorption", "alpha_diffusion", "alpha_flux", "alpha_perm_estimated"]}
+    }
+  ],
+  "$defs": {
+    "availability": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["status", "value"],
+          "properties": {"status": {"const": "computed"}}
+        },
+        {
+          "type": "object", "required": ["status", "reason"],
+          "properties": {
+            "status": {"enum": ["not_computed", "not_applicable", "failed"]},
+            "reason": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    }
+  }
+}

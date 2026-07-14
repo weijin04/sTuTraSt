@@ -1,0 +1,132 @@
+{
+  "schema_version": 1,
+  "evaluation_date": "2026-07-15",
+  "claim": "Engineering robustness, portability, deterministic analysis, auditability, and throughput improved; physical accuracy beyond original TuTraSt is not established.",
+  "comparison": {
+    "baseline_commit": "edbae83022f871079696274a3fc4377a702be3db",
+    "baseline_role": "first commit promoting sTuTraStcc as the production implementation",
+    "current_scientific_core_commit": "0ffef2e1968db9a5ef63f219db3f4cfeaaf60d2a",
+    "commits_after_baseline": 58
+  },
+  "environment": {
+    "os": "macOS 26.6 build 25G5052e",
+    "architecture": "arm64",
+    "cpu": "Apple M4 Pro",
+    "compiler": "Apple Clang 21.0.0",
+    "cmake": "4.4.0",
+    "build_type": "Release",
+    "openmp": true
+  },
+  "portability": {
+    "baseline_default_build": "failed: unsupported argument znver4 to -march",
+    "baseline_runtime_build_adjustment": "configured with -DTUTRAST_ARCH_FLAGS= only; no source or algorithm changes",
+    "current_default_build": "passed"
+  },
+  "public_real_grid_comparison": {
+    "scope": "115 public TuTraSt 2019 CH4/rigid-all-silica-zeolite grids at 500 K, UFF+TraPPE, 0.2 angstrom grid, 0.1 kJ/mol energy step, 60 kJ/mol cutoff",
+    "common_seed": 42,
+    "kmc_steps": 100000,
+    "kmc_runs": 3,
+    "timeout_seconds_per_structure": 20,
+    "baseline": {
+      "selected": 115,
+      "successful": 0,
+      "sigbus": 106,
+      "sigsegv": 4,
+      "sigabrt": 4,
+      "timeout": 1,
+      "median_time_to_failure_seconds": 0.9418045410129707,
+      "raw_report": "validation_reports/engineering_baseline_edbae83_public_grids.json",
+      "raw_report_sha256": "2ffc9cca2e93dd93ba39a183df5625595aad6e4ba52b0f4b30b5079a622761f7",
+      "binary_sha256": "c716102c63415d72737f966268f21f30d6744b3c1468fc3644e4ca6297936478"
+    },
+    "current": {
+      "selected": 115,
+      "successful_structures": 114,
+      "successful_seed_runs": 114,
+      "timeout_structures": ["EWS"],
+      "valid_md_structures_completed": 113,
+      "valid_md_structures_total": 113,
+      "median_successful_run_seconds": 0.5315751244997955,
+      "maximum_successful_run_seconds": 15.636148416000651,
+      "raw_report": "validation_reports/engineering_current_0ffef2e_public_grids.json",
+      "raw_report_sha256": "0bf0d761e3ccf61fa9b886b1fc261ca6b25578a6296f8de2528829383e41cdb5",
+      "evaluated_binary_sha256": "3613cf6817e8b77d72952aa2542d7cf16654c8ab4d9286692153162608a28cf6"
+    }
+  },
+  "legacy_compatibility_case": {
+    "input": "original TuTraSt bundled grid.cube/input.param, TUTRAST_KMC_SEED=42",
+    "baseline_wall_seconds": 0.70,
+    "current_wall_seconds": 0.69,
+    "baseline_max_rss_bytes": 26345472,
+    "current_max_rss_bytes": 27197440,
+    "current_rss_change_fraction": 0.03233830845771135,
+    "breakthrough_output_byte_identical": true,
+    "breakthrough_sha256": "3477da1146fcb21e1e082233ee51bf1e677c747fcc27390d22d9683976597266",
+    "diffusion_output_byte_identical": true,
+    "diffusion_sha256": "c5ab37d3b19b058ac1ed4ed729038616ee637ee7243e15c3bf4ba59ea4adb1a5",
+    "interpretation": "No meaningful legacy-grid speedup is claimed; numerical compatibility is exact for this case."
+  },
+  "deterministic_diffusion_validation": {
+    "baseline_capability": "unavailable; diffusion subcommand did not exist",
+    "fixture": "periodic one-dimensional continuous-time Markov chain with analytical Dxx=2e-18 m^2/s",
+    "current_Dxx_m2_per_s": 2e-18,
+    "stationary_residual": 0.0,
+    "poisson_residual": 0.0,
+    "converged": true,
+    "kmc_crosscheck_Dxx_m2_per_s": 2.003906699218754e-18,
+    "kmc_relative_difference": 0.001953349609376917,
+    "kmc_bootstrap_95_interval_m2_per_s": [1.8366389482421967e-18, 2.183086076171885e-18]
+  },
+  "parallel_kmc": {
+    "independent_runs": 1024,
+    "events": 102412305,
+    "expected_events_per_run": 100000,
+    "seed": 20260714,
+    "one_thread_wall_seconds_repeats": [1.096390, 1.099739, 1.102475, 1.101769, 1.104077],
+    "eight_thread_wall_seconds_repeats": [0.158242, 0.157707, 0.157990, 0.156558, 0.157446],
+    "one_thread_median_seconds": 1.1017685419938061,
+    "eight_thread_median_seconds": 0.15770691700163297,
+    "median_speedup": 6.986177,
+    "thread_invariant_events_and_tensor": true
+  },
+  "workflow_parallelism": {
+    "independent_tasks": 256,
+    "parallel_jobs": 4,
+    "speedup_repeats": [2.139879, 2.020780, 2.135728, 1.895840, 1.979318],
+    "median_speedup": 2.020780,
+    "interpretation": "Measures scheduler plus small adapter/I/O tasks, not MD acceleration."
+  },
+  "workflow_cache": {
+    "repetitions_per_trial": 100,
+    "speedup_repeats": [1.047178, 1.150860, 1.043339, 1.046542, 1.107238],
+    "median_speedup": 1.047178,
+    "interpretation": "Correct but only about 5 percent faster for this startup/report-dominated millisecond fixture."
+  },
+  "regression_gates": {
+    "baseline_registered_ctests": 0,
+    "fresh_openmp_off_registered_ctests": 44,
+    "fresh_openmp_off_passed_ctests": 44,
+    "fresh_openmp_on_registered_ctests": 45,
+    "fresh_openmp_on_passed_ctests": 45,
+    "current_failed_ctests": 0,
+    "json_schema_validation": "passed",
+    "svg_validation": "passed",
+    "overall_status": "core_passed_MIP203_pending",
+    "mip203_pending_reason": "canonical Kr/Xe potential grids and process assets are absent from the repository"
+  },
+  "scientific_accuracy": {
+    "strict_accuracy_vs_independent_md": 0.92,
+    "structure_bootstrap_95_interval": [0.8730964467005076, 0.9607843137254902],
+    "interpretation": "This is non-regression/reproduction in the narrow CH4/rigid-zeolite/shared-force-field scope, not an established improvement over original TuTraSt."
+  },
+  "known_limits": [
+    "No demonstrated physical-accuracy improvement over original TuTraSt.",
+    "No defensible accuracy claim yet for arbitrary MOFs, flexible frameworks, polar or anisotropic gases, mixtures, or finite loading.",
+    "No meaningful speedup demonstrated for the small legacy grid-search case.",
+    "EWS still times out in topology construction.",
+    "Cache speedup is modest for millisecond-scale tasks.",
+    "MIP-203 physical acceptance remains pending because canonical Kr/Xe assets are absent; synthetic examples validate only the pipeline."
+  ],
+  "methodology": "docs/ENGINEERING_IMPROVEMENT_EVIDENCE.md"
+}

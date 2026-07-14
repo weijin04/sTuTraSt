@@ -1,0 +1,554 @@
+{
+  "schema_version": 1,
+  "evaluation_date": "2026-07-15",
+  "code_commit": "a81ff42ebacff75b92f0a709bfc02903135b18a6",
+  "binary_sha256": "d15ddcf042355c6a98dbabb36a1da987a78e776ff76195e82f5c9c0eb63e8821",
+  "scope": "rigid all-silica UOS; neutral single-site Kr/Xe; 300 K; LJ-only",
+  "input_provenance": {
+    "structure": "IZA UOS CIF from the TuTraSt 2019 Materials Cloud archive",
+    "materials_cloud_record": "https://archive.materialscloud.org/records/bj9ac-bn156",
+    "cif_sha256": "351fbc2fe798dfce6f347af6edec95368efd0df5cd692db79a678b4327bf9367",
+    "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+    "framework_parameters": "RASPA2 ExampleZeolitesForceField (TraPPE-zeo)",
+    "probe_parameters_kelvin_angstrom": {
+      "Kr": [
+        115.0,
+        3.47
+      ],
+      "Xe": [
+        221.0,
+        4.1
+      ]
+    },
+    "mixing_rule": "Lorentz-Berthelot",
+    "electrostatics": "not included",
+    "cube_energy_unit": "K",
+    "analysis_internal_energy_unit": "kJ/mol"
+  },
+  "settings": {
+    "spacings_angstrom": [
+      0.5,
+      0.4,
+      0.3,
+      0.25,
+      0.2,
+      0.15
+    ],
+    "lj_cutoff_angstrom": 12.8,
+    "temperature_kelvin": 300,
+    "energy_step_kjmol": 0.25,
+    "analysis_cutoff_kjmol": 100.0,
+    "topology_threshold_kjmol": 10.0
+  },
+  "samples": [
+    {
+      "probe": "Kr",
+      "spacing_angstrom": 0.5,
+      "grid_dimensions": [
+        40,
+        16,
+        19
+      ],
+      "blocked_fraction": 0.206743,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.0,
+        3.0,
+        2.5
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 32,
+      "grid_sha256": "5bfe7f96909dbbc0ba0f56ce1bcd03b15c59fb98281e6e510965b70016d4f4df",
+      "basin_labels_sha256": "7aed0117af39b9f14bad309809cf24d104e53cf1f5b56cb2fed5eebc88b40916",
+      "pes_seconds": 0.14349129200854804,
+      "analyze_seconds": 0.042884999988018535
+    },
+    {
+      "probe": "Xe",
+      "spacing_angstrom": 0.5,
+      "grid_dimensions": [
+        40,
+        16,
+        19
+      ],
+      "blocked_fraction": 0.265789,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        27.25,
+        4.0,
+        4.5
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 40,
+      "grid_sha256": "355dcf2b95a5b2323f856150daf6185a66c2b4b9f2ff76306bb185696fa74aed",
+      "basin_labels_sha256": "6bffb6add708bc559baea62860b4f7f11094379b228808a011838b39743c51a2",
+      "pes_seconds": 0.008532458014087752,
+      "analyze_seconds": 0.03956625000864733
+    },
+    {
+      "probe": "Kr",
+      "spacing_angstrom": 0.4,
+      "grid_dimensions": [
+        50,
+        19,
+        23
+      ],
+      "blocked_fraction": 0.206041,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.25,
+        3.25,
+        2.75
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 56,
+      "grid_sha256": "0f7da3c45bd682eb0db9993081d25cbe768a0436d89f71155d7dcf7310e8f02d",
+      "basin_labels_sha256": "d0bb886ac79695d9a3f5f82697d1a742221f6309e43f3e340e30b11b40dc2240",
+      "pes_seconds": 0.011062874997151084,
+      "analyze_seconds": 0.08467841699894052
+    },
+    {
+      "probe": "Xe",
+      "spacing_angstrom": 0.4,
+      "grid_dimensions": [
+        50,
+        19,
+        23
+      ],
+      "blocked_fraction": 0.266178,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        29.25,
+        4.0,
+        4.75
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 34,
+      "grid_sha256": "0a8e52606682cb7b7d1edd90c405801ea668fc5ddb72657de5f108b0c05546d5",
+      "basin_labels_sha256": "4f2deb264c0b9964923c7cc45d53563fda9688d022f7e5b0ce6a7becd1febd30",
+      "pes_seconds": 0.010792291999678127,
+      "analyze_seconds": 0.06754483300028369
+    },
+    {
+      "probe": "Kr",
+      "spacing_angstrom": 0.3,
+      "grid_dimensions": [
+        67,
+        26,
+        31
+      ],
+      "blocked_fraction": 0.207677,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.25,
+        3.0,
+        2.5
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 28,
+      "grid_sha256": "bc7c02bb8338a202d87e673b3db28434629ee89149892df31627b70f24519a01",
+      "basin_labels_sha256": "9eb4cda221a5eb0a49518cd77d470995656b9e2be3390a54b8e5db1383381c8e",
+      "pes_seconds": 0.021414292001281865,
+      "analyze_seconds": 0.17866691699600779
+    },
+    {
+      "probe": "Xe",
+      "spacing_angstrom": 0.3,
+      "grid_dimensions": [
+        67,
+        26,
+        31
+      ],
+      "blocked_fraction": 0.266194,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        34.0,
+        3.75,
+        4.75
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 36,
+      "grid_sha256": "190fa7380f89791f6827a8b80c569575f75eefeb1cdded04ffa9235286efe095",
+      "basin_labels_sha256": "341f508888d66c0a718e42fc9aaee1a5967a57544cb461f2b66637544090e64d",
+      "pes_seconds": 0.021563207992585376,
+      "analyze_seconds": 0.17651525000110269
+    },
+    {
+      "probe": "Kr",
+      "spacing_angstrom": 0.25,
+      "grid_dimensions": [
+        80,
+        31,
+        37
+      ],
+      "blocked_fraction": 0.206898,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.25,
+        3.0,
+        2.5
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 30,
+      "grid_sha256": "f66f2368455bbcc1cebb64053ee7282fde7cb00de6c7448a06ac9e9999f73ec6",
+      "basin_labels_sha256": "968ce875363366ed629dc5454ce165065c6aeace5c9d4427ce3df689781d3594",
+      "pes_seconds": 0.03637124999659136,
+      "analyze_seconds": 0.2944723749969853
+    },
+    {
+      "probe": "Xe",
+      "spacing_angstrom": 0.25,
+      "grid_dimensions": [
+        80,
+        31,
+        37
+      ],
+      "blocked_fraction": 0.266587,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        28.0,
+        4.0,
+        4.75
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 34,
+      "grid_sha256": "9a6c721e167623555b9b9dfe1d582a546316d7b7bd34b507476c0f94ea5c7a99",
+      "basin_labels_sha256": "b2631cd1ad5b54e6dc811faac94fa504df32febc854d13a439656252ff361339",
+      "pes_seconds": 0.03376937500433996,
+      "analyze_seconds": 0.31499495900061447
+    },
+    {
+      "probe": "Kr",
+      "spacing_angstrom": 0.2,
+      "grid_dimensions": [
+        100,
+        38,
+        46
+      ],
+      "blocked_fraction": 0.206831,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.25,
+        3.0,
+        2.5
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 36,
+      "grid_sha256": "89897d79c808b99f9f3eb38ef45e4ef9176a55efa90631dce72e66f8b059beae",
+      "basin_labels_sha256": "b15eac2f81a7a4058185e869577a5e7a9da0abccdce8003c2bd121003eb6a366",
+      "pes_seconds": 0.05958299999474548,
+      "analyze_seconds": 0.6116340830049012
+    },
+    {
+      "probe": "Xe",
+      "spacing_angstrom": 0.2,
+      "grid_dimensions": [
+        100,
+        38,
+        46
+      ],
+      "blocked_fraction": 0.266482,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        29.25,
+        3.75,
+        4.75
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 32,
+      "grid_sha256": "a9a21747d41d8db95ae59d5d4604e5cd36bc20dfd4cfdaa25998c8c3febb511d",
+      "basin_labels_sha256": "d22de4747144f36292ca84ee8c6c1c3d8ce2548be267d8261528d49c8aecfdbc",
+      "pes_seconds": 0.05466937500750646,
+      "analyze_seconds": 0.5515771670034155
+    },
+    {
+      "probe": "Kr",
+      "spacing_angstrom": 0.15,
+      "grid_dimensions": [
+        133,
+        51,
+        61
+      ],
+      "blocked_fraction": 0.207138,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.25,
+        3.0,
+        2.5
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 46,
+      "grid_sha256": "41621ac71b10577f00fb377f3528c0d921256cdf5263676afe94c9122a5df39c",
+      "basin_labels_sha256": "95c30da9b61a28d83c87a638c8d848a5ac249d53fcd3b1a93ba80aaa276cc9ff",
+      "pes_seconds": 0.12957716699747834,
+      "analyze_seconds": 1.8193508749973262
+    },
+    {
+      "probe": "Xe",
+      "spacing_angstrom": 0.15,
+      "grid_dimensions": [
+        133,
+        51,
+        61
+      ],
+      "blocked_fraction": 0.266237,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        28.0,
+        3.75,
+        4.75
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 34,
+      "grid_sha256": "7067e245a41b7637bf9b1352f8ae43427f987ba98d7b9b0c58890f053e200ec0",
+      "basin_labels_sha256": "83b31c6cb19807e9d2fc9fa4b102e809a4aa3779fd8b72029217e5936953ecc0",
+      "pes_seconds": 0.13437512499513105,
+      "analyze_seconds": 1.5276456670108018
+    }
+  ],
+  "finest_grid_result": {
+    "Kr": {
+      "probe": "Kr",
+      "spacing_angstrom": 0.15,
+      "grid_dimensions": [
+        133,
+        51,
+        61
+      ],
+      "blocked_fraction": 0.207138,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        6.25,
+        3.0,
+        2.5
+      ],
+      "topological_rank_at_10_kjmol": 3,
+      "directed_process_edges": 46,
+      "grid_sha256": "41621ac71b10577f00fb377f3528c0d921256cdf5263676afe94c9122a5df39c",
+      "basin_labels_sha256": "95c30da9b61a28d83c87a638c8d848a5ac249d53fcd3b1a93ba80aaa276cc9ff",
+      "pes_seconds": 0.12957716699747834,
+      "analyze_seconds": 1.8193508749973262
+    },
+    "Xe": {
+      "probe": "Xe",
+      "spacing_angstrom": 0.15,
+      "grid_dimensions": [
+        133,
+        51,
+        61
+      ],
+      "blocked_fraction": 0.266237,
+      "force_field_id": "RASPA2-TraPPE-zeo+project-KrXe-LJ-v1",
+      "base_model": "TraPPE-zeo",
+      "breakthrough_kjmol_abc": [
+        28.0,
+        3.75,
+        4.75
+      ],
+      "topological_rank_at_10_kjmol": 2,
+      "directed_process_edges": 34,
+      "grid_sha256": "7067e245a41b7637bf9b1352f8ae43427f987ba98d7b9b0c58890f053e200ec0",
+      "basin_labels_sha256": "83b31c6cb19807e9d2fc9fa4b102e809a4aa3779fd8b72029217e5936953ecc0",
+      "pes_seconds": 0.13437512499513105,
+      "analyze_seconds": 1.5276456670108018
+    },
+    "interpretation": "At 10 kJ/mol Kr percolates in all three lattice directions; Xe percolates in only two."
+  },
+  "fine_grid_0p25_to_0p15_envelopes_kjmol": {
+    "Kr": {
+      "a": [
+        6.25,
+        6.25
+      ],
+      "b": [
+        3.0,
+        3.0
+      ],
+      "c": [
+        2.5,
+        2.5
+      ]
+    },
+    "Xe": {
+      "a": [
+        28.0,
+        29.25
+      ],
+      "b": [
+        3.75,
+        4.0
+      ],
+      "c": [
+        4.75,
+        4.75
+      ]
+    }
+  },
+  "selected_periodic_a_boundary_edges": {
+    "Kr": {
+      "selection": "highest-rate directed process edge with crossing (+1,0,0)",
+      "forward_process": {
+        "from_basis": 3,
+        "to_basis": 5,
+        "rate_per_s": 307537454250.0,
+        "crossing": [
+          1,
+          0,
+          0
+        ],
+        "ts_group": 2,
+        "from_basin": 3,
+        "to_basin": 5
+      },
+      "reverse_process": {
+        "from_basis": 5,
+        "to_basis": 3,
+        "rate_per_s": 54771940062.0,
+        "crossing": [
+          -1,
+          0,
+          0
+        ],
+        "ts_group": 2,
+        "from_basin": 5,
+        "to_basin": 3
+      },
+      "forward_raw_barrier_kjmol": 2.866493953596,
+      "reverse_raw_barrier_kjmol": 2.866493953596,
+      "forward_reverse_absolute_delta_kjmol": 0.0,
+      "raw_path_points": 27,
+      "export_frames": 122,
+      "path_length_angstrom": 4.90071441684134,
+      "hard_mask_minimum_clearance_angstrom": 0.9018163958386745,
+      "validation": {
+        "valid": true,
+        "starts_at_requested_basin": true,
+        "ends_at_requested_basin": true,
+        "passes_requested_ts": true,
+        "crossing_matches_process": true,
+        "all_nodes_accessible": true,
+        "neighbor_steps_valid": true,
+        "ordered_basin_ts_sequence": true,
+        "simplification_preserved_regions": true,
+        "simplification_barrier_within_tolerance": true,
+        "smoothing_validated": true,
+        "smoothing_fallback": false,
+        "smoothed_ts_preserved": true,
+        "smoothed_ordered_regions": true,
+        "smoothed_crossing_preserved": true,
+        "resampled_segments_accessible": true,
+        "resampled_barrier_preserved": true,
+        "frame_spacing_cv_below_5_percent": true,
+        "exact_endpoint_frames": true,
+        "ts_reference_present": true,
+        "self_intersection": false,
+        "continuous_self_intersection": false,
+        "abnormal_export_step": false
+      },
+      "plumed_export_status": "generated",
+      "plumed_sha256": "3215a903027b6d1380172614016477e09e48d64c489fa6dd23f3a3e6c2608919",
+      "reference_pdb_sha256": "312d9d9c4fc1cd10df1d5885e6bae8c41ddb7af1001188ed25530e9c303f5345",
+      "forward_path_meta_sha256": "3a7e0b05598af7164bee171fbfee3c2ad516dbf69f7431ed5a9b27e3fd66ec99",
+      "reverse_path_meta_sha256": "7be0d720f913cd9fb35ecd1589ae96723ab8985a40112e9152f879b4e76d6afb",
+      "forward_seconds": 0.5558703749993583,
+      "reverse_seconds": 0.5733445829973789
+    },
+    "Xe": {
+      "selection": "highest-rate directed process edge with crossing (+1,0,0)",
+      "forward_process": {
+        "from_basis": 4,
+        "to_basis": 1,
+        "rate_per_s": 20810.822744,
+        "crossing": [
+          1,
+          0,
+          0
+        ],
+        "ts_group": 17,
+        "from_basin": 4,
+        "to_basin": 1
+      },
+      "reverse_process": {
+        "from_basis": 1,
+        "to_basis": 4,
+        "rate_per_s": 19170.282903,
+        "crossing": [
+          -1,
+          0,
+          0
+        ],
+        "ts_group": 17,
+        "from_basin": 1,
+        "to_basin": 4
+      },
+      "forward_raw_barrier_kjmol": 27.971929119925,
+      "reverse_raw_barrier_kjmol": 27.971929119925,
+      "forward_reverse_absolute_delta_kjmol": 0.0,
+      "raw_path_points": 31,
+      "export_frames": 138,
+      "path_length_angstrom": 5.333239605119073,
+      "hard_mask_minimum_clearance_angstrom": 0.38649274107371756,
+      "validation": {
+        "valid": true,
+        "starts_at_requested_basin": true,
+        "ends_at_requested_basin": true,
+        "passes_requested_ts": true,
+        "crossing_matches_process": true,
+        "all_nodes_accessible": true,
+        "neighbor_steps_valid": true,
+        "ordered_basin_ts_sequence": true,
+        "simplification_preserved_regions": true,
+        "simplification_barrier_within_tolerance": true,
+        "smoothing_validated": true,
+        "smoothing_fallback": false,
+        "smoothed_ts_preserved": true,
+        "smoothed_ordered_regions": true,
+        "smoothed_crossing_preserved": true,
+        "resampled_segments_accessible": true,
+        "resampled_barrier_preserved": true,
+        "frame_spacing_cv_below_5_percent": true,
+        "exact_endpoint_frames": true,
+        "ts_reference_present": true,
+        "self_intersection": false,
+        "continuous_self_intersection": false,
+        "abnormal_export_step": false
+      },
+      "plumed_export_status": "generated",
+      "plumed_sha256": "0869d66fa698e5a9625da94fd7f4d43b555867c117e41cabb412155cf4f60934",
+      "reference_pdb_sha256": "8a4fe74985ea8adadd485690606984bbf50a99919514392b3974cf71cfeadbe7",
+      "forward_path_meta_sha256": "79aa134b135077cd12279da2e3a29af1628d28bbd09a63edc7d034dfc6a5ab61",
+      "reverse_path_meta_sha256": "b3ca6ce9968397390de751df39edf49c5e72be1bb533b6a2341e45a592f2f747",
+      "forward_seconds": 23.12734779099992,
+      "reverse_seconds": 57.749820541997906
+    }
+  },
+  "claims": {
+    "proved": [
+      "The real UOS PES is converted into basin/TS/process topology and validated periodic boundary-crossing paths.",
+      "The forward and reverse path searches reproduce identical barriers and inverse winding vectors.",
+      "Framework-aware exports generate PLUMED PATHMSD references for both probes.",
+      "Probe choice changes accessible topology at a fixed 10 kJ/mol threshold: Kr rank 3 versus Xe rank 2 at every tested grid spacing."
+    ],
+    "not_proved": [
+      "experimental UOS selectivity or diffusion coefficients",
+      "MIP-203 behavior",
+      "flexible-framework, mixture, or finite-loading transport",
+      "a new physical theory beyond applying probe-specific PES topology"
+    ]
+  },
+  "wall_time_seconds": 88.43113866599742,
+  "runner": "scripts/evaluate_uos_probe_topology.py"
+}

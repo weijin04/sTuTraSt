@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/path_meta.schema.json",
+  "title": "sTuTraSt periodic path metadata",
+  "type": "object",
+  "required": [
+    "schema_version", "code_version", "git_commit", "energy_unit",
+    "length_unit", "force_field_id", "charge_version", "electrostatics_method",
+    "framework_lj_overrides", "mixing_rule",
+    "inputs", "cell_matrix_angstrom", "voxel_vectors_angstrom",
+    "grid_dimensions", "algorithm", "neighbors", "from_basin", "to_basin",
+    "start_endpoint_grid", "target_endpoint_grid", "start_degenerate_minima",
+    "target_degenerate_minima",
+    "ts_group", "periodic_crossing", "raw_path_points", "simplified_path_points",
+    "simplification_tolerance_kjmol", "simplification_maximum_checked_energy_kjmol",
+    "requested_frames",
+    "export_path_points", "equal_arc_resampled", "adaptive_frame_increase",
+    "frame_distance_cv", "ts_reference_frame", "smoothed_path_points",
+    "smoothing_barrier_delta_kjmol", "smoothing",
+    "maximum_energy_kjmol", "raw_maximum_energy_kjmol",
+    "export_maximum_energy_kjmol", "path_length_angstrom",
+    "raw_path_length_angstrom", "export_path_length_angstrom",
+    "integrated_energy_kjmol_angstrom",
+    "raw_integrated_energy_kjmol_angstrom",
+    "export_integrated_energy_kjmol_angstrom", "validation", "warnings",
+    "hard_mask_minimum_clearance_angstrom", "hard_mask_clearance_method",
+    "lower_unspecified_bypass_found", "lower_unspecified_bypass_barrier_kjmol",
+    "cube_io_mode", "cube_value_storage_bytes", "edge_cache",
+    "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
+    "total_path_search_wall_seconds", "reverse_path_cache_hit",
+    "candidate_rank", "requested_k_paths", "returned_k_paths",
+    "search_strategy", "bidirectional_meeting_candidates",
+    "bidirectional_successful_joins",
+    "minimum_candidate_hausdorff_angstrom",
+    "maximum_candidate_overlap_fraction", "k_path_searches_attempted",
+    "k_path_search_budget_exhausted", "coarse_fine", "plumed_export"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "code_version": {"type": "string"},
+    "git_commit": {"type": "string"},
+    "energy_unit": {"const": "kJ/mol"},
+    "length_unit": {"const": "angstrom"},
+    "force_field_id": {"type": "string", "minLength": 1},
+    "charge_version": {"type": "string", "minLength": 1},
+    "electrostatics_method": {"type": "string", "minLength": 1},
+    "framework_lj_overrides": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "prefixItems": [
+        {
+          "type": "object", "required": ["atom_type", "epsilon_over_k_K", "sigma_angstrom"],
+          "properties": {"atom_type": {"const": "O_carb"}, "epsilon_over_k_K": {"const": 70.5}, "sigma_angstrom": {"const": 3.11}}
+        },
+        {
+          "type": "object", "required": ["atom_type", "epsilon_over_k_K", "sigma_angstrom"],
+          "properties": {"atom_type": {"const": "C"}, "epsilon_over_k_K": {"const": 47.0}, "sigma_angstrom": {"const": 3.74}}
+        }
+      ]
+    },
+    "mixing_rule": {"type": "string", "minLength": 1},
+    "inputs": {
+      "type": "array", "minItems": 4, "maxItems": 6,
+      "items": {
+        "type": "object", "required": ["role", "path", "sha256"],
+        "properties": {
+          "role": {"enum": ["grid", "basis", "ts", "processes", "basin_labels", "framework"]},
+          "path": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "cell_matrix_angstrom": {"$ref": "#/$defs/matrix3"},
+    "voxel_vectors_angstrom": {"$ref": "#/$defs/matrix3"},
+    "grid_dimensions": {"$ref": "#/$defs/integer3"},
+    "algorithm": {"enum": ["periodic_minimax", "periodic_lexicographic"]},
+    "neighbors": {"enum": [6, 18, 26]},
+    "from_basin": {"type": "integer"},
+    "to_basin": {"type": "integer"},
+    "start_endpoint_grid": {"$ref": "#/$defs/integer3"},
+    "target_endpoint_grid": {"$ref": "#/$defs/integer3"},
+    "start_degenerate_minima": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/integer3"}
+    },
+    "target_degenerate_minima": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/integer3"}
+    },
+    "ts_group": {"type": "integer", "minimum": 1},
+    "periodic_crossing": {"$ref": "#/$defs/integer3"},
+    "raw_path_points": {"type": "integer", "minimum": 1},
+    "simplified_path_points": {"type": "integer", "minimum": 2},
+    "simplification_tolerance_kjmol": {"type": "number", "minimum": 0},
+    "simplification_maximum_checked_energy_kjmol": {"type": "number"},
+    "requested_frames": {"type": "integer", "minimum": 20, "maximum": 200},
+    "export_path_points": {"type": "integer", "minimum": 1},
+    "equal_arc_resampled": {"type": "boolean"},
+    "adaptive_frame_increase": {"type": "boolean"},
+    "frame_distance_cv": {"type": "number", "minimum": 0},
+    "ts_reference_frame": {"type": "integer", "minimum": -1},
+    "smoothed_path_points": {
+      "oneOf": [{"type": "integer", "minimum": 2}, {"const": "not_computed"}]
+    },
+    "smoothing_barrier_delta_kjmol": {
+      "oneOf": [{"type": "number"}, {"const": "not_computed"}]
+    },
+    "smoothing": {
+      "type": "object",
+      "required": ["mode", "status", "tolerance_kjmol", "accepted_strength",
+                   "before", "after", "attempts"],
+      "properties": {
+        "mode": {"enum": ["none", "energy-aware-spline"]},
+        "status": {"enum": ["not_requested", "not_needed", "applied", "fallback"]},
+        "tolerance_kjmol": {"type": "number", "minimum": 0},
+        "accepted_strength": {"type": "number", "minimum": 0, "maximum": 1},
+        "before": {"oneOf": [{"$ref": "#/$defs/curveMetrics"}, {"type": "null"}]},
+        "after": {"oneOf": [{"$ref": "#/$defs/curveMetrics"}, {"type": "null"}]},
+        "attempts": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["strength", "valid", "reason", "metrics"],
+            "properties": {
+              "strength": {"type": "number", "minimum": 0, "maximum": 1},
+              "valid": {"type": "boolean"},
+              "reason": {"type": "string"},
+              "metrics": {"$ref": "#/$defs/curveMetrics"}
+            }
+          }
+        }
+      }
+    },
+    "maximum_energy_kjmol": {"type": "number"},
+    "raw_maximum_energy_kjmol": {"type": "number"},
+    "export_maximum_energy_kjmol": {"type": "number"},
+    "integrated_energy_kjmol_angstrom": {"type": "number"},
+    "raw_integrated_energy_kjmol_angstrom": {"type": "number"},
+    "export_integrated_energy_kjmol_angstrom": {"type": "number"},
+    "path_length_angstrom": {"type": "number", "minimum": 0},
+    "raw_path_length_angstrom": {"type": "number", "minimum": 0},
+    "export_path_length_angstrom": {"type": "number", "minimum": 0},
+    "hard_mask_minimum_clearance_angstrom": {
+      "oneOf": [{"type": "number", "minimum": 0}, {"const": "not_applicable"}]
+    },
+    "hard_mask_clearance_method": {
+      "const": "periodic_26_neighbor_voxel_interface_distance"
+    },
+    "lower_unspecified_bypass_found": {"type": "boolean"},
+    "lower_unspecified_bypass_barrier_kjmol": {
+      "oneOf": [
+        {"type": "number"},
+        {"const": "not_found_below_selected_barrier"}
+      ]
+    },
+    "cube_io_mode": {"const": "streaming_transpose"},
+    "cube_value_storage_bytes": {"type": "integer", "minimum": 8},
+    "edge_cache": {
+      "type": "object",
+      "required": ["mode", "cached_nodes", "cached_edges", "edge_payload_bytes", "hits", "misses"],
+      "properties": {
+        "mode": {"enum": ["none", "all"]},
+        "cached_nodes": {"type": "integer", "minimum": 0},
+        "cached_edges": {"type": "integer", "minimum": 0},
+        "edge_payload_bytes": {"type": "integer", "minimum": 0},
+        "hits": {"type": "integer", "minimum": 0},
+        "misses": {"type": "integer", "minimum": 0}
+      }
+    },
+    "bypass_search_wall_seconds": {"type": "number", "minimum": 0},
+    "bypass_search_cpu_seconds": {"type": "number", "minimum": 0},
+    "total_path_search_wall_seconds": {"type": "number", "minimum": 0},
+    "reverse_path_cache_hit": {"type": "boolean"},
+    "candidate_rank": {"type": "integer", "minimum": 1, "maximum": 64},
+    "requested_k_paths": {"type": "integer", "minimum": 1, "maximum": 64},
+    "returned_k_paths": {"type": "integer", "minimum": 1, "maximum": 64},
+    "search_strategy": {"enum": ["forward", "bidirectional_ts_join"]},
+    "bidirectional_meeting_candidates": {"type": "integer", "minimum": 0},
+    "bidirectional_successful_joins": {"type": "integer", "minimum": 0},
+    "minimum_candidate_hausdorff_angstrom": {"type": "number", "minimum": 0},
+    "maximum_candidate_overlap_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+    "k_path_searches_attempted": {"type": "integer", "minimum": 0},
+    "k_path_search_budget_exhausted": {"type": "boolean"},
+    "coarse_fine": {
+      "type": "object",
+      "required": [
+        "status", "factor", "refine_radius_angstrom", "coarse_dimensions",
+        "coarse_path_points", "corridor_nodes", "coarse_guidance_barrier_kjmol",
+        "final_barrier_source", "corridor_used", "fallback_full_grid"
+      ],
+      "properties": {
+        "status": {
+          "enum": ["not_requested", "corridor_used",
+                   "fallback_full_coarse_failed", "fallback_full_corridor_failed"]
+        },
+        "factor": {"type": "integer", "minimum": 1, "maximum": 64},
+        "refine_radius_angstrom": {"type": "number", "minimum": 0},
+        "coarse_dimensions": {"$ref": "#/$defs/integer3"},
+        "coarse_path_points": {"type": "integer", "minimum": 0},
+        "corridor_nodes": {"type": "integer", "minimum": 0},
+        "coarse_guidance_barrier_kjmol": {
+          "oneOf": [{"type": "number"}, {"const": "not_computed"}]
+        },
+        "final_barrier_source": {"const": "original_grid"},
+        "corridor_used": {"type": "boolean"},
+        "fallback_full_grid": {"type": "boolean"}
+      }
+    },
+    "plumed_export": {
+      "oneOf": [
+        {"const": "not_computed_without_framework_alignment"},
+        {
+          "type": "object",
+          "required": ["status", "reference_pdb", "input_file",
+                       "framework_atom_count", "guest_atom_index",
+                       "guest_atom_label",
+                       "path_lambda_inverse_angstrom2", "z_upper_angstrom2",
+                       "minimum_framework_center_distance_angstrom",
+                       "framework_surface_clearance_angstrom",
+                       "alignment_atoms", "displacement_atoms",
+                       "alignment_policy",
+                       "guest_in_displacement", "pbc_mode",
+                       "occupancy_column", "beta_column"],
+          "properties": {
+            "status": {"const": "generated"},
+            "reference_pdb": {"type": "string"},
+            "input_file": {"type": "string"},
+            "framework_atom_count": {"type": "integer", "minimum": 3},
+            "guest_atom_index": {"type": "integer", "minimum": 4},
+            "guest_atom_label": {"type": "string", "minLength": 1, "maxLength": 4},
+            "path_lambda_inverse_angstrom2": {"type": "number", "exclusiveMinimum": 0},
+            "z_upper_angstrom2": {"type": "number", "exclusiveMinimum": 0},
+            "minimum_framework_center_distance_angstrom": {
+              "type": "number", "minimum": 0
+            },
+            "framework_surface_clearance_angstrom": {
+              "const": "not_computed_without_atom_radii"
+            },
+            "alignment_atoms": {
+              "type": "array", "minItems": 3,
+              "items": {"type": "integer", "minimum": 1}, "uniqueItems": true
+            },
+            "displacement_atoms": {
+              "type": "array",
+              "items": {"type": "integer", "minimum": 1}, "uniqueItems": true
+            },
+            "alignment_policy": {
+              "enum": ["all_non_hydrogen_framework_atoms", "explicit_selection"]
+            },
+            "guest_in_displacement": {"const": true},
+            "pbc_mode": {"const": "PATHMSD_automatic_rebuild"},
+            "occupancy_column": {"const": "alignment_weight"},
+            "beta_column": {"const": "displacement_weight"}
+          }
+        }
+      ]
+    },
+    "validation": {
+      "type": "object",
+      "required": ["valid", "starts_at_requested_basin", "ends_at_requested_basin",
+                   "passes_requested_ts", "crossing_matches_process",
+                   "all_nodes_accessible", "neighbor_steps_valid",
+                   "ordered_basin_ts_sequence", "simplification_preserved_regions",
+                   "simplification_barrier_within_tolerance", "smoothing_validated",
+                   "smoothing_fallback", "smoothed_ts_preserved",
+                   "smoothed_ordered_regions", "smoothed_crossing_preserved",
+                   "resampled_segments_accessible",
+                   "resampled_barrier_preserved", "frame_spacing_cv_below_5_percent",
+                   "exact_endpoint_frames", "ts_reference_present", "self_intersection",
+                   "continuous_self_intersection", "abnormal_export_step"],
+      "properties": {
+        "valid": {"type": "boolean"},
+        "starts_at_requested_basin": {"type": "boolean"},
+        "ends_at_requested_basin": {"type": "boolean"},
+        "passes_requested_ts": {"type": "boolean"},
+        "crossing_matches_process": {"type": "boolean"},
+        "all_nodes_accessible": {"type": "boolean"},
+        "neighbor_steps_valid": {"type": "boolean"},
+        "ordered_basin_ts_sequence": {"type": "boolean"},
+        "simplification_preserved_regions": {"type": "boolean"},
+        "simplification_barrier_within_tolerance": {"type": "boolean"},
+        "smoothing_validated": {"type": "boolean"},
+        "smoothing_fallback": {"type": "boolean"},
+        "smoothed_ts_preserved": {"type": "boolean"},
+        "smoothed_ordered_regions": {"type": "boolean"},
+        "smoothed_crossing_preserved": {"type": "boolean"},
+        "resampled_segments_accessible": {"type": "boolean"},
+        "resampled_barrier_preserved": {"type": "boolean"},
+        "frame_spacing_cv_below_5_percent": {"type": "boolean"},
+        "exact_endpoint_frames": {"type": "boolean"},
+        "ts_reference_present": {"type": "boolean"},
+        "self_intersection": {"type": "boolean"},
+        "continuous_self_intersection": {"type": "boolean"},
+        "abnormal_export_step": {"type": "boolean"}
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "$defs": {
+    "curveMetrics": {
+      "type": "object",
+      "required": ["length_angstrom", "curvature_proxy", "maximum_energy_kjmol",
+                   "integrated_energy_kjmol_angstrom", "maximum_deviation_angstrom"],
+      "properties": {
+        "length_angstrom": {"type": "number", "minimum": 0},
+        "curvature_proxy": {"type": "number", "minimum": 0},
+        "maximum_energy_kjmol": {"type": "number"},
+        "integrated_energy_kjmol_angstrom": {"type": "number"},
+        "maximum_deviation_angstrom": {"type": "number", "minimum": 0}
+      }
+    },
+    "matrix3": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "array", "minItems": 3, "maxItems": 3,
+        "items": {"type": "number"}
+      }
+    },
+    "integer3": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {"type": "integer"}
+    }
+  }
+}

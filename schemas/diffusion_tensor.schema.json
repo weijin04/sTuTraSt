@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/diffusion_tensor.schema.json",
+  "title": "sTuTraSt infinite-dilution self-diffusion tensor",
+  "type": "object",
+  "required": [
+    "schema_version", "physical_quantity", "method", "units", "temperature_K",
+    "converged", "connected", "tensor", "principal_values", "isotropic_mean",
+    "trace", "condition_number", "effective_dimension", "winding_rank",
+    "independent_windings", "stationary_residual", "generator_row_sum_residual",
+    "poisson_residuals", "detailed_balance_tolerance",
+    "detailed_balance_max_residual", "detailed_balance_within_tolerance",
+    "components", "warnings"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "physical_quantity": {"const": "D_self_infinite"},
+    "method": {"const": "periodic_ctmc_cell_problem"},
+    "units": {"const": "m^2/s"},
+    "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+    "converged": {"type": "boolean"},
+    "connected": {"type": "boolean"},
+    "tensor": {"$ref": "#/$defs/matrix3"},
+    "principal_values": {"$ref": "#/$defs/vector3"},
+    "isotropic_mean": {"type": "number"},
+    "trace": {"type": "number"},
+    "condition_number": {"type": "number", "minimum": 0},
+    "effective_dimension": {"type": "integer", "minimum": 0, "maximum": 3},
+    "winding_rank": {"type": "integer", "minimum": 0, "maximum": 3},
+    "independent_windings": {"type": "array", "items": {"$ref": "#/$defs/integer3"}},
+    "stationary_residual": {"type": "number", "minimum": 0},
+    "generator_row_sum_residual": {"type": "number", "minimum": 0},
+    "poisson_residuals": {"$ref": "#/$defs/vector3"},
+    "detailed_balance_tolerance": {"type": "number", "minimum": 0},
+    "detailed_balance_max_residual": {"type": "number", "minimum": 0},
+    "detailed_balance_within_tolerance": {"type": "boolean"},
+    "components": {"type": "array"},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "vector3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "integer3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "integer"}},
+    "matrix3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/vector3"}}
+  }
+}

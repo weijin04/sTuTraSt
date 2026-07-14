@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/v2_1_validation.schema.json",
+  "title": "sTuTraSt V2.1 single-component validation report",
+  "type": "object",
+  "required": [
+    "schema_version", "scope", "git_commit", "generated_at_utc",
+    "force_field", "tests", "schemas", "batch_scan",
+    "public_benchmark", "physical_guardrails", "status"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scope": {"const": "V2.1_single_component_adsorption_and_loading"},
+    "git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "force_field": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+    "tests": {
+      "type": "object", "required": ["openmp_off", "openmp_on"],
+      "properties": {
+        "openmp_off": {"$ref": "#/$defs/tests"},
+        "openmp_on": {"$ref": "#/$defs/tests"}
+      }
+    },
+    "schemas": {
+      "type": "object",
+      "required": ["adsorption_result", "adsorption_batch"],
+      "additionalProperties": {"const": "passed"}
+    },
+    "batch_scan": {
+      "type": "object",
+      "required": ["temperatures_K", "points_per_temperature", "failure_isolation"],
+      "properties": {
+        "temperatures_K": {"type": "array", "minItems": 2, "items": {"type": "number"}},
+        "points_per_temperature": {"type": "integer", "minimum": 1},
+        "failure_isolation": {"const": "passed"}
+      }
+    },
+    "public_benchmark": {
+      "type": "object",
+      "required": [
+        "material", "adsorbate", "temperature_K", "doi", "point_count",
+        "maximum_absolute_residual_bound_mol_per_kg", "fixture_sha256", "status"
+      ],
+      "properties": {
+        "material": {"const": "NIST RM 8850 zeolite Y"},
+        "adsorbate": {"const": "CH4"},
+        "temperature_K": {"const": 298.15},
+        "doi": {"const": "10.1007/s10450-020-00253-0"},
+        "point_count": {"const": 11},
+        "maximum_absolute_residual_bound_mol_per_kg": {
+          "type": "number", "exclusiveMinimum": 0, "maximum": 2e-15
+        },
+        "fixture_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "status": {"const": "passed"}
+      }
+    },
+    "physical_guardrails": {
+      "type": "object",
+      "required": [
+        "loading_basis_recorded", "surface_excess_nonmonotonic_accepted",
+        "surface_excess_Henry_refused", "surface_excess_thermodynamic_factor_refused",
+        "self_collective_transport_types_distinct"
+      ],
+      "additionalProperties": {"const": "passed"}
+    },
+    "status": {"const": "passed"}
+  },
+  "$defs": {
+    "tests": {
+      "type": "object", "required": ["passed", "failed"],
+      "properties": {
+        "passed": {"type": "integer", "minimum": 1},
+        "failed": {"const": 0}
+      }
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/ensemble_diffusion.schema.json",
+  "title": "sTuTraSt conformer ensemble diffusion limits",
+  "type": "object",
+  "required": ["schema_version", "physical_quantity", "probe", "slow_switching_semantics", "fast_switching_semantics", "temperatures", "zero_weight_conformers_filtered", "warnings"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "physical_quantity": {"const": "D_self_infinite"},
+    "probe": {"type": "string", "minLength": 1},
+    "slow_switching_semantics": {"const": "distribution_with_weighted_summary"},
+    "fast_switching_semantics": {"const": "conformer_weighted_edge_rates"},
+    "temperatures": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/temperature"}},
+    "zero_weight_conformers_filtered": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "vector3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "matrix3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/vector3"}},
+    "temperature": {
+      "type": "object",
+      "required": ["temperature_K", "weight_sum", "slow_weighted_summary_status", "fast_switching_status", "warnings"],
+      "properties": {
+        "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+        "weight_sum": {"type": "number", "minimum": 0},
+        "slow_weighted_summary_status": {"enum": ["computed", "not_computed"]},
+        "slow_weighted_tensor": {"$ref": "#/$defs/matrix3"},
+        "fast_switching_status": {"enum": ["computed", "not_computed"]},
+        "fast_switching_tensor": {"$ref": "#/$defs/matrix3"},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      },
+      "allOf": [
+        {"if": {"properties": {"slow_weighted_summary_status": {"const": "computed"}}}, "then": {"required": ["slow_weighted_tensor"]}},
+        {"if": {"properties": {"fast_switching_status": {"const": "computed"}}}, "then": {"required": ["fast_switching_tensor"]}}
+      ],
+      "additionalProperties": false
+    }
+  }
+}

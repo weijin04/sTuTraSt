@@ -1,0 +1,5 @@
+row_component,column_component,value,standard_error
+A,A,1.0,0.01
+A,B,0.1,0.01
+B,A,0.2,0.01
+B,B,1.1,0.01

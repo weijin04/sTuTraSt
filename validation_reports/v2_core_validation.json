@@ -1,0 +1,30 @@
+{
+  "schema_version":1,
+  "scope":"V2.0_core_without_MIP203_canonical_acceptance",
+  "git_commit":"72737a98f60cbc19f4693fc9591aada0b90183be",
+  "generated_at_utc":"2026-07-14T17:24:31Z",
+  "compiler":"Apple clang version 21.0.0 (clang-2100.3.20.102)",
+  "hardware":{"cpu":"Apple M4 Pro","gpu":"Apple M4 Pro"},
+  "build_type":"Release",
+  "openmp_off_tests":{"passed":43,"failed":0},
+  "openmp_on_tests":{"passed":44,"failed":0},
+  "schema_validation":"passed",
+  "visualization_validation":"passed",
+  "force_field":"UFF+Greathouse/uff-greathouse-v1",
+  "framework_overrides":{"O_carb":{"epsilon_over_k_K":70.5,"sigma_angstrom":3.11},"C":{"epsilon_over_k_K":47.0,"sigma_angstrom":3.74}},
+  "fixture_sha256":{"legacy_grid":"f3b1c219ab448fb1e309ac8dbdf2130ba21ee9da18c64faf5b145fb2c95c0d7f","synthetic_Kr_grid":"a33daeef6f9b31a1248da2faeeccfa2e0376b81fe03ddc71d6c68276b70aa5d5","synthetic_Xe_grid":"cc7433aec67cbfefedc1f0418e4f4ec8d12e33bcbd2e6b59e13a9e1f0f256474"},
+  "timings":{
+    "configure_off":{"wall_seconds":1.09,"peak_rss_kib":45088},
+    "build_off":{"wall_seconds":30.63,"peak_rss_kib":249008},
+    "test_off":{"wall_seconds":2.94,"peak_rss_kib":21840},
+    "configure_on":{"wall_seconds":1.48,"peak_rss_kib":45104},
+    "build_on":{"wall_seconds":32.99,"peak_rss_kib":254016},
+    "test_on":{"wall_seconds":2.98,"peak_rss_kib":21248},
+    "benchmark_mixture":{"wall_seconds":0.08,"peak_rss_kib":3184},
+    "benchmark_workflow_parallel":{"wall_seconds":1.46,"peak_rss_kib":14912},
+    "kr_xe_example":{"wall_seconds":0.01,"peak_rss_kib":6944},
+    "reference_transport":{"wall_seconds":0.03,"peak_rss_kib":24256}
+  },
+  "mip203_gate":{"status":"not_run","reason":"canonical Kr/Xe potential grids and process assets are absent from this repository"},
+  "overall_status":"core_passed_MIP203_pending"
+}

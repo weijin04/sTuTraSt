@@ -2,3 +2,10 @@ build/
 build.log
 *.bak.*
 .codex-trace/
+.validation-build/
+.evaluation-build/
+.comparison-build/
+tmp/
+__pycache__/
+validation_reports/logs/
+validation_reports/metrics/

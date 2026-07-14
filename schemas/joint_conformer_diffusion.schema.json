@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/joint_conformer_diffusion.schema.json",
+  "title": "sTuTraSt joint conformer-basin diffusion",
+  "type": "object",
+  "required": ["schema_version", "physical_quantity", "method", "units", "temperatures"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "physical_quantity": {"const": "D_self_infinite"},
+    "method": {"const": "joint_conformer_basin_periodic_ctmc"},
+    "units": {"const": "m^2/s"},
+    "temperatures": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/temperature"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "vector3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "matrix3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/vector3"}},
+    "temperature": {
+      "type": "object",
+      "required": ["temperature_K", "status", "state_count", "edge_count", "warnings"],
+      "properties": {
+        "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+        "status": {"enum": ["computed", "failed"]},
+        "state_count": {"type": "integer", "minimum": 1},
+        "edge_count": {"type": "integer", "minimum": 0},
+        "tensor": {"$ref": "#/$defs/matrix3"},
+        "detailed_balance_max_residual": {"type": "number", "minimum": 0},
+        "detailed_balance_within_tolerance": {"type": "boolean"},
+        "missing_reverse_edges": {"type": "integer", "minimum": 0},
+        "warnings": {"type": "array", "items": {"type": "string"}}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "computed"}}},
+          "then": {"required": ["tensor", "detailed_balance_max_residual", "detailed_balance_within_tolerance", "missing_reverse_edges"]}
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

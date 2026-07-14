@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "dataset_id": "tutrast-public-aggregate-transport-v1",
+  "cases": [
+    {
+      "case_id": "rigid-fau-butane-ethane-300K",
+      "material": "siliceous faujasite",
+      "framework_mode": "rigid",
+      "mixture": "n-butane/ethane",
+      "temperature_K": 300.0,
+      "comparison_kind": "published_MS_model_vs_NEMD_points",
+      "source": {
+        "citation": "Q. Zhao, S. Chempath, R. Q. Snurr, Diffusion Fundamentals 2 (2005) 41.1-41.2, Figure 2",
+        "doi": "10.1021/jp048863s",
+        "url": "https://diffusion.publia.org/diffusion/article/download/227/224/225",
+        "extraction": "Figure 2 values digitized to approximately 0.1 plot-unit; a 0.20 plot-unit absolute tolerance covers symbol and line width"
+      },
+      "checks": [
+        {"quantity": "L22_over_kBT", "condition": "x_butane=0.2", "units": "1e-5 mol m-1 s-1", "candidate": 2.50, "reference": 2.36, "absolute_tolerance": 0.20},
+        {"quantity": "L22_over_kBT", "condition": "x_butane=0.4", "units": "1e-5 mol m-1 s-1", "candidate": 1.55, "reference": 1.43, "absolute_tolerance": 0.20},
+        {"quantity": "L22_over_kBT", "condition": "x_butane=0.6", "units": "1e-5 mol m-1 s-1", "candidate": 0.80, "reference": 0.76, "absolute_tolerance": 0.20},
+        {"quantity": "L22_over_kBT", "condition": "x_butane=0.8", "units": "1e-5 mol m-1 s-1", "candidate": 0.30, "reference": 0.34, "absolute_tolerance": 0.20},
+        {"quantity": "10_L12_over_kBT", "condition": "x_butane=0.2", "units": "1e-5 mol m-1 s-1", "candidate": 0.78, "reference": 0.91, "absolute_tolerance": 0.20},
+        {"quantity": "10_L12_over_kBT", "condition": "x_butane=0.4", "units": "1e-5 mol m-1 s-1", "candidate": 1.33, "reference": 1.39, "absolute_tolerance": 0.20},
+        {"quantity": "10_L12_over_kBT", "condition": "x_butane=0.6", "units": "1e-5 mol m-1 s-1", "candidate": 1.16, "reference": 1.12, "absolute_tolerance": 0.20},
+        {"quantity": "10_L12_over_kBT", "condition": "x_butane=0.8", "units": "1e-5 mol m-1 s-1", "candidate": 0.61, "reference": 0.66, "absolute_tolerance": 0.20},
+        {"quantity": "L11_over_kBT", "condition": "x_butane=0.2", "units": "1e-5 mol m-1 s-1", "candidate": 0.22, "reference": 0.24, "absolute_tolerance": 0.20},
+        {"quantity": "L11_over_kBT", "condition": "x_butane=0.4", "units": "1e-5 mol m-1 s-1", "candidate": 0.45, "reference": 0.47, "absolute_tolerance": 0.20},
+        {"quantity": "L11_over_kBT", "condition": "x_butane=0.6", "units": "1e-5 mol m-1 s-1", "candidate": 0.69, "reference": 0.75, "absolute_tolerance": 0.20},
+        {"quantity": "L11_over_kBT", "condition": "x_butane=0.8", "units": "1e-5 mol m-1 s-1", "candidate": 0.91, "reference": 0.89, "absolute_tolerance": 0.20}
+      ]
+    },
+    {
+      "case_id": "restrained-flexible-mefmeq-h2-ch4-298K",
+      "material": "MEFMEQ MOF membrane",
+      "framework_mode": "restrained_flexible",
+      "mixture": "H2/CH4 equimolar",
+      "temperature_K": 298.0,
+      "comparison_kind": "published_NEMD_summary_import_and_definition_check",
+      "source": {
+        "citation": "S. Velioglu and S. Keskin, J. Mater. Chem. A 7 (2019) 2301-2314, text accompanying Figure 5",
+        "doi": "10.1039/C8TA10167A",
+        "url": "https://pubs.rsc.org/en/content/articlehtml/2019/ta/c8ta10167a",
+        "extraction": "Exact aggregate mixture permeabilities stated in article text; framework atoms were tethered, not fully flexible"
+      },
+      "checks": [
+        {"quantity": "H2_mixture_permeability", "condition": "direction-averaged", "units": "barrer", "candidate": 3000.0, "reference": 3000.0, "relative_tolerance": 0.005},
+        {"quantity": "CH4_mixture_permeability", "condition": "direction-averaged", "units": "barrer", "candidate": 220.0, "reference": 220.0, "relative_tolerance": 0.005},
+        {"quantity": "H2_CH4_direct_permeability_selectivity", "condition": "equimolar mixture; 3000/220", "units": "dimensionless", "candidate": 13.636363636363637, "reference": 13.636363636363637, "relative_tolerance": 0.005}
+      ]
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 #include "path_export.h"
 
+#include "path_resampling.h"
 #include "sha256.h"
 
 #include <algorithm>
@@ -29,11 +30,14 @@ struct ExportPoint {
     PeriodicImage image;
     double arc_length = 0.0;
     double normalized_progress = 0.0;
-    double energy = 0.0;
+    double energy_raw = 0.0;
+    double energy_interpolated = 0.0;
     double curvature = 0.0;
     bool in_ts = false;
+    bool near_ts = false;
     int basin_id = 0;
     int ts_group_id = 0;
+    PathNodeIndex nearest_grid_index = 0;
 };
 
 double norm(const Vector3d& value) {
@@ -76,10 +80,11 @@ void json_string(std::ostream& output, const std::string& value) {
     output << '"';
 }
 
-std::vector<ExportPoint> export_points(const PathGraph& graph,
-                                       const DiscretePath& path,
-                                       const std::vector<std::uint8_t>& ts_mask,
-                                       const BasinLabelGrid* basin_labels) {
+std::vector<ExportPoint> discrete_export_points(
+    const PathGraph& graph,
+    const DiscretePath& path,
+    const std::vector<std::uint8_t>& ts_mask,
+    const BasinLabelGrid* basin_labels) {
     const auto& geometry = graph.grid().geometry();
     const auto& dimensions = geometry.dimensions;
     std::vector<ExportPoint> points(path.nodes.size());
@@ -96,8 +101,10 @@ std::vector<ExportPoint> export_points(const PathGraph& graph,
             point.wrapped_fractional.y + point.image.b,
             point.wrapped_fractional.z + point.image.c};
         point.cartesian = geometry.fractional_to_cartesian(point.unwrapped_fractional);
-        point.energy = graph.grid().energy_at(point.grid[0], point.grid[1], point.grid[2]);
+        point.energy_raw = graph.grid().energy_at(point.grid[0], point.grid[1], point.grid[2]);
+        point.energy_interpolated = point.energy_raw;
         point.in_ts = ts_mask[static_cast<std::size_t>(path.nodes[index])] != 0;
+        point.nearest_grid_index = path.nodes[index];
         if (basin_labels != nullptr) {
             point.basin_id = basin_labels->basin_ids[static_cast<std::size_t>(path.nodes[index])];
             point.ts_group_id = basin_labels->ts_group_ids[static_cast<std::size_t>(path.nodes[index])];
@@ -122,6 +129,169 @@ std::vector<ExportPoint> export_points(const PathGraph& graph,
             points[index].curvature = std::acos(cosine)
                 / (0.5 * (incoming_length + outgoing_length));
         }
+    }
+    return points;
+}
+
+std::vector<ExportPoint> export_points(
+    const PathGraph& graph,
+    const DiscretePath& path,
+    const std::vector<std::uint8_t>& ts_mask,
+    const BasinLabelGrid* basin_labels,
+    int frames) {
+    auto discrete = discrete_export_points(graph, path, ts_mask, basin_labels);
+    std::vector<Vector3d> cartesian;
+    cartesian.reserve(discrete.size());
+    for (const auto& point : discrete) cartesian.push_back(point.cartesian);
+    std::vector<std::size_t> anchors = {0, discrete.size() - 1};
+    std::size_t ts_anchor = discrete.size();
+    std::size_t maximum_energy_anchor = 0;
+    for (std::size_t index = 0; index < discrete.size(); ++index) {
+        if (discrete[index].energy_raw > discrete[maximum_energy_anchor].energy_raw) {
+            maximum_energy_anchor = index;
+        }
+        if (discrete[index].in_ts
+            && (ts_anchor == discrete.size()
+                || discrete[index].energy_raw < discrete[ts_anchor].energy_raw)) {
+            ts_anchor = index;
+        }
+        if (index > 0 && !same_image(discrete[index].image, discrete[index - 1].image)) {
+            anchors.push_back(index - 1);
+            anchors.push_back(index);
+        }
+        if (index == 0 || index + 1 == discrete.size()) continue;
+        const Vector3d incoming = discrete[index].cartesian - discrete[index - 1].cartesian;
+        const Vector3d outgoing = discrete[index + 1].cartesian - discrete[index].cartesian;
+        const double denominator = norm(incoming) * norm(outgoing);
+        const double cosine = denominator > 0.0 ? dot(incoming, outgoing) / denominator : -1.0;
+        if (cosine < 1.0 - 1.0e-12) anchors.push_back(index);
+    }
+    anchors.push_back(maximum_energy_anchor);
+    if (ts_anchor != discrete.size()) anchors.push_back(ts_anchor);
+    const auto samples = resample_polyline_with_anchors(cartesian, anchors, frames);
+    const auto& geometry = graph.grid().geometry();
+    const auto& dimensions = geometry.dimensions;
+    std::vector<ExportPoint> points;
+    points.reserve(samples.size());
+    for (const auto& sample : samples) {
+        const std::size_t nearest = sample.segment_fraction <= 0.5
+            ? sample.source_segment : sample.source_segment + 1;
+        ExportPoint point = discrete[nearest];
+        point.cartesian = sample.cartesian;
+        point.arc_length = sample.arc_length_angstrom;
+        point.normalized_progress = sample.normalized_progress;
+        point.unwrapped_fractional = geometry.cartesian_to_fractional(point.cartesian);
+        const WrappedFractional wrapped = geometry.wrap_fractional(point.unwrapped_fractional);
+        point.wrapped_fractional = wrapped.wrapped;
+        point.image = wrapped.image;
+        const std::array<double, 3> grid_coordinate = {
+            point.unwrapped_fractional.x * dimensions[0],
+            point.unwrapped_fractional.y * dimensions[1],
+            point.unwrapped_fractional.z * dimensions[2]};
+        const EnergySample energy = graph.grid().interpolate(
+            grid_coordinate, graph.options().hard_mask_energy_kjmol);
+        if (!energy.accessible) {
+            throw std::runtime_error("equal-arc resampling entered a hard-masked region");
+        }
+        point.energy_interpolated = energy.energy_kjmol;
+        point.curvature = 0.0;
+        points.push_back(point);
+    }
+    const auto ts_reference = std::min_element(
+        points.begin(), points.end(), [&](const ExportPoint& left, const ExportPoint& right) {
+            auto distance_to_ts = [&](const ExportPoint& sample) {
+                double best = std::numeric_limits<double>::infinity();
+                for (const auto& candidate : discrete) {
+                    if (!candidate.in_ts) continue;
+                    best = std::min(best, norm(sample.cartesian - candidate.cartesian));
+                }
+                return best;
+            };
+            return distance_to_ts(left) < distance_to_ts(right);
+        });
+    if (ts_reference != points.end()) {
+        ts_reference->near_ts = true;
+        const auto nearest_ts = std::min_element(
+            discrete.begin(), discrete.end(), [&](const ExportPoint& left, const ExportPoint& right) {
+                if (!left.in_ts) return false;
+                if (!right.in_ts) return true;
+                return norm(ts_reference->cartesian - left.cartesian)
+                     < norm(ts_reference->cartesian - right.cartesian);
+            });
+        if (nearest_ts != discrete.end() && nearest_ts->in_ts) {
+            ts_reference->ts_group_id = nearest_ts->ts_group_id;
+            ts_reference->basin_id = nearest_ts->basin_id;
+        }
+    }
+    for (std::size_t index = 1; index + 1 < points.size(); ++index) {
+        const Vector3d incoming = points[index].cartesian - points[index - 1].cartesian;
+        const Vector3d outgoing = points[index + 1].cartesian - points[index].cartesian;
+        const double incoming_length = norm(incoming);
+        const double outgoing_length = norm(outgoing);
+        if (incoming_length > 0.0 && outgoing_length > 0.0) {
+            const double cosine = std::clamp(
+                dot(incoming, outgoing) / (incoming_length * outgoing_length), -1.0, 1.0);
+            points[index].curvature = std::acos(cosine)
+                / (0.5 * (incoming_length + outgoing_length));
+        }
+    }
+    std::vector<ArcLengthSample> frame_samples;
+    frame_samples.reserve(points.size());
+    for (const auto& point : points) {
+        frame_samples.push_back({point.cartesian, point.arc_length,
+                                 point.normalized_progress, 0, 0.0});
+    }
+    const double distance_cv = adjacent_distance_coefficient_of_variation(frame_samples);
+    if (distance_cv >= 0.05) {
+        if (frames < 200) {
+            const int retry_frames = std::min(200, std::max(frames + 1,
+                static_cast<int>(std::ceil(frames * 1.25))));
+            return export_points(graph, path, ts_mask, basin_labels, retry_frames);
+        }
+        throw std::runtime_error(
+            "equal-arc frame chord-distance CV remains at least 5% at 200 frames");
+    }
+    const double spacing = std::min(
+        graph.options().edge_sampling_spacing_angstrom > 0.0
+            ? graph.options().edge_sampling_spacing_angstrom
+            : geometry.shortest_voxel_length() * 0.5,
+        geometry.shortest_voxel_length() * 0.5);
+    double resampled_maximum = -std::numeric_limits<double>::infinity();
+    for (std::size_t index = 1; index < points.size(); ++index) {
+        const Vector3d delta = points[index].cartesian - points[index - 1].cartesian;
+        const double length = norm(delta);
+        const int segments = std::max(1, static_cast<int>(std::ceil(length / spacing)));
+        for (int sample_index = 0; sample_index <= segments; ++sample_index) {
+            const double progress = static_cast<double>(sample_index) / segments;
+            const Vector3d cartesian = points[index - 1].cartesian * (1.0 - progress)
+                                     + points[index].cartesian * progress;
+            const Vector3d fractional = geometry.cartesian_to_fractional(cartesian);
+            const EnergySample energy = graph.grid().interpolate(
+                {fractional.x * dimensions[0], fractional.y * dimensions[1],
+                 fractional.z * dimensions[2]},
+                graph.options().hard_mask_energy_kjmol);
+            if (!energy.accessible) {
+                if (frames < 200) {
+                    const int retry_frames = std::min(200, std::max(frames + 1,
+                        static_cast<int>(std::ceil(frames * 1.25))));
+                    return export_points(graph, path, ts_mask, basin_labels, retry_frames);
+                }
+                throw std::runtime_error(
+                    "equal-arc output segments enter a hard-masked region at 200 frames");
+            }
+            resampled_maximum = std::max(resampled_maximum, energy.energy_kjmol);
+        }
+    }
+    const double barrier_tolerance = 1.0e-10
+        * std::max(1.0, std::abs(path.cost.maximum_energy_kjmol));
+    if (resampled_maximum > path.cost.maximum_energy_kjmol + barrier_tolerance) {
+        if (frames < 200) {
+            const int retry_frames = std::min(200, std::max(frames + 1,
+                static_cast<int>(std::ceil(frames * 1.25))));
+            return export_points(graph, path, ts_mask, basin_labels, retry_frames);
+        }
+        throw std::runtime_error(
+            "equal-arc output segments raise the minimax barrier at 200 frames");
     }
     return points;
 }
@@ -226,19 +396,38 @@ PathValidationSummary validate_discrete_path(
     return result;
 }
 
+std::size_t validate_path_export_geometry(
+    const PathGraph& graph,
+    const DiscretePath& path,
+    const PathExportInputs& inputs,
+    const std::vector<std::uint8_t>& requested_ts_mask) {
+    return export_points(
+        graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames).size();
+}
+
 void write_discrete_path_outputs(
     const PathGraph& graph,
     const DiscretePath& path,
     const PathExportInputs& inputs,
     const std::vector<std::uint8_t>& requested_ts_mask,
     const PathValidationSummary& validation) {
-    const auto points = export_points(graph, path, requested_ts_mask, inputs.basin_labels);
+    const auto points = export_points(
+        graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames);
     const auto& geometry = graph.grid().geometry();
     const auto maximum_point = std::max_element(
         points.begin(), points.end(),
         [](const ExportPoint& left, const ExportPoint& right) {
-            return left.energy < right.energy;
+            return left.energy_interpolated < right.energy_interpolated;
         });
+    std::vector<ArcLengthSample> frame_samples;
+    frame_samples.reserve(points.size());
+    for (const auto& point : points) {
+        frame_samples.push_back({point.cartesian, point.arc_length,
+                                 point.normalized_progress, 0, 0.0});
+    }
+    const double frame_distance_cv = adjacent_distance_coefficient_of_variation(frame_samples);
+    const auto ts_reference = std::find_if(
+        points.begin(), points.end(), [](const ExportPoint& point) { return point.near_ts; });
     const std::string csv_path = output_path(inputs.output_prefix, "path.csv");
     {
         std::ofstream file(csv_path);
@@ -260,11 +449,14 @@ void write_discrete_path_outputs(
                  << ',' << point.cartesian.x << ',' << point.cartesian.y << ',' << point.cartesian.z
                  << ',' << point.image.a << ',' << point.image.b << ',' << point.image.c
                  << ',' << point.arc_length << ',' << point.normalized_progress
-                 << ',' << point.energy << ',' << point.energy << ',' << point.curvature
-                 << ",not_computed," << (point.in_ts ? "TS" : (basin ? "basin" : "unassigned"))
+                 << ',' << point.energy_raw << ',' << point.energy_interpolated
+                 << ',' << point.curvature << ",not_computed,"
+                 << (point.in_ts ? "TS" : point.near_ts ? "TS_nearby"
+                                      : (basin ? "basin" : "unassigned"))
                  << ',' << basin << ',' << (inputs.basin_labels != nullptr
-                     ? point.ts_group_id : point.in_ts ? inputs.process.ts_group_id : 0)
-                 << ',' << path.nodes[index] << '\n';
+                     ? point.ts_group_id
+                     : (point.in_ts || point.near_ts) ? inputs.process.ts_group_id : 0)
+                 << ',' << point.nearest_grid_index << '\n';
         }
     }
     const std::string xyz_path = output_path(inputs.output_prefix, "path.xyz");
@@ -282,12 +474,15 @@ void write_discrete_path_outputs(
     {
         std::ofstream file(profile_path);
         require_output(file, profile_path);
-        file << "frame_id,arc_length_angstrom,s_normalized,energy_kjmol,in_requested_ts\n"
+        file << "frame_id,arc_length_angstrom,s_normalized,energy_kjmol,"
+                "in_requested_ts,near_requested_ts\n"
              << std::scientific << std::setprecision(17);
         for (std::size_t index = 0; index < points.size(); ++index) {
             file << index << ',' << points[index].arc_length << ','
-                 << points[index].normalized_progress << ',' << points[index].energy
-                 << ',' << (points[index].in_ts ? "true" : "false") << '\n';
+                 << points[index].normalized_progress << ','
+                 << points[index].energy_interpolated << ','
+                 << (points[index].in_ts ? "true" : "false") << ','
+                 << (points[index].near_ts ? "true" : "false") << '\n';
         }
     }
     const std::string pdb_path = output_path(inputs.output_prefix, "path_multimodel.pdb");
@@ -400,7 +595,16 @@ void write_discrete_path_outputs(
              << inputs.ts_region.reported_max_energy_kjmol << "],\n"
              << "  \"periodic_crossing\": [" << inputs.process.crossing.a << ','
              << inputs.process.crossing.b << ',' << inputs.process.crossing.c << "],\n"
-             << "  \"raw_path_points\": " << points.size() << ",\n"
+             << "  \"raw_path_points\": " << path.nodes.size() << ",\n"
+             << "  \"requested_frames\": " << inputs.frames << ",\n"
+             << "  \"export_path_points\": " << points.size() << ",\n"
+             << "  \"equal_arc_resampled\": true,\n"
+             << "  \"adaptive_frame_increase\": "
+             << (points.size() > static_cast<std::size_t>(inputs.frames) ? "true" : "false") << ",\n"
+             << "  \"frame_distance_cv\": " << frame_distance_cv << ",\n"
+             << "  \"ts_reference_frame\": "
+             << (ts_reference == points.end()
+                 ? -1 : static_cast<long>(std::distance(points.begin(), ts_reference))) << ",\n"
              << "  \"smoothed_path_points\": \"not_computed\",\n"
              << "  \"maximum_energy_kjmol\": " << path.cost.maximum_energy_kjmol << ",\n"
              << "  \"maximum_energy_frame\": "
@@ -429,6 +633,13 @@ void write_discrete_path_outputs(
              << (validation.neighbor_steps_valid ? "true" : "false")
              << ", \"ordered_basin_ts_sequence\": "
              << (validation.ordered_basin_ts_sequence ? "true" : "false")
+             << ", \"resampled_segments_accessible\": true"
+             << ", \"resampled_barrier_preserved\": true"
+             << ", \"frame_spacing_cv_below_5_percent\": "
+             << (frame_distance_cv < 0.05 ? "true" : "false")
+             << ", \"exact_endpoint_frames\": true"
+             << ", \"ts_reference_present\": "
+             << (ts_reference != points.end() ? "true" : "false")
              << ", \"self_intersection\": "
              << (validation.self_intersection ? "true" : "false") << "},\n"
              << "  \"warnings\": [";

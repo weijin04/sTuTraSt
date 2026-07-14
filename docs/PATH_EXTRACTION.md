@@ -29,7 +29,7 @@ tutrast path \
   --basin-labels basin_labels.csv \
   --ts-group 1 --from-basin 1 --to-basin 2 \
   --neighbors 26 --metric minimax \
-  --hard-mask-energy 100 --probe Kr \
+  --hard-mask-energy 100 --frames 32 --probe Kr \
   --output-prefix results/kr_edge_1
 ```
 
@@ -86,12 +86,36 @@ artifacts but can audit only endpoints, exported TS regions, and crossing. This
 reduced guarantee is written as a warning rather than silently presented as a
 full basin-region validation.
 
+## Equal-arc reference frames
+
+`--frames N` requests 20--200 output frames along the continuous unwrapped
+Cartesian polyline. Endpoints, direction changes, periodic crossings, the path
+maximum, and a requested-TS representative are mandatory anchors. Frames are
+distributed by Cartesian arc length among the straight anchor intervals; the
+first and last positions remain exactly equal to the selected basin endpoints.
+Energies are recomputed by periodic trilinear interpolation, and export stops
+if any frame enters the hard mask. `energy_raw` is the nearest centerline
+grid-node energy, whereas `energy_interpolated` is the frame energy.
+
+The default request is 32 frames. If sharp corners would make Cartesian chord
+spacing vary by 5% or more, the exporter increases the frame count up to 200.
+All output segments are then densely checked against the hard mask and the
+discrete minimax barrier. It errors instead of emitting a reference path that
+cuts a corner or raises the barrier. Requested and actual counts are both
+recorded.
+
+Metadata records the raw and exported point counts, Cartesian chord-distance
+coefficient of variation, and the frame nearest the requested TS region. The
+CSV labels that frame `TS_nearby` when it is not itself nearest to a TS grid
+node.
+
 ## Outputs
 
 For each directed process the command writes:
 
 - `<prefix>_path.csv`: wrapped/unwrapped fractional coordinates, Cartesian
-  coordinates, image vector, arc length, energy, curvature, region and IDs.
+  coordinates, image vector, arc length, raw/interpolated energy, curvature,
+  region and IDs.
 - `<prefix>_path.xyz`: unwrapped probe centerline.
 - `<prefix>_energy_profile.csv`: arc-length energy profile.
 - `<prefix>_path_multimodel.pdb`: guest-only visualization frames with the
@@ -106,6 +130,6 @@ does not emit a misleading PATHMSD file.
 ## Deliberately rejected options
 
 Until their validation gates are implemented, the command rejects `--k-paths`
-above one, smoothing/resampling, coarse/fine refinement, framework alignment,
+above one, energy-aware smoothing, coarse/fine refinement, framework alignment,
 and PLUMED export before writing outputs. There is no silent straight-line or
 unvalidated-spline fallback.

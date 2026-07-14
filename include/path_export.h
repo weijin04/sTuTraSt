@@ -5,6 +5,7 @@
 #include "path_io.h"
 #include "basin_labels.h"
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,7 @@ struct PathExportInputs {
     double search_wall_seconds = 0.0;
     double search_cpu_seconds = 0.0;
     long peak_rss_kib_at_validation = -1;
+    int frames = 32;
     const BasinLabelGrid* basin_labels = nullptr;
 };
 
@@ -47,6 +49,12 @@ struct PathValidationSummary {
 };
 
 PathValidationSummary validate_discrete_path(
+    const PathGraph& graph,
+    const DiscretePath& path,
+    const PathExportInputs& inputs,
+    const std::vector<std::uint8_t>& requested_ts_mask);
+
+std::size_t validate_path_export_geometry(
     const PathGraph& graph,
     const DiscretePath& path,
     const PathExportInputs& inputs,

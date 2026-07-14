@@ -58,7 +58,7 @@ void print_path_help(std::ostream& out) {
         << "  --refine-radius <angstrom>\n"
         << "  --smooth <none|energy-aware-spline>\n"
         << "  --smooth-tolerance <kJ/mol>\n"
-        << "  --frames <20..200>\n\n"
+        << "  --frames <20..200>                 Default: 32; may grow for path safety\n\n"
         << "Framework-aware export:\n"
         << "  --framework <framework.cif>\n"
         << "  --probe <Xe|Kr|custom>\n"

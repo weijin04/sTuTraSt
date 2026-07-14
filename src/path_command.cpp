@@ -46,8 +46,8 @@ struct Options {
     int k_paths = 1;
     int coarse_factor = 1;
     int index_origin = 0;
+    int frames = 32;
     bool all_processes = false;
-    bool frames_set = false;
     bool refine_radius_set = false;
     bool framework_set = false;
     bool selections_set = false;
@@ -127,7 +127,9 @@ Options parse_options(int argc, char** argv) {
             if (probe == "Kr" || probe == "Xe") options.probe_label = probe;
             else if (probe != "custom") throw std::invalid_argument("--probe must be Kr, Xe, or custom");
         } else if (option == "--probe-label") options.probe_label = value();
-        else if (option == "--frames") { (void)integer(value(), option); options.frames_set = true; }
+        else if (option == "--frames") {
+            options.frames = integer(value(), option);
+        }
         else if (option == "--refine-radius") { (void)number(value(), option); options.refine_radius_set = true; }
         else if (option == "--smooth-tolerance") { (void)number(value(), option); }
         else if (option == "--framework") { (void)value(); options.framework_set = true; }
@@ -165,8 +167,11 @@ Options parse_options(int argc, char** argv) {
     if (options.coarse_factor != 1 || options.refine_radius_set) {
         throw std::invalid_argument("coarse/fine path refinement is not available yet");
     }
-    if (options.smooth != "none" || options.frames_set) {
-        throw std::invalid_argument("smoothing/resampling is not available yet; use --smooth none");
+    if (options.smooth != "none") {
+        throw std::invalid_argument("energy-aware smoothing is not available yet; use --smooth none");
+    }
+    if (options.frames < 20 || options.frames > 200) {
+        throw std::invalid_argument("--frames must be between 20 and 200");
     }
     if (options.framework_set || options.selections_set) {
         throw std::invalid_argument(
@@ -397,6 +402,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.search_cpu_seconds = search_cpu_seconds;
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
             inputs.basin_labels = basin_labels.has_value() ? &*basin_labels : nullptr;
+            inputs.frames = options.frames;
             PathValidationSummary validation = validate_discrete_path(
                 graph, path, inputs, selected_mask);
             if (!validation.valid) {
@@ -412,12 +418,20 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             solved.push_back({std::move(path), std::move(inputs),
                               std::move(selected_mask), std::move(validation)});
         }
+        std::vector<std::size_t> export_point_counts;
+        export_point_counts.reserve(solved.size());
         for (const auto& result : solved) {
+            export_point_counts.push_back(validate_path_export_geometry(
+                graph, result.path, result.inputs, result.ts_mask));
+        }
+        for (std::size_t index = 0; index < solved.size(); ++index) {
+            const auto& result = solved[index];
             write_discrete_path_outputs(graph, result.path, result.inputs,
                                         result.ts_mask, result.validation);
             out << "path process_row=" << result.inputs.process.row_id
                 << " ts_group=" << result.inputs.process.ts_group_id
-                << " points=" << result.path.nodes.size()
+                << " raw_points=" << result.path.nodes.size()
+                << " export_frames=" << export_point_counts[index]
                 << " barrier_kjmol=" << result.path.cost.maximum_energy_kjmol
                 << " length_angstrom=" << result.path.cost.path_length_angstrom
                 << " validation=passed prefix='" << result.inputs.output_prefix << "'\n";

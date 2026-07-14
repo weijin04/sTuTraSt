@@ -44,6 +44,7 @@ set(SOURCES
     src/minimax_search.cpp
     src/path_io.cpp
     src/path_endpoints.cpp
+    src/path_resampling.cpp
     src/path_export.cpp
     src/path_command.cpp
     src/sha256.cpp
@@ -86,6 +87,7 @@ set(HEADERS
     include/minimax_search.h
     include/path_io.h
     include/path_endpoints.h
+    include/path_resampling.h
     include/path_export.h
     include/path_command.h
     include/sha256.h
@@ -165,6 +167,14 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_path_endpoints PRIVATE include)
     add_test(NAME path_endpoints COMMAND test_path_endpoints)
+
+    add_executable(test_path_resampling
+        tests/test_path_resampling.cpp
+        src/grid_geometry.cpp
+        src/path_resampling.cpp
+    )
+    target_include_directories(test_path_resampling PRIVATE include)
+    add_test(NAME path_resampling COMMAND test_path_resampling)
 
     add_executable(test_markov_diffusion
         tests/test_markov_diffusion.cpp

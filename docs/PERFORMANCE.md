@@ -9,13 +9,14 @@ generation is outside the timer. A cold repetition uses a new cache directory;
 a warm repetition removes the primary output and requires restoration from the
 existing immutable cache.
 
-On commit `fba16834d7afdcce13c31b48f67803081cd9ab62`, GCC 15.2.0 Release with
-OpenMP enabled on the AMD Ryzen 9 9950X3D, 100 cold executions took 318.843 ms
-(3.188 ms each) and 100 warm executions took 274.793 ms (2.748 ms each), an
-end-to-end 1.16x speedup. The task-level provenance for the final repetitions
-recorded 1.511 ms cold versus 0.406 ms cached, a 3.72x in-process stage speedup,
-and 5,992 versus 5,496 KiB peak RSS. A separate `/usr/bin/time` process sample
-reported 6,300 KiB cold and 5,796 KiB warm.
+On commit `da771c4566ccd2a4c092d2f4c207da1855fc19ac`, GCC 15.2.0 Release with
+OpenMP enabled on the AMD Ryzen 9 9950X3D, the cache restored the complete five-
+file direct-transport bundle. One hundred cold executions took 350.148 ms
+(3.501 ms each) and 100 warm executions took 293.232 ms (2.932 ms each), an
+end-to-end 1.19x speedup. The task-level provenance for the final repetitions
+recorded 1.822 ms cold versus 0.558 ms cached, a 3.26x in-process stage speedup,
+and 6,216 versus 5,592 KiB peak RSS. A separate `/usr/bin/time` process sample
+reported 6,372 KiB cold and 5,892 KiB warm.
 
 The small fixture is dominated by process startup and report writing, so this
 is primarily a cache-correctness/overhead benchmark. It does not predict the

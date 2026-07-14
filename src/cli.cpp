@@ -50,6 +50,7 @@ void print_path_help(std::ostream& out) {
         << "Search and validation:\n"
         << "  --neighbors <6|18|26>            Default: 26\n"
         << "  --metric <minimax|lexicographic> Default: minimax\n"
+        << "  --bidirectional                    Join two basin-to-TS searches at one TS voxel\n"
         << "  --k-paths <1..64>                 Distinct validated paths; default: 1\n"
         << "  --energy-cutoff <value>\n"
         << "  --hard-mask-energy <value>\n"

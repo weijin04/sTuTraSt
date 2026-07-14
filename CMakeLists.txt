@@ -44,6 +44,7 @@ set(SOURCES
     src/minimax_search.cpp
     src/k_path_search.cpp
     src/coarse_path_search.cpp
+    src/bidirectional_path_search.cpp
     src/path_io.cpp
     src/path_endpoints.cpp
     src/path_simplification.cpp
@@ -102,6 +103,7 @@ set(HEADERS
     include/minimax_search.h
     include/k_path_search.h
     include/coarse_path_search.h
+    include/bidirectional_path_search.h
     include/path_io.h
     include/path_endpoints.h
     include/path_simplification.h
@@ -179,6 +181,7 @@ if(BUILD_TESTING)
         src/minimax_search.cpp
         src/k_path_search.cpp
         src/coarse_path_search.cpp
+        src/bidirectional_path_search.cpp
     )
     target_include_directories(test_minimax_search PRIVATE include)
     add_test(NAME minimax_search COMMAND test_minimax_search)

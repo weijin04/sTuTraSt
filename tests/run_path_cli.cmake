@@ -117,6 +117,30 @@ execute_process(
         --ts "${TEST_ROOT}/legacy/TS_data.out"
         --processes "${TEST_ROOT}/legacy/processes_300.dat"
         --basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
+        --ts-group 1 --from-basin 1 --to-basin 2 --bidirectional
+        --hard-mask-energy 10 --output-prefix "${TEST_ROOT}/bidirectional"
+    RESULT_VARIABLE bidirectional_status OUTPUT_QUIET
+    ERROR_VARIABLE bidirectional_error
+)
+if(NOT bidirectional_status EQUAL 0)
+    message(FATAL_ERROR "bidirectional TS join failed: ${bidirectional_error}")
+endif()
+file(READ "${TEST_ROOT}/bidirectional_path_meta.json" bidirectional_json)
+if(NOT bidirectional_json MATCHES "\"search_strategy\": \"bidirectional_ts_join\""
+   OR NOT bidirectional_json MATCHES "\"bidirectional_meeting_candidates\": [1-9]"
+   OR NOT bidirectional_json MATCHES "\"bidirectional_successful_joins\": [1-9]"
+   OR NOT bidirectional_json MATCHES "\"crossing_matches_process\": true"
+   OR NOT bidirectional_json MATCHES "\"ordered_basin_ts_sequence\": true")
+    message(FATAL_ERROR "bidirectional metadata/QC is incomplete: ${bidirectional_json}")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
+        --grid "${TEST_ROOT}/legacy/grid.cube"
+        --basis "${TEST_ROOT}/legacy/basis.dat"
+        --ts "${TEST_ROOT}/legacy/TS_data.out"
+        --processes "${TEST_ROOT}/legacy/processes_300.dat"
+        --basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
         --ts-group 1 --from-basin 1 --to-basin 2
         --hard-mask-energy 10 --framework "${FIXTURE_DIR}/framework.cif"
         --align-selection 1-4 --displace-selection 2

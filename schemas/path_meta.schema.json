@@ -27,6 +27,8 @@
     "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
     "total_path_search_wall_seconds", "reverse_path_cache_hit",
     "candidate_rank", "requested_k_paths", "returned_k_paths",
+    "search_strategy", "bidirectional_meeting_candidates",
+    "bidirectional_successful_joins",
     "minimum_candidate_hausdorff_angstrom",
     "maximum_candidate_overlap_fraction", "k_path_searches_attempted",
     "k_path_search_budget_exhausted", "coarse_fine", "plumed_export"
@@ -138,6 +140,9 @@
     "candidate_rank": {"type": "integer", "minimum": 1, "maximum": 64},
     "requested_k_paths": {"type": "integer", "minimum": 1, "maximum": 64},
     "returned_k_paths": {"type": "integer", "minimum": 1, "maximum": 64},
+    "search_strategy": {"enum": ["forward", "bidirectional_ts_join"]},
+    "bidirectional_meeting_candidates": {"type": "integer", "minimum": 0},
+    "bidirectional_successful_joins": {"type": "integer", "minimum": 0},
     "minimum_candidate_hausdorff_angstrom": {"type": "number", "minimum": 0},
     "maximum_candidate_overlap_fraction": {"type": "number", "minimum": 0, "maximum": 1},
     "k_path_searches_attempted": {"type": "integer", "minimum": 0},

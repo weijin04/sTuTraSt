@@ -894,6 +894,12 @@ void write_path_outputs(
              << inputs.k_path_searches_attempted << ",\n"
              << "  \"k_path_search_budget_exhausted\": "
              << (inputs.k_path_search_budget_exhausted ? "true" : "false") << ",\n"
+             << "  \"search_strategy\": ";
+        json_string(file, inputs.search_strategy);
+        file << ",\n  \"bidirectional_meeting_candidates\": "
+             << inputs.bidirectional_meeting_candidates << ",\n"
+             << "  \"bidirectional_successful_joins\": "
+             << inputs.bidirectional_successful_joins << ",\n"
              << "  \"coarse_fine\": {\"status\":";
         json_string(file, inputs.coarse_fine_status);
         file << ",\"factor\":" << inputs.coarse_factor

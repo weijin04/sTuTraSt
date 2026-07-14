@@ -193,4 +193,13 @@ the coarse guidance barrier and `final_barrier_source=original_grid`; only the
 latter is reported as the physical path barrier. Coarse refinement currently
 cannot be combined with `--k-paths` above one and is rejected explicitly.
 
+`--bidirectional` is an optional exact TS-region joining strategy. It searches
+from each basin minimum toward every accessible node and periodic image of the
+selected TS region, joins both predecessor paths at the same TS voxel, ranks
+valid joins lexicographically, and then runs the normal crossing, ordered-region,
+hard-mask and export checks. The default remains the forward search, preserving
+legacy/new-default behavior. Bidirectional joining is currently mutually
+exclusive with multi-path and coarse/fine modes; unsupported combinations fail
+explicitly instead of changing search semantics.
+
 There is no straight-line or unchecked-spline fallback.

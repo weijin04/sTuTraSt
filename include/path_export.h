@@ -46,6 +46,9 @@ struct PathExportInputs {
     double maximum_candidate_overlap_fraction = 0.0;
     std::size_t k_path_searches_attempted = 1;
     bool k_path_search_budget_exhausted = false;
+    std::string search_strategy = "forward";
+    std::size_t bidirectional_meeting_candidates = 0;
+    std::size_t bidirectional_successful_joins = 0;
     int coarse_factor = 1;
     double refine_radius_angstrom = 0.0;
     std::string coarse_fine_status = "not_requested";

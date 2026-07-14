@@ -1,6 +1,7 @@
 #include "minimax_search.h"
 #include "k_path_search.h"
 #include "coarse_path_search.h"
+#include "bidirectional_path_search.h"
 
 #include <algorithm>
 #include <cmath>
@@ -207,6 +208,18 @@ int main() {
         require_close(path.cost.maximum_energy_kjmol, 5.0);
         require(std::find(path.nodes.begin(), path.nodes.end(), selected_ts) != path.nodes.end());
         require(path.nodes.size() == 5);
+
+        const BidirectionalPathResult bidirectional
+            = search_bidirectional_via_region(
+                graph, start, target, constraint, PathMetric::Lexicographic);
+        require(bidirectional.path.found);
+        require_close(bidirectional.path.cost.maximum_energy_kjmol, 5.0);
+        require(bidirectional.path.images.back().a == 0);
+        require(std::find(bidirectional.path.nodes.begin(),
+                          bidirectional.path.nodes.end(), selected_ts)
+                != bidirectional.path.nodes.end());
+        require(bidirectional.meeting_candidates_tested > 0);
+        require(bidirectional.successful_joins > 0);
 
         PeriodicSearchConstraint bypass;
         bypass.required_target_image = {0, 0, 0};

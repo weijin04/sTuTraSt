@@ -2,6 +2,7 @@
 
 #include "cube_parser.h"
 #include "basin_labels.h"
+#include "bidirectional_path_search.h"
 #include "coarse_path_search.h"
 #include "k_path_search.h"
 #include "minimax_search.h"
@@ -54,6 +55,7 @@ struct Options {
     int index_origin = 0;
     int frames = 32;
     bool all_processes = false;
+    bool bidirectional = false;
     bool refine_radius_set = false;
     double hard_mask_energy = 1.0e6;
     double energy_cutoff = 1.0e6;
@@ -116,6 +118,7 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--from-basin") options.from_basin = integer(value(), option);
         else if (option == "--to-basin") options.to_basin = integer(value(), option);
         else if (option == "--all-processes") options.all_processes = true;
+        else if (option == "--bidirectional") options.bidirectional = true;
         else if (option == "--neighbors") options.neighbors = integer(value(), option);
         else if (option == "--energy-unit") options.energy_unit = energy_unit(value());
         else if (option == "--k-paths") options.k_paths = integer(value(), option);
@@ -188,6 +191,14 @@ Options parse_options(int argc, char** argv) {
     if (options.coarse_factor > 1 && options.k_paths > 1) {
         throw std::invalid_argument(
             "coarse/fine refinement and multi-path generation cannot yet be combined");
+    }
+    if (options.bidirectional && options.k_paths > 1) {
+        throw std::invalid_argument(
+            "bidirectional TS joining and multi-path generation cannot yet be combined");
+    }
+    if (options.bidirectional && options.coarse_factor > 1) {
+        throw std::invalid_argument(
+            "bidirectional TS joining and coarse/fine refinement cannot yet be combined");
     }
     if (options.smooth != "none" && options.smooth != "energy-aware-spline") {
         throw std::invalid_argument("--smooth must be none or energy-aware-spline");
@@ -411,10 +422,12 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 -process.crossing.a, -process.crossing.b, -process.crossing.c};
             const auto cached = reverse_cache.find(reverse_key);
             const bool reverse_path_cache_hit
-                = options.k_paths == 1 && options.coarse_factor == 1
+                = !options.bidirectional && options.k_paths == 1
+                && options.coarse_factor == 1
                 && cached != reverse_cache.end();
             KPathSearchResult path_search;
             CoarseFinePathResult coarse_fine;
+            BidirectionalPathResult bidirectional;
             double effective_refine_radius = 0.0;
             double search_wall_seconds = 0.0;
             double search_cpu_seconds = 0.0;
@@ -425,7 +438,16 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             } else {
                 const auto wall_start = std::chrono::steady_clock::now();
                 const std::clock_t cpu_start = std::clock();
-                if (options.coarse_factor > 1) {
+                if (options.bidirectional) {
+                    bidirectional = search_bidirectional_via_region(
+                        graph, start_node, target_node, constraint, options.metric);
+                    path_search.searches_attempted
+                        = bidirectional.meeting_candidates_tested * 2;
+                    if (bidirectional.path.found) {
+                        path_search.candidates.push_back({
+                            std::move(bidirectional.path), 0.0, 0.0});
+                    }
+                } else if (options.coarse_factor > 1) {
                     effective_refine_radius = options.refine_radius_set
                         ? options.refine_radius
                         : 2.0 * options.coarse_factor
@@ -497,7 +519,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                         lower_bypass_barrier_kjmol
                             = lower_bypass.cost.maximum_energy_kjmol;
                     }
-                    if (options.k_paths == 1 && options.coarse_factor == 1) {
+                    if (!options.bidirectional && options.k_paths == 1
+                        && options.coarse_factor == 1) {
                         reverse_cache.emplace(cache_key, CachedPathQc{
                             path, lower_bypass_found, lower_bypass_barrier_kjmol});
                     }
@@ -543,6 +566,12 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.k_path_searches_attempted = path_search.searches_attempted;
             inputs.k_path_search_budget_exhausted
                 = path_search.search_budget_exhausted;
+            inputs.search_strategy = options.bidirectional
+                ? "bidirectional_ts_join" : "forward";
+            inputs.bidirectional_meeting_candidates
+                = bidirectional.meeting_candidates_tested;
+            inputs.bidirectional_successful_joins
+                = bidirectional.successful_joins;
             inputs.coarse_factor = options.coarse_factor;
             inputs.refine_radius_angstrom = effective_refine_radius;
             inputs.coarse_fine_status = coarse_fine.status;

@@ -113,6 +113,25 @@ int main() {
     }
 
     {
+        // Equal-cost routes merge with different incoming directions.  The route
+        // arriving eastward is globally straighter after the shared final edge.
+        const std::array<int, 3> dimensions = {6, 4, 1};
+        std::vector<double> energies(24, 100.0);
+        const std::vector<std::array<int, 3>> open = {
+            {1,1,0}, {2,1,0}, {3,1,0}, {3,2,0},
+            {1,2,0}, {2,2,0}, {4,2,0}};
+        for (const auto& point : open) energies[index(point[0], point[1], 0, dimensions)] = 0.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 1.0, 0.25});
+        const DiscretePath path = minimax_search(
+            graph, graph.encode(1,1,0), {graph.encode(4,2,0)}, PathMetric::Lexicographic);
+        require(path.found);
+        require_close(path.cost.path_length_angstrom, 4.0);
+        require_close(path.cost.curvature_proxy, 0.5 * 3.14159265358979323846);
+        require(path.nodes[1] == graph.encode(1,2,0));
+    }
+
+    {
         // The unconstrained low route avoids the selected TS; constrained search must use it.
         const std::array<int, 3> dimensions = {5, 3, 1};
         std::vector<double> energies(15, 100.0);

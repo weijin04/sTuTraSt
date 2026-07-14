@@ -14,6 +14,14 @@ int run_diffusion_command(int, char**, std::ostream&, std::ostream&) {
     return 38;
 }
 
+int run_path_command(int argc, char**, std::ostream&, std::ostream& err) {
+    if (argc == 2) {
+        err << "Error: missing path inputs. No files were written.\n";
+        return 2;
+    }
+    return 39;
+}
+
 namespace {
 
 void require(bool condition) {

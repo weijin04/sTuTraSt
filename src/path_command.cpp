@@ -1,0 +1,376 @@
+#include "path_command.h"
+
+#include "cube_parser.h"
+#include "minimax_search.h"
+#include "path_export.h"
+#include "path_io.h"
+#include "potential_grid.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cctype>
+#include <ctime>
+#include <cmath>
+#include <limits>
+#include <map>
+#include <ostream>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <sys/resource.h>
+#include <utility>
+#include <vector>
+
+namespace {
+
+struct Options {
+    std::string grid;
+    std::string basis;
+    std::string ts;
+    std::string processes;
+    std::string output_prefix = "path";
+    std::string probe_label = "X";
+    std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
+    std::string charge_version = "structure-provided";
+    int ts_group = 0;
+    int from_basin = 0;
+    int to_basin = 0;
+    int neighbors = 26;
+    int energy_unit = 1;
+    int k_paths = 1;
+    int coarse_factor = 1;
+    int index_origin = 0;
+    bool all_processes = false;
+    bool frames_set = false;
+    bool refine_radius_set = false;
+    bool framework_set = false;
+    bool selections_set = false;
+    double hard_mask_energy = 1.0e6;
+    double energy_cutoff = 1.0e6;
+    double edge_spacing = 0.0;
+    PathMetric metric = PathMetric::Minimax;
+    std::string smooth = "none";
+};
+
+int integer(const std::string& text, const std::string& option) {
+    std::size_t consumed = 0;
+    const long value = std::stol(text, &consumed);
+    if (consumed != text.size() || value < std::numeric_limits<int>::min()
+        || value > std::numeric_limits<int>::max()) {
+        throw std::invalid_argument(option + " requires an integer");
+    }
+    return static_cast<int>(value);
+}
+
+double number(const std::string& text, const std::string& option) {
+    std::size_t consumed = 0;
+    const double value = std::stod(text, &consumed);
+    if (consumed != text.size() || !std::isfinite(value)) {
+        throw std::invalid_argument(option + " requires a finite number");
+    }
+    return value;
+}
+
+int energy_unit(const std::string& value) {
+    if (value == "kJ/mol") return 1;
+    if (value == "kcal/mol") return 2;
+    if (value == "Ry") return 3;
+    if (value == "eV") return 4;
+    if (value == "Hartree") return 5;
+    if (value == "K") return 6;
+    throw std::invalid_argument(
+        "--energy-unit must be kJ/mol, kcal/mol, Ry, eV, Hartree, or K");
+}
+
+Options parse_options(int argc, char** argv) {
+    Options options;
+    for (int index = 2; index < argc; ++index) {
+        const std::string option = argv[index];
+        auto value = [&]() -> std::string {
+            if (++index >= argc) throw std::invalid_argument(option + " requires a value");
+            return argv[index];
+        };
+        if (option == "--grid") options.grid = value();
+        else if (option == "--basis") options.basis = value();
+        else if (option == "--ts") options.ts = value();
+        else if (option == "--processes") options.processes = value();
+        else if (option == "--output-prefix") options.output_prefix = value();
+        else if (option == "--force-field-id") options.force_field_id = value();
+        else if (option == "--charge-version") options.charge_version = value();
+        else if (option == "--ts-group") options.ts_group = integer(value(), option);
+        else if (option == "--from-basin") options.from_basin = integer(value(), option);
+        else if (option == "--to-basin") options.to_basin = integer(value(), option);
+        else if (option == "--all-processes") options.all_processes = true;
+        else if (option == "--neighbors") options.neighbors = integer(value(), option);
+        else if (option == "--energy-unit") options.energy_unit = energy_unit(value());
+        else if (option == "--k-paths") options.k_paths = integer(value(), option);
+        else if (option == "--coarse-factor") options.coarse_factor = integer(value(), option);
+        else if (option == "--index-origin") options.index_origin = integer(value(), option);
+        else if (option == "--energy-cutoff") options.energy_cutoff = number(value(), option);
+        else if (option == "--hard-mask-energy") options.hard_mask_energy = number(value(), option);
+        else if (option == "--edge-sampling-spacing") options.edge_spacing = number(value(), option);
+        else if (option == "--metric") {
+            const std::string selected = value();
+            if (selected == "minimax") options.metric = PathMetric::Minimax;
+            else if (selected == "lexicographic") options.metric = PathMetric::Lexicographic;
+            else throw std::invalid_argument("--metric must be minimax or lexicographic");
+        } else if (option == "--smooth") options.smooth = value();
+        else if (option == "--probe") {
+            const std::string probe = value();
+            if (probe == "Kr" || probe == "Xe") options.probe_label = probe;
+            else if (probe != "custom") throw std::invalid_argument("--probe must be Kr, Xe, or custom");
+        } else if (option == "--probe-label") options.probe_label = value();
+        else if (option == "--frames") { (void)integer(value(), option); options.frames_set = true; }
+        else if (option == "--refine-radius") { (void)number(value(), option); options.refine_radius_set = true; }
+        else if (option == "--smooth-tolerance") { (void)number(value(), option); }
+        else if (option == "--framework") { (void)value(); options.framework_set = true; }
+        else if (option == "--align-selection" || option == "--displace-selection") {
+            (void)value(); options.selections_set = true;
+        } else {
+            throw std::invalid_argument("unknown path option: " + option);
+        }
+    }
+    if (options.grid.empty() || options.basis.empty() || options.ts.empty()
+        || options.processes.empty()) {
+        throw std::invalid_argument("path requires --grid, --basis, --ts, and --processes");
+    }
+    const bool endpoint_selector = options.from_basin != 0 || options.to_basin != 0;
+    if (endpoint_selector && (options.from_basin <= 0 || options.to_basin <= 0)) {
+        throw std::invalid_argument("--from-basin and --to-basin must be supplied together and be positive");
+    }
+    if (options.ts_group < 0) throw std::invalid_argument("--ts-group must be positive");
+    if (!options.all_processes && options.ts_group == 0 && !endpoint_selector) {
+        throw std::invalid_argument(
+            "path requires --ts-group, both basin selectors, or --all-processes");
+    }
+    if (options.all_processes && (options.ts_group != 0 || endpoint_selector)) {
+        throw std::invalid_argument("--all-processes cannot be combined with edge selectors");
+    }
+    if (options.neighbors != 6 && options.neighbors != 18 && options.neighbors != 26) {
+        throw std::invalid_argument("--neighbors must be 6, 18, or 26");
+    }
+    if (options.index_origin != 0 && options.index_origin != 1) {
+        throw std::invalid_argument("--index-origin must be 0 or 1");
+    }
+    if (options.k_paths != 1) {
+        throw std::invalid_argument("--k-paths values above 1 require the pending topology-deduplication gate");
+    }
+    if (options.coarse_factor != 1 || options.refine_radius_set) {
+        throw std::invalid_argument("coarse/fine path refinement is not available yet");
+    }
+    if (options.smooth != "none" || options.frames_set) {
+        throw std::invalid_argument("smoothing/resampling is not available yet; use --smooth none");
+    }
+    if (options.framework_set || options.selections_set) {
+        throw std::invalid_argument(
+            "framework-aware alignment and PLUMED export are not available yet; no files were written");
+    }
+    if (options.hard_mask_energy < 0.0 || options.energy_cutoff < 0.0
+        || options.edge_spacing < 0.0 || options.probe_label.empty()
+        || options.force_field_id.empty() || options.charge_version.empty()) {
+        throw std::invalid_argument(
+            "path energies/spacing must be nonnegative and provenance labels nonempty");
+    }
+    if (options.probe_label.size() > 4
+        || !std::all_of(options.probe_label.begin(), options.probe_label.end(),
+                        [](unsigned char character) { return std::isalnum(character) != 0; })) {
+        throw std::invalid_argument("--probe-label must contain 1-4 alphanumeric characters");
+    }
+    return options;
+}
+
+bool endpoint_matches(const LegacyPathProcess& process, int selector, bool from) {
+    return selector == (from ? process.from_basis : process.to_basis)
+        || selector == (from ? process.from_basin_id : process.to_basin_id);
+}
+
+std::vector<LegacyPathProcess> select_processes(
+    const Options& options, const std::vector<LegacyPathProcess>& all) {
+    if (options.all_processes) return all;
+    std::vector<LegacyPathProcess> selected;
+    for (const auto& process : all) {
+        if (options.ts_group != 0 && process.ts_group_id != options.ts_group) continue;
+        if (options.from_basin != 0
+            && (!endpoint_matches(process, options.from_basin, true)
+                || !endpoint_matches(process, options.to_basin, false))) continue;
+        selected.push_back(process);
+    }
+    if (selected.empty()) throw std::invalid_argument("no process matches the requested TS/basin selectors");
+    if (selected.size() != 1) {
+        std::ostringstream message;
+        message << "selectors match " << selected.size()
+                << " directed process rows; add --from-basin and --to-basin to disambiguate (rows";
+        for (const auto& process : selected) message << ' ' << process.row_id;
+        message << ')';
+        throw std::invalid_argument(message.str());
+    }
+    return selected;
+}
+
+NeighborConnectivity connectivity(int value) {
+    if (value == 6) return NeighborConnectivity::Six;
+    if (value == 18) return NeighborConnectivity::Eighteen;
+    return NeighborConnectivity::TwentySix;
+}
+
+void validate_grid_coordinate(const std::array<int, 3>& coordinate,
+                              const std::array<int, 3>& dimensions,
+                              const std::string& description) {
+    for (int axis = 0; axis < 3; ++axis) {
+        if (coordinate[axis] < 0 || coordinate[axis] >= dimensions[axis]) {
+            throw std::invalid_argument(description + " lies outside the cube grid");
+        }
+    }
+}
+
+struct SolvedPath {
+    DiscretePath path;
+    PathExportInputs inputs;
+    std::vector<std::uint8_t> ts_mask;
+    PathValidationSummary validation;
+};
+
+long peak_rss_kib() {
+    rusage usage = {};
+    return getrusage(RUSAGE_SELF, &usage) == 0 ? usage.ru_maxrss : -1;
+}
+
+}  // namespace
+
+int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err) {
+    try {
+        const Options options = parse_options(argc, argv);
+        std::array<int, 3> dimensions = {};
+        std::array<double, 3> grid_size = {};
+        std::vector<std::vector<double>> rows;
+        GridGeometry geometry;
+        if (!CubeParser::parse(options.grid, options.energy_unit,
+                               dimensions, grid_size, rows, &geometry)) {
+            throw std::runtime_error("failed to parse path cube: " + options.grid);
+        }
+        PotentialGrid grid = PotentialGrid::from_cube_rows(geometry, rows);
+        PathGraphOptions graph_options;
+        graph_options.connectivity = connectivity(options.neighbors);
+        graph_options.hard_mask_energy_kjmol = std::min(
+            options.hard_mask_energy, options.energy_cutoff);
+        graph_options.edge_sampling_spacing_angstrom = options.edge_spacing;
+        PathGraph graph(grid, graph_options);
+
+        const auto basis = read_legacy_basis(options.basis, options.index_origin);
+        const auto regions = read_legacy_ts_regions(options.ts, options.index_origin);
+        const auto processes = read_legacy_processes(options.processes);
+        const auto selected = select_processes(options, processes);
+        std::vector<SolvedPath> solved;
+        solved.reserve(selected.size());
+        for (const auto& process : selected) {
+            if (process.from_basis > static_cast<int>(basis.size())
+                || process.to_basis > static_cast<int>(basis.size())) {
+                throw std::invalid_argument("process row " + std::to_string(process.row_id)
+                                            + " references a missing basis row");
+            }
+            const auto region_iterator = regions.find(process.ts_group_id);
+            if (region_iterator == regions.end()) {
+                throw std::invalid_argument("process row " + std::to_string(process.row_id)
+                                            + " references a missing TS group");
+            }
+            const LegacyBasisSite& start = basis[process.from_basis - 1];
+            const LegacyBasisSite& target = basis[process.to_basis - 1];
+            if (start.basin_id != process.from_basin_id
+                || target.basin_id != process.to_basin_id) {
+                throw std::invalid_argument("basis/process basin identifiers are inconsistent");
+            }
+            validate_grid_coordinate(start.grid, dimensions, "start basis minimum");
+            validate_grid_coordinate(target.grid, dimensions, "target basis minimum");
+            std::vector<std::uint8_t> selected_mask(
+                static_cast<std::size_t>(graph.node_count()), 0);
+            std::vector<std::uint8_t> forbidden(selected_mask.size(), 0);
+            for (const auto& [group_id, region] : regions) {
+                for (const auto& point : region.grid_points) {
+                    validate_grid_coordinate(
+                        point, dimensions, "TS group " + std::to_string(group_id) + " point");
+                    const PathNodeIndex node = graph.encode(point[0], point[1], point[2]);
+                    if (group_id == process.ts_group_id) selected_mask[node] = 1;
+                    else forbidden[node] = 1;
+                }
+            }
+            for (std::size_t node = 0; node < selected_mask.size(); ++node) {
+                if (selected_mask[node]) forbidden[node] = 0;
+            }
+            if (std::none_of(selected_mask.begin(), selected_mask.end(),
+                             [](std::uint8_t value) { return value != 0; })) {
+                throw std::invalid_argument("selected TS group contains no grid nodes");
+            }
+            PeriodicSearchConstraint constraint;
+            constraint.required_target_image = process.crossing;
+            constraint.image_extent = std::max({1, std::abs(process.crossing.a) + 1,
+                                                std::abs(process.crossing.b) + 1,
+                                                std::abs(process.crossing.c) + 1});
+            constraint.forbidden_nodes = std::move(forbidden);
+            constraint.required_region = selected_mask;
+            constraint.require_region_passage = true;
+            const auto wall_start = std::chrono::steady_clock::now();
+            const std::clock_t cpu_start = std::clock();
+            DiscretePath path = minimax_search_periodic(
+                graph, graph.encode(start.grid[0], start.grid[1], start.grid[2]),
+                graph.encode(target.grid[0], target.grid[1], target.grid[2]),
+                constraint, options.metric);
+            const double search_wall_seconds = std::chrono::duration<double>(
+                std::chrono::steady_clock::now() - wall_start).count();
+            const double search_cpu_seconds = static_cast<double>(std::clock() - cpu_start)
+                                            / CLOCKS_PER_SEC;
+            if (!path.found) {
+                throw std::runtime_error("no legal path for process row "
+                                         + std::to_string(process.row_id)
+                                         + " under the requested mask/crossing constraints");
+            }
+            PathExportInputs inputs;
+            inputs.grid_path = options.grid;
+            inputs.basis_path = options.basis;
+            inputs.ts_path = options.ts;
+            inputs.processes_path = options.processes;
+            inputs.output_prefix = options.all_processes
+                ? options.output_prefix + "_process_" + std::to_string(process.row_id)
+                : options.output_prefix;
+            inputs.probe_label = options.probe_label;
+            inputs.force_field_id = options.force_field_id;
+            inputs.charge_version = options.charge_version;
+            inputs.start = start;
+            inputs.target = target;
+            inputs.process = process;
+            inputs.ts_region = region_iterator->second;
+            inputs.metric = options.metric;
+            inputs.requested_energy_cutoff_kjmol = options.energy_cutoff;
+            inputs.requested_hard_mask_energy_kjmol = options.hard_mask_energy;
+            inputs.search_wall_seconds = search_wall_seconds;
+            inputs.search_cpu_seconds = search_cpu_seconds;
+            inputs.peak_rss_kib_at_validation = peak_rss_kib();
+            PathValidationSummary validation = validate_discrete_path(
+                graph, path, inputs, selected_mask);
+            if (!validation.valid) {
+                throw std::runtime_error("reconstructed path failed validation for process row "
+                                         + std::to_string(process.row_id));
+            }
+            validation.warnings.push_back(
+                "basin interior labels are unavailable in legacy files; only endpoint and TS constraints were audited");
+            validation.warnings.push_back(
+                "PLUMED export requires a framework and the pending alignment-weight gate");
+            solved.push_back({std::move(path), std::move(inputs),
+                              std::move(selected_mask), std::move(validation)});
+        }
+        for (const auto& result : solved) {
+            write_discrete_path_outputs(graph, result.path, result.inputs,
+                                        result.ts_mask, result.validation);
+            out << "path process_row=" << result.inputs.process.row_id
+                << " ts_group=" << result.inputs.process.ts_group_id
+                << " points=" << result.path.nodes.size()
+                << " barrier_kjmol=" << result.path.cost.maximum_energy_kjmol
+                << " length_angstrom=" << result.path.cost.path_length_angstrom
+                << " validation=passed prefix='" << result.inputs.output_prefix << "'\n";
+        }
+        return 0;
+    } catch (const std::exception& error) {
+        err << "Error: " << error.what() << '\n';
+        return 2;
+    }
+}

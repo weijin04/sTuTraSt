@@ -29,7 +29,7 @@ struct DiscretePath {
 DiscretePath minimax_search(const PathGraph& graph,
                             PathNodeIndex start,
                             const std::vector<PathNodeIndex>& targets,
-                            PathMetric metric = PathMetric::Lexicographic);
+                            PathMetric metric = PathMetric::Minimax);
 
 struct PeriodicSearchConstraint {
     PeriodicImage required_target_image;
@@ -44,6 +44,6 @@ DiscretePath minimax_search_periodic(
     PathNodeIndex start,
     PathNodeIndex target,
     const PeriodicSearchConstraint& constraint,
-    PathMetric metric = PathMetric::Lexicographic);
+    PathMetric metric = PathMetric::Minimax);
 
 #endif

@@ -33,3 +33,22 @@ These numbers characterize the deterministic sparse network solver only. They
 do not include grid generation, basin/TS detection, path extraction, kMC,
 GCMC, or EMD/NEMD.  Results on other CPUs and network condition numbers will
 vary; the executable is supplied so every release can be remeasured.
+
+## Periodic path search
+
+The original 36 x 36 x 36 public TuTraSt fixture was read with
+`--index-origin 1`; process row 3 connects basis 1 to 2 through TS group 2.
+The search used 26 neighbors, a 100 kJ/mol hard mask, dense edge checks, and
+the exact zero process crossing.
+
+| Metric | Path points | Barrier | Search wall time | Peak RSS |
+| --- | ---: | ---: | ---: | ---: |
+| minimax (default) | 26 | 3 kJ/mol | 0.356 s | 18,960 KiB |
+| lexicographic | 26 | 3 kJ/mol | 4.69 s | 173,164 KiB |
+
+Minimax uses a bottleneck pass followed by an additive tie-break pass within
+the optimal barrier. Lexicographic search additionally carries incoming edge
+direction so curvature remains a valid path-state cost; this explains its
+larger constant memory. Both modes use implicit adjacency, and neither builds
+an all-edge matrix. The measurements include path search but exclude input
+parsing and output serialization; end-to-end minimax wall time was 0.36 s.

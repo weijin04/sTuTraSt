@@ -41,6 +41,10 @@ set(SOURCES
     src/potential_grid.cpp
     src/path_graph.cpp
     src/minimax_search.cpp
+    src/path_io.cpp
+    src/path_export.cpp
+    src/path_command.cpp
+    src/sha256.cpp
     src/platform_schema.cpp
     src/upgrade_policy.cpp
     src/markov_diffusion.cpp
@@ -77,6 +81,10 @@ set(HEADERS
     include/provenance.h
     include/path_graph.h
     include/minimax_search.h
+    include/path_io.h
+    include/path_export.h
+    include/path_command.h
+    include/sha256.h
     include/platform_schema.h
     include/upgrade_policy.h
     include/markov_diffusion.h
@@ -87,6 +95,20 @@ set(HEADERS
 add_executable(tutrast ${SOURCES} ${HEADERS})
 target_include_directories(tutrast PRIVATE include)
 target_link_libraries(tutrast PRIVATE m)
+execute_process(
+    COMMAND git rev-parse --short=12 HEAD
+    WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+    OUTPUT_VARIABLE TUTRAST_GIT_COMMIT
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET
+)
+if(NOT TUTRAST_GIT_COMMIT)
+    set(TUTRAST_GIT_COMMIT unknown)
+endif()
+target_compile_definitions(tutrast PRIVATE
+    TUTRAST_GIT_COMMIT="${TUTRAST_GIT_COMMIT}"
+    TUTRAST_BUILD_TYPE="$<CONFIG>"
+)
 
 add_executable(generate_pes_grid_v10_cpp src/pes_grid_v10_cpp.cpp)
 target_include_directories(generate_pes_grid_v10_cpp PRIVATE include)
@@ -146,6 +168,16 @@ if(BUILD_TESTING)
             -DDISCONNECTED_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/markov_disconnected
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-diffusion-cli
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_diffusion_cli.cmake
+    )
+
+    add_test(
+        NAME path_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
+            -DONE_ORIGIN_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_one_origin
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-path-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_path_cli.cmake
     )
 
     add_executable(test_grid_geometry

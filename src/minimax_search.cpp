@@ -10,11 +10,12 @@
 
 namespace {
 
-bool cost_less(const PathCost& left, const PathCost& right, PathMetric metric) {
-    if (left.maximum_energy_kjmol != right.maximum_energy_kjmol) {
+bool cost_less(const PathCost& left, const PathCost& right,
+               PathMetric metric, bool secondary_only = false) {
+    if (!secondary_only && left.maximum_energy_kjmol != right.maximum_energy_kjmol) {
         return left.maximum_energy_kjmol < right.maximum_energy_kjmol;
     }
-    if (metric == PathMetric::Minimax) {
+    if (!secondary_only && metric == PathMetric::Minimax) {
         return false;
     }
     if (left.integrated_energy_kjmol_angstrom != right.integrated_energy_kjmol_angstrom) {
@@ -41,30 +42,50 @@ double direction_curvature(const std::array<int, 3>& previous,
     return std::acos(cosine);
 }
 
+struct DirectionalState {
+    PathNodeIndex node = 0;
+    std::array<int, 3> incoming = {0, 0, 0};
+
+    bool operator==(const DirectionalState& other) const {
+        return node == other.node && incoming == other.incoming;
+    }
+};
+
+struct DirectionalStateHash {
+    std::size_t operator()(const DirectionalState& state) const {
+        std::size_t hash = std::hash<PathNodeIndex>{}(state.node);
+        for (int value : state.incoming) {
+            hash ^= std::hash<int>{}(value) + 0x9e3779b97f4a7c15ULL
+                  + (hash << 6) + (hash >> 2);
+        }
+        return hash;
+    }
+};
+
 struct Record {
     PathCost cost;
-    PathNodeIndex predecessor = 0;
+    DirectionalState predecessor;
     PeriodicImage image_delta;
-    std::array<int, 3> incoming_offset = {0, 0, 0};
-    bool reached = false;
     bool has_predecessor = false;
 };
 
 struct QueueItem {
     PathCost cost;
-    PathNodeIndex node = 0;
+    DirectionalState state;
 };
 
 struct QueueGreater {
     PathMetric metric;
+    bool secondary_only = false;
     bool operator()(const QueueItem& left, const QueueItem& right) const {
-        if (cost_less(right.cost, left.cost, metric)) {
+        if (cost_less(right.cost, left.cost, metric, secondary_only)) {
             return true;
         }
-        if (cost_less(left.cost, right.cost, metric)) {
+        if (cost_less(left.cost, right.cost, metric, secondary_only)) {
             return false;
         }
-        return left.node > right.node;
+        return std::tie(left.state.node, left.state.incoming)
+             > std::tie(right.state.node, right.state.incoming);
     }
 };
 
@@ -87,10 +108,11 @@ struct PeriodicState {
     PathNodeIndex node = 0;
     PeriodicImage image;
     bool passed_region = false;
+    std::array<int, 3> incoming = {0, 0, 0};
 
     bool operator==(const PeriodicState& other) const {
         return node == other.node && equal(image, other.image)
-            && passed_region == other.passed_region;
+            && passed_region == other.passed_region && incoming == other.incoming;
     }
 };
 
@@ -104,6 +126,9 @@ struct PeriodicStateHash {
         combine(std::hash<int>{}(state.image.b));
         combine(std::hash<int>{}(state.image.c));
         combine(std::hash<bool>{}(state.passed_region));
+        combine(std::hash<int>{}(state.incoming[0]));
+        combine(std::hash<int>{}(state.incoming[1]));
+        combine(std::hash<int>{}(state.incoming[2]));
         return hash;
     }
 };
@@ -111,7 +136,6 @@ struct PeriodicStateHash {
 struct PeriodicRecord {
     PathCost cost;
     PeriodicState predecessor;
-    std::array<int, 3> incoming_offset = {0, 0, 0};
     bool has_predecessor = false;
 };
 
@@ -122,18 +146,19 @@ struct PeriodicQueueItem {
 
 struct PeriodicQueueGreater {
     PathMetric metric;
+    bool secondary_only = false;
     bool operator()(const PeriodicQueueItem& left,
                     const PeriodicQueueItem& right) const {
-        if (cost_less(right.cost, left.cost, metric)) {
+        if (cost_less(right.cost, left.cost, metric, secondary_only)) {
             return true;
         }
-        if (cost_less(left.cost, right.cost, metric)) {
+        if (cost_less(left.cost, right.cost, metric, secondary_only)) {
             return false;
         }
         return std::tie(left.state.node, left.state.image.a, left.state.image.b,
-                        left.state.image.c, left.state.passed_region)
+                        left.state.image.c, left.state.passed_region, left.state.incoming)
              > std::tie(right.state.node, right.state.image.a, right.state.image.b,
-                        right.state.image.c, right.state.passed_region);
+                        right.state.image.c, right.state.passed_region, right.state.incoming);
     }
 };
 
@@ -145,10 +170,14 @@ bool inside_extent(const PeriodicImage& image, int extent) {
 
 }  // namespace
 
-DiscretePath minimax_search(const PathGraph& graph,
-                            PathNodeIndex start,
-                            const std::vector<PathNodeIndex>& targets,
-                            PathMetric metric) {
+namespace {
+
+DiscretePath search_basic_impl(const PathGraph& graph,
+                               PathNodeIndex start,
+                               const std::vector<PathNodeIndex>& targets,
+                               PathMetric metric,
+                               double barrier_ceiling,
+                               bool secondary_only) {
     if (start >= graph.node_count()) {
         throw std::invalid_argument("path start is outside the graph");
     }
@@ -163,72 +192,82 @@ DiscretePath minimax_search(const PathGraph& graph,
         is_target[static_cast<std::size_t>(target)] = true;
     }
 
-    std::vector<Record> records(static_cast<std::size_t>(graph.node_count()));
-    Record& start_record = records[static_cast<std::size_t>(start)];
+    const DirectionalState start_state{start, {0, 0, 0}};
+    Record start_record;
     const auto start_coordinate = graph.decode(start);
     start_record.cost = {
         graph.grid().energy_at(start_coordinate[0], start_coordinate[1], start_coordinate[2]),
         0.0, 0.0, 0.0};
-    start_record.reached = true;
+
+    std::unordered_map<DirectionalState, Record, DirectionalStateHash> records;
+    records.emplace(start_state, start_record);
 
     std::priority_queue<QueueItem, std::vector<QueueItem>, QueueGreater> queue(
-        QueueGreater{metric});
-    queue.push({start_record.cost, start});
-    PathNodeIndex reached_target = graph.node_count();
+        QueueGreater{metric, secondary_only});
+    queue.push({start_record.cost, start_state});
+    DirectionalState reached_state;
+    bool found = false;
 
     while (!queue.empty()) {
         const QueueItem current = queue.top();
         queue.pop();
-        const Record& current_record = records[static_cast<std::size_t>(current.node)];
-        if (!costs_equal(current.cost, current_record.cost)) {
+        const auto current_iterator = records.find(current.state);
+        if (current_iterator == records.end()
+            || !costs_equal(current.cost, current_iterator->second.cost)) {
             continue;
         }
-        if (is_target[static_cast<std::size_t>(current.node)]) {
-            reached_target = current.node;
+        if (is_target[static_cast<std::size_t>(current.state.node)]) {
+            reached_state = current.state;
+            found = true;
             break;
         }
 
-        for (const PathEdge& edge : graph.neighbors(current.node)) {
+        for (const PathEdge& edge : graph.neighbors(current.state.node)) {
+            if (edge.maximum_energy_kjmol > barrier_ceiling) continue;
             PathCost candidate = {
                 std::max(current.cost.maximum_energy_kjmol, edge.maximum_energy_kjmol),
                 current.cost.integrated_energy_kjmol_angstrom
                     + edge.integrated_energy_kjmol_angstrom,
                 current.cost.path_length_angstrom + edge.cartesian_length_angstrom,
                 current.cost.curvature_proxy
-                    + direction_curvature(current_record.incoming_offset, edge.offset),
+                    + direction_curvature(current.state.incoming, edge.offset),
             };
-            Record& target_record = records[static_cast<std::size_t>(edge.target)];
-            if (!target_record.reached
-                || cost_less(candidate, target_record.cost, metric)) {
+            const DirectionalState next_state{
+                edge.target, metric == PathMetric::Minimax
+                    ? std::array<int, 3>{0, 0, 0} : edge.offset};
+            auto next_iterator = records.find(next_state);
+            if (next_iterator == records.end()
+                || cost_less(candidate, next_iterator->second.cost,
+                             metric, secondary_only)) {
+                Record target_record;
                 target_record.cost = candidate;
-                target_record.predecessor = current.node;
+                target_record.predecessor = current.state;
                 target_record.image_delta = edge.image_delta;
-                target_record.incoming_offset = edge.offset;
-                target_record.reached = true;
                 target_record.has_predecessor = true;
-                queue.push({candidate, edge.target});
+                records[next_state] = target_record;
+                queue.push({candidate, next_state});
             }
         }
     }
 
-    if (reached_target == graph.node_count()) {
+    if (!found) {
         return {};
     }
 
     DiscretePath path;
     path.found = true;
-    path.cost = records[static_cast<std::size_t>(reached_target)].cost;
+    path.cost = records.at(reached_state).cost;
     std::vector<PeriodicImage> reverse_deltas;
-    PathNodeIndex node = reached_target;
-    path.nodes.push_back(node);
-    while (node != start) {
-        const Record& record = records[static_cast<std::size_t>(node)];
+    DirectionalState state = reached_state;
+    path.nodes.push_back(state.node);
+    while (!(state == start_state)) {
+        const Record& record = records.at(state);
         if (!record.has_predecessor) {
             throw std::logic_error("broken minimax predecessor chain");
         }
         reverse_deltas.push_back(record.image_delta);
-        node = record.predecessor;
-        path.nodes.push_back(node);
+        state = record.predecessor;
+        path.nodes.push_back(state.node);
     }
     std::reverse(path.nodes.begin(), path.nodes.end());
     std::reverse(reverse_deltas.begin(), reverse_deltas.end());
@@ -239,12 +278,14 @@ DiscretePath minimax_search(const PathGraph& graph,
     return path;
 }
 
-DiscretePath minimax_search_periodic(
+DiscretePath search_periodic_impl(
     const PathGraph& graph,
     PathNodeIndex start,
     PathNodeIndex target,
     const PeriodicSearchConstraint& constraint,
-    PathMetric metric) {
+    PathMetric metric,
+    double barrier_ceiling,
+    bool secondary_only) {
     if (start >= graph.node_count() || target >= graph.node_count()) {
         throw std::invalid_argument("periodic path endpoint is outside the graph");
     }
@@ -272,7 +313,7 @@ DiscretePath minimax_search_periodic(
 
     const auto start_coordinate = graph.decode(start);
     const PeriodicState start_state{
-        start, {}, in_required_region(start)};
+        start, {}, in_required_region(start), {0, 0, 0}};
     PeriodicRecord start_record;
     start_record.cost = {
         graph.grid().energy_at(start_coordinate[0], start_coordinate[1], start_coordinate[2]),
@@ -282,7 +323,8 @@ DiscretePath minimax_search_periodic(
     records.emplace(start_state, start_record);
     std::priority_queue<PeriodicQueueItem,
                         std::vector<PeriodicQueueItem>,
-                        PeriodicQueueGreater> queue(PeriodicQueueGreater{metric});
+                        PeriodicQueueGreater> queue(
+                            PeriodicQueueGreater{metric, secondary_only});
     queue.push({start_record.cost, start_state});
     PeriodicState reached_state;
     bool found = false;
@@ -295,7 +337,6 @@ DiscretePath minimax_search_periodic(
             || !costs_equal(current.cost, record_iterator->second.cost)) {
             continue;
         }
-        const PeriodicRecord& current_record = record_iterator->second;
         if (current.state.node == target
             && equal(current.state.image, constraint.required_target_image)
             && (!constraint.require_region_passage || current.state.passed_region)) {
@@ -305,6 +346,7 @@ DiscretePath minimax_search_periodic(
         }
 
         for (const PathEdge& edge : graph.neighbors(current.state.node)) {
+            if (edge.maximum_energy_kjmol > barrier_ceiling) continue;
             if (forbidden(edge.target)) {
                 continue;
             }
@@ -316,6 +358,8 @@ DiscretePath minimax_search_periodic(
                 edge.target,
                 next_image,
                 current.state.passed_region || in_required_region(edge.target),
+                metric == PathMetric::Minimax
+                    ? std::array<int, 3>{0, 0, 0} : edge.offset,
             };
             const PathCost candidate = {
                 std::max(current.cost.maximum_energy_kjmol, edge.maximum_energy_kjmol),
@@ -323,15 +367,15 @@ DiscretePath minimax_search_periodic(
                     + edge.integrated_energy_kjmol_angstrom,
                 current.cost.path_length_angstrom + edge.cartesian_length_angstrom,
                 current.cost.curvature_proxy
-                    + direction_curvature(current_record.incoming_offset, edge.offset),
+                    + direction_curvature(current.state.incoming, edge.offset),
             };
             auto next_iterator = records.find(next_state);
             if (next_iterator == records.end()
-                || cost_less(candidate, next_iterator->second.cost, metric)) {
+                || cost_less(candidate, next_iterator->second.cost,
+                             metric, secondary_only)) {
                 PeriodicRecord next_record;
                 next_record.cost = candidate;
                 next_record.predecessor = current.state;
-                next_record.incoming_offset = edge.offset;
                 next_record.has_predecessor = true;
                 records[next_state] = next_record;
                 queue.push({candidate, next_state});
@@ -362,4 +406,55 @@ DiscretePath minimax_search_periodic(
     std::reverse(path.nodes.begin(), path.nodes.end());
     std::reverse(path.images.begin(), path.images.end());
     return path;
+}
+
+double inclusive_barrier(double barrier) {
+    return std::nextafter(barrier, std::numeric_limits<double>::infinity());
+}
+
+}  // namespace
+
+DiscretePath minimax_search(const PathGraph& graph,
+                            PathNodeIndex start,
+    const std::vector<PathNodeIndex>& targets,
+    PathMetric metric) {
+    if (metric == PathMetric::Minimax) {
+        const DiscretePath bottleneck = search_basic_impl(
+            graph, start, targets, PathMetric::Minimax,
+            std::numeric_limits<double>::infinity(), false);
+        if (!bottleneck.found) return {};
+        return search_basic_impl(
+            graph, start, targets, PathMetric::Minimax,
+            inclusive_barrier(bottleneck.cost.maximum_energy_kjmol), true);
+    }
+    const DiscretePath bottleneck = search_basic_impl(
+        graph, start, targets, PathMetric::Minimax,
+        std::numeric_limits<double>::infinity(), false);
+    if (!bottleneck.found) return {};
+    return search_basic_impl(graph, start, targets, PathMetric::Lexicographic,
+                             inclusive_barrier(bottleneck.cost.maximum_energy_kjmol), true);
+}
+
+DiscretePath minimax_search_periodic(
+    const PathGraph& graph,
+    PathNodeIndex start,
+    PathNodeIndex target,
+    const PeriodicSearchConstraint& constraint,
+    PathMetric metric) {
+    if (metric == PathMetric::Minimax) {
+        const DiscretePath bottleneck = search_periodic_impl(
+            graph, start, target, constraint, PathMetric::Minimax,
+            std::numeric_limits<double>::infinity(), false);
+        if (!bottleneck.found) return {};
+        return search_periodic_impl(
+            graph, start, target, constraint, PathMetric::Minimax,
+            inclusive_barrier(bottleneck.cost.maximum_energy_kjmol), true);
+    }
+    const DiscretePath bottleneck = search_periodic_impl(
+        graph, start, target, constraint, PathMetric::Minimax,
+        std::numeric_limits<double>::infinity(), false);
+    if (!bottleneck.found) return {};
+    return search_periodic_impl(
+        graph, start, target, constraint, PathMetric::Lexicographic,
+        inclusive_barrier(bottleneck.cost.maximum_energy_kjmol), true);
 }

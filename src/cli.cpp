@@ -2,6 +2,7 @@
 
 #include "legacy_analyze.h"
 #include "diffusion_command.h"
+#include "path_command.h"
 
 #include <ostream>
 #include <string>
@@ -43,11 +44,15 @@ void print_path_help(std::ostream& out) {
         << "  --ts-group <id> | --from-basin <id> --to-basin <id> | --all-processes\n\n"
         << "Search and validation:\n"
         << "  --neighbors <6|18|26>            Default: 26\n"
-        << "  --metric <minimax|lexicographic>\n"
+        << "  --metric <minimax|lexicographic> Default: minimax\n"
         << "  --k-paths <integer>\n"
         << "  --energy-cutoff <value>\n"
         << "  --hard-mask-energy <value>\n"
         << "  --edge-sampling-spacing <angstrom>\n"
+        << "  --energy-unit <kJ/mol|kcal/mol|Ry|eV|Hartree|K>\n"
+        << "  --index-origin <0|1>              Default: 0 (current C++ outputs)\n"
+        << "  --force-field-id <id>             Default: UFF+Greathouse/uff-greathouse-v1\n"
+        << "  --charge-version <id>             Default: structure-provided\n"
         << "  --coarse-factor <integer>\n"
         << "  --refine-radius <angstrom>\n"
         << "  --smooth <none|energy-aware-spline>\n"
@@ -139,7 +144,7 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             print_path_help(out);
             return 0;
         }
-        return unavailable(command, err);
+        return run_path_command(argc, argv, out, err);
     }
     if (command == "diffusion") {
         if (argc == 3 && is_help(argv[2])) {

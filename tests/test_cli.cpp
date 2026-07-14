@@ -26,6 +26,10 @@ int run_path_command(int argc, char**, std::ostream&, std::ostream& err) {
     return 39;
 }
 
+int run_ensemble_command(int, char**, std::ostream&, std::ostream&) {
+    return 40;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -73,6 +77,10 @@ int main() {
     require(dispatch({"tutrast", "path", "--help"}, out, err) == 0);
     require(out.find("--hard-mask-energy") != std::string::npos);
     require(out.find("--path-lambda") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "ensemble", "--help"}, out, err) == 0);
+    require(out.find("--normalize-weights") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "unknown"}, out, err) == 2);

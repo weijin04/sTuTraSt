@@ -59,6 +59,9 @@ set(SOURCES
     src/kmc_validation.cpp
     src/network_io.cpp
     src/diffusion_command.cpp
+    src/ensemble_manifest.cpp
+    src/ensemble_analysis.cpp
+    src/ensemble_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -108,6 +111,9 @@ set(HEADERS
     include/kmc_validation.h
     include/network_io.h
     include/diffusion_command.h
+    include/ensemble_manifest.h
+    include/ensemble_analysis.h
+    include/ensemble_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -257,6 +263,35 @@ if(BUILD_TESTING)
         target_link_libraries(test_kmc_validation PRIVATE OpenMP::OpenMP_CXX)
     endif()
     add_test(NAME kmc_validation COMMAND test_kmc_validation)
+
+    add_executable(test_ensemble_manifest
+        tests/test_ensemble_manifest.cpp
+        src/ensemble_manifest.cpp
+    )
+    target_include_directories(test_ensemble_manifest PRIVATE include)
+    add_test(NAME ensemble_manifest COMMAND test_ensemble_manifest
+        ${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-manifest)
+
+    add_executable(test_ensemble_analysis
+        tests/test_ensemble_analysis.cpp
+        src/grid_geometry.cpp
+        src/markov_diffusion.cpp
+        src/network_io.cpp
+        src/sha256.cpp
+        src/ensemble_manifest.cpp
+        src/ensemble_analysis.cpp
+    )
+    target_include_directories(test_ensemble_analysis PRIVATE include)
+    add_test(NAME ensemble_analysis COMMAND test_ensemble_analysis
+        ${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-analysis)
+
+    add_test(
+        NAME ensemble_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_ensemble_cli.cmake
+    )
 
     add_test(
         NAME diffusion_cli_smoke

@@ -2,6 +2,7 @@
 
 #include "legacy_analyze.h"
 #include "diffusion_command.h"
+#include "ensemble_command.h"
 #include "path_command.h"
 
 #include <ostream>
@@ -107,13 +108,6 @@ bool is_help(std::string_view value) {
     return value == "-h" || value == "--help";
 }
 
-int unavailable(std::string_view command, std::ostream& err) {
-    err << "Error: the '" << command
-        << "' command is registered but its implementation gate is not complete. "
-        << "No files were written.\n";
-    return 2;
-}
-
 }  // namespace
 
 int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream& err) {
@@ -171,7 +165,7 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             print_ensemble_help(out);
             return 0;
         }
-        return unavailable(command, err);
+        return run_ensemble_command(argc, argv, out, err);
     }
 
     err << "Error: unknown command '" << command

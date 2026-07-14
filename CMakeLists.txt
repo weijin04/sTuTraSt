@@ -70,6 +70,8 @@ set(SOURCES
     src/convergence_analysis.cpp
     src/convergence_command.cpp
     src/probe_comparison_command.cpp
+    src/adsorption_analysis.cpp
+    src/adsorption_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -130,6 +132,8 @@ set(HEADERS
     include/convergence_analysis.h
     include/convergence_command.h
     include/probe_comparison_command.h
+    include/adsorption_analysis.h
+    include/adsorption_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -388,6 +392,26 @@ if(BUILD_TESTING)
         NAME convergence_analysis
         COMMAND test_convergence_analysis
             ${CMAKE_CURRENT_BINARY_DIR}/test-convergence-analysis
+    )
+
+    add_executable(test_adsorption_analysis
+        tests/test_adsorption_analysis.cpp
+        src/adsorption_analysis.cpp
+    )
+    target_include_directories(test_adsorption_analysis PRIVATE include)
+    add_test(
+        NAME adsorption_analysis
+        COMMAND test_adsorption_analysis
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/adsorption/langmuir.csv
+    )
+
+    add_test(
+        NAME adsorption_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/adsorption/langmuir.csv
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-adsorption-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_adsorption_cli.cmake
     )
 
     add_test(

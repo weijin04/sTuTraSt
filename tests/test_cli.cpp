@@ -38,6 +38,10 @@ int run_probe_comparison_command(int, char**, std::ostream&, std::ostream&) {
     return 42;
 }
 
+int run_adsorption_command(int, char**, std::ostream&, std::ostream&) {
+    return 43;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -97,6 +101,11 @@ int main() {
 
     require(dispatch({"tutrast", "compare-probes", "--help"}, out, err) == 0);
     require(out.find("--kr-path") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "adsorption", "--help"}, out, err) == 0);
+    require(out.find("--loading-model") != std::string::npos);
+    require(out.find("--D-collective") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "unknown"}, out, err) == 2);

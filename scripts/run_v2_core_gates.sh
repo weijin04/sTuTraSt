@@ -38,6 +38,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_convergence jsonschema \
         -i "$build_root/kr_xe/Kr_Xe_convergence_report.json" \
         "$root/schemas/convergence_report.schema.json"
+    run_timed schema_adsorption jsonschema \
+        -i "$build_root/on/test-adsorption-cli/Kr_300K_adsorption_result.json" \
+        "$root/schemas/adsorption_result.schema.json"
     schema_status=passed
 fi
 

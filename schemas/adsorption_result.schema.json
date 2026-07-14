@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/adsorption_result.schema.json",
+  "title": "sTuTraSt single-component adsorption and loading result",
+  "type": "object",
+  "required": [
+    "schema_version", "result_type", "structure_id", "gas_model_id",
+    "temperature_K", "adapter_id", "source", "force_field",
+    "loading_correction_model", "Henry_coefficient", "points",
+    "assumptions", "warnings", "provenance"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "result_type": {"const": "single_component_adsorption_loading"},
+    "structure_id": {"type": "string", "minLength": 1},
+    "gas_model_id": {"type": "string", "minLength": 1},
+    "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+    "adapter_id": {"const": "tutrast.single_component_isotherm_csv/v1"},
+    "source": {
+      "type": "object",
+      "required": ["path", "sha256", "program", "program_version"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "program": {"type": "string", "minLength": 1},
+        "program_version": {"type": "string", "minLength": 1}
+      }
+    },
+    "force_field": {
+      "type": "object",
+      "required": ["id", "mixing_rule", "O_carb", "C", "charge_version", "electrostatics_method"],
+      "properties": {
+        "id": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+        "mixing_rule": {"const": "Lorentz-Berthelot"},
+        "O_carb": {"$ref": "#/$defs/ljO"},
+        "C": {"$ref": "#/$defs/ljC"},
+        "charge_version": {"type": "string", "minLength": 1},
+        "electrostatics_method": {"type": "string", "minLength": 1}
+      }
+    },
+    "loading_correction_model": {
+      "enum": ["none", "available_site", "exponential_barrier"]
+    },
+    "Henry_coefficient": {"$ref": "#/$defs/availableValue"},
+    "points": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "pressure_Pa", "fugacity_Pa", "loading_mol_per_kg",
+          "loading_standard_error", "heat_kJ_per_mol", "occupancy_fraction",
+          "thermodynamic_factor", "D_self_loading", "D_collective", "D_transport"
+        ],
+        "properties": {
+          "pressure_Pa": {"type": "number", "minimum": 0},
+          "fugacity_Pa": {"type": "number", "minimum": 0},
+          "loading_mol_per_kg": {"type": "number", "minimum": 0},
+          "loading_standard_error": {"type": ["number", "null"], "minimum": 0},
+          "heat_kJ_per_mol": {"type": ["number", "null"]},
+          "occupancy_fraction": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+          "thermodynamic_factor": {"$ref": "#/$defs/availableValue"},
+          "D_self_loading": {"$ref": "#/$defs/availableValue"},
+          "D_collective": {"$ref": "#/$defs/availableValue"},
+          "D_transport": {"$ref": "#/$defs/availableValue"}
+        }
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "provenance": {
+      "type": "object", "required": ["git_commit", "method"],
+      "properties": {
+        "git_commit": {"type": "string", "minLength": 1},
+        "method": {"const": "imported_isotherm_with_explicit_loading_models"}
+      }
+    }
+  },
+  "$defs": {
+    "availableValue": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["status", "value", "units"],
+          "properties": {
+            "status": {"const": "computed"},
+            "value": {"type": "number"},
+            "units": {"type": "string"},
+            "standard_error": {"type": "number", "minimum": 0}
+          }
+        },
+        {
+          "type": "object", "required": ["status", "reason"],
+          "properties": {
+            "status": {"const": "not_computed"},
+            "reason": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    },
+    "ljO": {
+      "type": "object", "required": ["epsilon_over_k_K", "sigma_angstrom"],
+      "properties": {
+        "epsilon_over_k_K": {"const": 70.5},
+        "sigma_angstrom": {"const": 3.11}
+      }
+    },
+    "ljC": {
+      "type": "object", "required": ["epsilon_over_k_K", "sigma_angstrom"],
+      "properties": {
+        "epsilon_over_k_K": {"const": 47.0},
+        "sigma_angstrom": {"const": 3.74}
+      }
+    }
+  }
+}

@@ -1,5 +1,29 @@
 # Performance benchmarks
 
+## Mixture Maxwell--Stefan solver
+
+`benchmark_mixture_transport` constructs dense, symmetric component-exchange
+friction matrices and runs the full V2.2 analysis without Onsager input or
+nonzero uncertainty perturbations. The timer covers validation, dense matrix
+assembly, pivoted solve, flux/selectivity diagnostics, and upgrade evaluation.
+
+Reference run on commit `c545310fa920d24e7b072ac20f2fff8e02d988db`, with
+GCC 15.2.0, C++17 Release, on an AMD Ryzen 9 9950X3D:
+
+| Components | Repetitions | Mean solve time | Process peak RSS |
+| ---: | ---: | ---: | ---: |
+| 2 | 1,000 | 0.000410 ms | 4,104 KiB |
+| 8 | 250 | 0.001402 ms | 4,104 KiB |
+| 32 | 62 | 0.010851 ms | 4,360 KiB |
+| 128 | 15 | 0.292553 ms | 5,384 KiB |
+
+The solver uses dense matrices and therefore has cubic asymptotic solve cost;
+the large component counts above are scaling checks, not typical gas mixtures.
+Nonzero uncertainty propagation performs additional solves per uncertain
+parameter, while Onsager validation adds a dense symmetric eigensolve. These
+synthetic timings exclude GCMC/EMD generation and file I/O and are not physical
+material predictions.
+
 ## Deterministic periodic Markov solver
 
 The benchmark constructs a periodic ring with spatially varying reversible

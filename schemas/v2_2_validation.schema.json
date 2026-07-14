@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/v2_2_validation.schema.json",
+  "title": "sTuTraSt V2.2 mixture validation report",
+  "type": "object",
+  "required": [
+    "schema_version", "scope", "git_commit", "generated_at_utc",
+    "force_field", "tests", "schemas", "synthetic_cases",
+    "physical_guardrails", "benchmark", "status"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scope": {"const": "V2.2_mixture_transport"},
+    "git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "force_field": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+    "tests": {
+      "type": "object", "required": ["openmp_off", "openmp_on"],
+      "properties": {
+        "openmp_off": {"$ref": "#/$defs/tests"},
+        "openmp_on": {"$ref": "#/$defs/tests"}
+      }
+    },
+    "schemas": {
+      "type": "object", "required": ["weak_mixture", "strong_mixture"],
+      "additionalProperties": {"const": "passed"}
+    },
+    "synthetic_cases": {
+      "type": "object", "required": ["weak", "strong"],
+      "properties": {
+        "weak": {"$ref": "#/$defs/case"},
+        "strong": {"$ref": "#/$defs/case"}
+      }
+    },
+    "physical_guardrails": {
+      "type": "object",
+      "required": [
+        "all_exchange_terms_retained", "nonsymmetric_onsager_rejected",
+        "indefinite_onsager_rejected", "incomplete_exchange_rejected",
+        "flux_types_distinct", "uncertainty_propagated", "force_field_provenance"
+      ],
+      "additionalProperties": {"const": "passed"}
+    },
+    "benchmark": {
+      "type": "object", "required": ["cpu", "compiler", "rows"],
+      "properties": {
+        "cpu": {"type": "string", "minLength": 1},
+        "compiler": {"type": "string", "minLength": 1},
+        "rows": {
+          "type": "array", "minItems": 4,
+          "items": {
+            "type": "object",
+            "required": ["components", "repetitions", "wall_ms_per_solve", "peak_rss_kib"],
+            "properties": {
+              "components": {"type": "integer", "minimum": 2},
+              "repetitions": {"type": "integer", "minimum": 1},
+              "wall_ms_per_solve": {"type": "number", "minimum": 0},
+              "peak_rss_kib": {"type": "integer", "minimum": 1}
+            }
+          }
+        }
+      }
+    },
+    "status": {"const": "passed"}
+  },
+  "$defs": {
+    "tests": {
+      "type": "object", "required": ["passed", "failed"],
+      "properties": {
+        "passed": {"type": "integer", "minimum": 1},
+        "failed": {"const": 0}
+      }
+    },
+    "case": {
+      "type": "object",
+      "required": [
+        "fixture_sha256", "cross_friction_flux_fraction", "alpha_flux_MS",
+        "alpha_flux_MS_standard_error", "recommended_level", "status"
+      ],
+      "properties": {
+        "fixture_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "cross_friction_flux_fraction": {"type": "number", "minimum": 0},
+        "alpha_flux_MS": {"type": "number", "exclusiveMinimum": 0},
+        "alpha_flux_MS_standard_error": {"type": "number", "minimum": 0},
+        "alpha_flux_Onsager": {"type": "number", "exclusiveMinimum": 0},
+        "alpha_flux_Onsager_standard_error": {"type": "number", "minimum": 0},
+        "recommended_level": {"enum": ["L4", "L5", "L6"]},
+        "status": {"const": "passed"}
+      }
+    }
+  }
+}

@@ -47,6 +47,12 @@ int run_legacy_analyze(const std::string& basin_labels_path) {
 }
 
 int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
+    if (!std::isfinite(options.transmission_coefficient)
+        || options.transmission_coefficient <= 0.0
+        || options.transmission_coefficient > 1.0) {
+        std::cerr << "Error: transmission coefficient must be finite and in (0, 1].\n";
+        return 1;
+    }
     std::cout << "============================================" << '\n';
     std::cout << "TuTraSt - C++ Implementation" << '\n';
     std::cout << "Tunnel and Transition State Search Algorithm" << '\n';
@@ -332,7 +338,7 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
         
         double RT = R_GAS * T;  // J/(mol·K) * K = J/mol
         double beta = 1.0 / RT;  // mol/J
-        double kappa = 0.5;  // Transmission coefficient
+        const double kappa = options.transmission_coefficient;
         double prefactor = kappa * std::sqrt(1.0 / (beta * 2.0 * M_PI * params.particle_mass));
         
         // Calculate rates for each process using Boltzmann partition functions

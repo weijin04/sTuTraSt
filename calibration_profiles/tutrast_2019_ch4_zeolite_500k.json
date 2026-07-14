@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "profile_id": "tutrast-2019-ch4-rigid-all-silica-500k-global-kappa-v1",
+  "status": "condition_scoped_cross_validated",
+  "runtime_option": "--transmission-coefficient",
+  "historical_transmission_coefficient": 0.5,
+  "relative_rate_multiplier": 0.43399549345340005,
+  "absolute_transmission_coefficient": 0.21699774672670002,
+  "structure_bootstrap_95_interval_absolute_coefficient": [
+    0.1829746295045402,
+    0.2609719033201535
+  ],
+  "estimator": "geometric mean of MD/current D on finite MD-positive training directions",
+  "validation": {
+    "group": "IZA crystal structure; all available axes stay together",
+    "folds": 10,
+    "repeats": 100,
+    "seed": 12039,
+    "positive_reference_directions": 200,
+    "structures": 112,
+    "finite_training_eligible_directions": 197,
+    "zero_or_failed_predictions": 3,
+    "group_leakage_violations": 0
+  },
+  "source": {
+    "path": "validation_reports/tutrast_2019_ch4_zeolites_500k_long_kmc.json",
+    "sha256": "e5b2f4a457609140947975db46564b67248bf12992db8c000ffd37b2cc0a88d4",
+    "benchmark": "TuTraSt 2019 methane diffusion in all-silica IZA zeolites",
+    "paper_doi": "10.1021/acs.jctc.8b01255"
+  },
+  "applicability": {
+    "guest": "CH4",
+    "host": "rigid all-silica IZA zeolite",
+    "temperature_K": 500,
+    "force_field": "UFF framework + united-atom TraPPE CH4, Lorentz-Berthelot mixing",
+    "validated_for_mofs": false,
+    "validated_for_other_gases": false,
+    "validated_for_other_temperatures": false,
+    "validated_for_flexible_hosts": false,
+    "validated_for_mixtures_or_finite_loading": false
+  },
+  "auto_apply": false
+}

@@ -68,6 +68,7 @@ def run_case(
     runs: int,
     seed: int,
     timeout: float,
+    transmission_coefficient: float | None,
 ) -> dict:
     with tempfile.TemporaryDirectory(prefix="stutrast-2019-") as directory:
         workdir = Path(directory)
@@ -79,8 +80,13 @@ def run_case(
         environment["TUTRAST_KMC_SEED"] = str(seed)
         start = time.perf_counter()
         try:
+            command = [str(binary)]
+            if transmission_coefficient is not None:
+                command.extend(
+                    ["analyze", "--transmission-coefficient", str(transmission_coefficient)]
+                )
             process = subprocess.run(
-                [str(binary)],
+                command,
                 cwd=workdir,
                 env=environment,
                 text=True,
@@ -209,6 +215,11 @@ def main() -> int:
     parser.add_argument("--seeds", default="42,1042,2042")
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument(
+        "--transmission-coefficient",
+        type=float,
+        help="Explicit legacy kappa in (0,1]; default preserves historical 0.5",
+    )
+    parser.add_argument(
         "--structures",
         help="Optional comma-separated IZA codes; default is every dataset directory",
     )
@@ -218,6 +229,11 @@ def main() -> int:
         help="Resume cases stored in OUTPUT.partial",
     )
     args = parser.parse_args()
+    if args.transmission_coefficient is not None and not (
+        math.isfinite(args.transmission_coefficient)
+        and 0.0 < args.transmission_coefficient <= 1.0
+    ):
+        parser.error("--transmission-coefficient must be finite and in (0,1]")
 
     dataset = args.dataset.resolve()
     binary = args.binary.resolve()
@@ -263,6 +279,7 @@ def main() -> int:
                 args.kmc_runs,
                 seed,
                 args.timeout,
+                args.transmission_coefficient,
             )
             seed_runs.append(result)
             # Topology and transition-state construction happen before the RNG
@@ -367,6 +384,14 @@ def main() -> int:
             "kmc_runs_per_seed": args.kmc_runs,
             "seeds": seeds,
             "timeout_s_per_structure_seed": args.timeout,
+            "transmission_coefficient": (
+                args.transmission_coefficient
+                if args.transmission_coefficient is not None
+                else 0.5
+            ),
+            "transmission_coefficient_source": (
+                "explicit CLI" if args.transmission_coefficient is not None else "historical default"
+            ),
         },
         "implementation": {
             "binary": str(binary),

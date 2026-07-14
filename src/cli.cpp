@@ -14,6 +14,8 @@
 #include "workflow_command.h"
 
 #include <ostream>
+#include <cmath>
+#include <exception>
 #include <string>
 #include <string_view>
 
@@ -56,7 +58,8 @@ void print_global_help(std::ostream& out) {
 void print_analyze_help(std::ostream& out) {
     out << "Usage: tutrast analyze [options]\n\n"
         << "  --export-basin-labels <basin_labels.csv>\n"
-        << "  --export-network-prefix <path>   Export a normalized network per temperature\n\n"
+        << "  --export-network-prefix <path>   Export a normalized network per temperature\n"
+        << "  --transmission-coefficient <0..1> Default: historical 0.5\n\n"
         << "Runs the compatibility analysis using input.param and grid.cube in the\n"
         << "current directory. Optional V2 sidecars do not alter legacy files.\n";
 }
@@ -291,6 +294,7 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
         LegacyAnalyzeOptions options;
         bool basin_labels_set = false;
         bool network_prefix_set = false;
+        bool transmission_coefficient_set = false;
         for (int index = 2; index < argc; ++index) {
             const std::string_view option(argv[index]);
             if (++index >= argc || std::string_view(argv[index]).empty()) {
@@ -303,6 +307,23 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             } else if (option == "--export-network-prefix" && !network_prefix_set) {
                 options.network_output_prefix = argv[index];
                 network_prefix_set = true;
+            } else if (option == "--transmission-coefficient"
+                       && !transmission_coefficient_set) {
+                const std::string value(argv[index]);
+                std::size_t consumed = 0;
+                try {
+                    options.transmission_coefficient = std::stod(value, &consumed);
+                } catch (const std::exception&) {
+                    consumed = 0;
+                }
+                if (consumed != value.size()
+                    || !std::isfinite(options.transmission_coefficient)
+                    || options.transmission_coefficient <= 0.0
+                    || options.transmission_coefficient > 1.0) {
+                    err << "Error: --transmission-coefficient requires a finite value in (0, 1].\n";
+                    return 2;
+                }
+                transmission_coefficient_set = true;
             } else {
                 err << "Error: unknown or repeated analyze option: " << option << ".\n";
                 return 2;

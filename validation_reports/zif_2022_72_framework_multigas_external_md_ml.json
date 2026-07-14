@@ -1,0 +1,383 @@
+{
+  "schema_version": 1,
+  "analysis": "external flexible-ZIF multi-gas MD benchmark",
+  "source": {
+    "path": "/Users/sunao/xekr/\u6269\u6563\u7cfb\u6570/validation-data/ZIF_diffusivity_zenodo_6389957/ESI_2_dataset.csv",
+    "sha256": "8bd197e6e7601e1c6f333035062c88785b3c1f8db925c29c874b752bab508977",
+    "doi": "10.5281/zenodo.6389957",
+    "paper_doi": "10.1039/D2TA02624D",
+    "frameworks": 72,
+    "rows": 712,
+    "gases": [
+      "CH4",
+      "CO2",
+      "H2",
+      "He",
+      "N2",
+      "O2",
+      "butane",
+      "ethane",
+      "ethylene",
+      "iso-butane",
+      "isobutane",
+      "propane",
+      "propylene"
+    ],
+    "target": "published logD"
+  },
+  "feature_contract": {
+    "features": [
+      "aperture",
+      "apertureAtom_\u03c3",
+      "apertureAtom_e",
+      "apertureAtom_e.1",
+      "ionicRad",
+      "linker_length1",
+      "linker_length2",
+      "linker_length3",
+      "linker_mass1",
+      "linker_mass2",
+      "linker_mass3",
+      "func1_length",
+      "func2_length",
+      "func3_length",
+      "func1_mass",
+      "func2_mass",
+      "func3_mass",
+      "diameter",
+      "mass",
+      "acentricF",
+      "kdiameter"
+    ],
+    "gas_name_is_feature": false,
+    "framework_identifier_is_feature": false,
+    "excluded_dynamic_feature": "aperture2",
+    "imputation": "training-split median plus missingness indicator"
+  },
+  "validation_design": {
+    "method": "repeated framework-group holdout",
+    "group_by": "framework",
+    "repeats": 20,
+    "test_fraction_frameworks": 0.2,
+    "seed": 6389957,
+    "assignments": [
+      {
+        "repeat": 0,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 152,
+        "test_group_sha256": "968ee0d68a51d643b47d053fe29b461b6291784eec707a3083e7689338331f31"
+      },
+      {
+        "repeat": 1,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 145,
+        "test_group_sha256": "fd2c7b7a77f3f1acb789e1014daae3a91ce6399256e15b54b5819fe62722fe47"
+      },
+      {
+        "repeat": 2,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 147,
+        "test_group_sha256": "a553febb601639af86ebf61a6470bb51c134e9d6596831e1c94b7a959c42c4da"
+      },
+      {
+        "repeat": 3,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 148,
+        "test_group_sha256": "19e720b03b360eb5a3cd8708196db3972b31ed1789bb0264c827e4c3095c468b"
+      },
+      {
+        "repeat": 4,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 151,
+        "test_group_sha256": "c52147ed693fa559df902076d412f8645d0869320e3df998bbbe26949ad4ccbf"
+      },
+      {
+        "repeat": 5,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 149,
+        "test_group_sha256": "9f1cefa108088e9859ab8ae56472d9df878dee045a8750d97ad093f233c1ee0e"
+      },
+      {
+        "repeat": 6,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 152,
+        "test_group_sha256": "3ceed5493074ecf0fad92eb061a7eeaa42ea802ca082ac6af70434a7e3a35302"
+      },
+      {
+        "repeat": 7,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 145,
+        "test_group_sha256": "264cbd1846e807de5ded112351a19884875c688d8891819a17e23169d5aa24dd"
+      },
+      {
+        "repeat": 8,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 152,
+        "test_group_sha256": "2f1e28d5fc0f35b1d1e1886bd9689c92c0e4f017e7111fc05dc9aabb9c372ce7"
+      },
+      {
+        "repeat": 9,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 153,
+        "test_group_sha256": "54d3a3eccb0d14fbcdb5c8d72487a65db5471f2e987e7a95822d4238516e79ea"
+      },
+      {
+        "repeat": 10,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 147,
+        "test_group_sha256": "659cdb12381daadd7c0bbb2527d0d17d967cef9da0fa4eced1b61e22cf2efbcd"
+      },
+      {
+        "repeat": 11,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 144,
+        "test_group_sha256": "9c4e4d53af827b41291011f3082ef8ad2d9613e6df82afa409a5b7721ac7eb89"
+      },
+      {
+        "repeat": 12,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 143,
+        "test_group_sha256": "eac67ebeaeca037e0f6227a4e0e67a1bbe81f09b98c1d333a297c846f2c2eb12"
+      },
+      {
+        "repeat": 13,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 147,
+        "test_group_sha256": "945f8691b3f6b8dd92e05813d1255d650eae6264d70a817dd60efde7400c7e85"
+      },
+      {
+        "repeat": 14,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 157,
+        "test_group_sha256": "6f47cbb52a43a567c3a4dbaef2e24f891e30a3b0aa9c477874e7f6545aeed376"
+      },
+      {
+        "repeat": 15,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 151,
+        "test_group_sha256": "0aa338e985181af950325e44f4a20890f34a6a2d3c3f975c95a414e092c1f259"
+      },
+      {
+        "repeat": 16,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 153,
+        "test_group_sha256": "b69c79e60ab66cb8bfa6eac27e0d1e2d87457125ce1ee9c27bb73ec186bd9906"
+      },
+      {
+        "repeat": 17,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 143,
+        "test_group_sha256": "f0d4d2d1d4942f850bf4bdf6b5b9b3604ef7d5b859d22d69205b3f38aacaba40"
+      },
+      {
+        "repeat": 18,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 141,
+        "test_group_sha256": "2b73e77664ddae6dc31fbc1a3cb43c1d33471c1b72aed4c2e2ec3b6dd77851a7"
+      },
+      {
+        "repeat": 19,
+        "train_groups": 57,
+        "test_groups": 15,
+        "test_rows": 154,
+        "test_group_sha256": "9300e4b42567f30f65c771a8f704b88a35c7dac9b205c326100f7ec3df582080"
+      }
+    ]
+  },
+  "metrics": {
+    "training_median": {
+      "directions": {
+        "median": 148.5,
+        "percentile_2_5": 141.95,
+        "percentile_97_5": 155.575
+      },
+      "within_factor_2_fraction": {
+        "median": 0.03858879973529655,
+        "percentile_2_5": 0.009685971518850367,
+        "percentile_97_5": 0.047315436241610734
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.06307977736549164,
+        "percentile_2_5": 0.03759687191771171,
+        "percentile_97_5": 0.08995385906040268
+      },
+      "within_factor_10_fraction": {
+        "median": 0.14189837008628953,
+        "percentile_2_5": 0.08809567915528181,
+        "percentile_97_5": 0.1867547018807523
+      },
+      "median_factor_error": {
+        "median": 588.6751345948153,
+        "percentile_2_5": 365.6250000000007,
+        "percentile_97_5": 1726.4058798787762
+      },
+      "mean_absolute_log10_error": {
+        "median": 4.318967724767839,
+        "percentile_2_5": 3.4435779215617153,
+        "percentile_97_5": 6.109205445536065
+      },
+      "rmse_log10": {
+        "median": 6.66676125888756,
+        "percentile_2_5": 4.389662798445251,
+        "percentile_97_5": 9.255060997323353
+      },
+      "mean_signed_log10_bias": {
+        "median": 2.222567006894189,
+        "percentile_2_5": 0.9317582104228497,
+        "percentile_97_5": 4.528471978880376
+      },
+      "spearman_rank_correlation": {
+        "median": 0.0,
+        "percentile_2_5": 0.0,
+        "percentile_97_5": 0.0
+      },
+      "r2_log10": {
+        "median": -0.13641938165237255,
+        "percentile_2_5": -0.36429265596657423,
+        "percentile_97_5": -0.04393572950180546
+      }
+    },
+    "extra_trees": {
+      "directions": {
+        "median": 148.5,
+        "percentile_2_5": 141.95,
+        "percentile_97_5": 155.575
+      },
+      "within_factor_2_fraction": {
+        "median": 0.41852195423623995,
+        "percentile_2_5": 0.31584181519178633,
+        "percentile_97_5": 0.5463214371835061
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.5775976250285453,
+        "percentile_2_5": 0.41805788590604026,
+        "percentile_97_5": 0.6848697853870267
+      },
+      "within_factor_10_fraction": {
+        "median": 0.7801386913229018,
+        "percentile_2_5": 0.6137076121511833,
+        "percentile_97_5": 0.9113136288998358
+      },
+      "median_factor_error": {
+        "median": 2.427792510423701,
+        "percentile_2_5": 1.8263721312553243,
+        "percentile_97_5": 4.591961291787595
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.7861672760021821,
+        "percentile_2_5": 0.4397039948898655,
+        "percentile_97_5": 1.9454587938051884
+      },
+      "rmse_log10": {
+        "median": 1.5766728427693155,
+        "percentile_2_5": 0.6464994811378335,
+        "percentile_97_5": 3.769694119562474
+      },
+      "mean_signed_log10_bias": {
+        "median": 0.06672288566220058,
+        "percentile_2_5": -0.48131593593527133,
+        "percentile_97_5": 1.675191791972221
+      },
+      "spearman_rank_correlation": {
+        "median": 0.9818730874219511,
+        "percentile_2_5": 0.9711339213410066,
+        "percentile_97_5": 0.9902333233805146
+      },
+      "r2_log10": {
+        "median": 0.9362137014589451,
+        "percentile_2_5": 0.7816696804838406,
+        "percentile_97_5": 0.9869306588209227
+      }
+    },
+    "hist_gradient_boosting": {
+      "directions": {
+        "median": 148.5,
+        "percentile_2_5": 141.95,
+        "percentile_97_5": 155.575
+      },
+      "within_factor_2_fraction": {
+        "median": 0.41309769521843825,
+        "percentile_2_5": 0.3027253763830945,
+        "percentile_97_5": 0.48079565602836877
+      },
+      "within_factor_sqrt10_fraction": {
+        "median": 0.5684729064039409,
+        "percentile_2_5": 0.46142384105960266,
+        "percentile_97_5": 0.617111013986014
+      },
+      "within_factor_10_fraction": {
+        "median": 0.7488593757058318,
+        "percentile_2_5": 0.6503277972027972,
+        "percentile_97_5": 0.8114510489510489
+      },
+      "median_factor_error": {
+        "median": 2.4369197502323283,
+        "percentile_2_5": 2.0932106814920095,
+        "percentile_97_5": 3.5289325195097327
+      },
+      "mean_absolute_log10_error": {
+        "median": 0.9185518029484236,
+        "percentile_2_5": 0.5741269224670872,
+        "percentile_97_5": 1.7506976385884425
+      },
+      "rmse_log10": {
+        "median": 1.7892004844263703,
+        "percentile_2_5": 0.8539945107025035,
+        "percentile_97_5": 3.5524706433121094
+      },
+      "mean_signed_log10_bias": {
+        "median": 0.23887641635113516,
+        "percentile_2_5": -0.4015732094711339,
+        "percentile_97_5": 1.504106189043822
+      },
+      "spearman_rank_correlation": {
+        "median": 0.9797072963661391,
+        "percentile_2_5": 0.965878511115722,
+        "percentile_97_5": 0.9895557335029507
+      },
+      "r2_log10": {
+        "median": 0.9093198996087068,
+        "percentile_2_5": 0.8056071577893451,
+        "percentile_97_5": 0.969540630032774
+      }
+    }
+  },
+  "timing_seconds": {
+    "training_median": {
+      "total": 0.004853829042986035,
+      "median_per_repeat": 0.00023631200019735843
+    },
+    "extra_trees": {
+      "total": 2.80722003999108,
+      "median_per_repeat": 0.1366035000028205
+    },
+    "hist_gradient_boosting": {
+      "total": 1.8849629589822143,
+      "median_per_repeat": 0.09441927049920196
+    }
+  },
+  "interpretation_limits": [
+    "The benchmark covers flexible SOD-topology ZIF variants, not arbitrary MOFs.",
+    "The labels are classical MD results and inherit force-field assumptions.",
+    "Framework-group holdout tests new ZIF chemistry while retaining previously seen gas properties."
+  ]
+}

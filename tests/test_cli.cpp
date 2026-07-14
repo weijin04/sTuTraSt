@@ -16,6 +16,7 @@ int run_legacy_analyze(const std::string& path) {
 }
 
 int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
+    if (options.transmission_coefficient != 0.5) return 49;
     if (!options.basin_labels_path.empty() && !options.network_output_prefix.empty()) return 35;
     if (!options.network_output_prefix.empty()) return 34;
     return options.basin_labels_path.empty() ? 37 : 36;
@@ -137,6 +138,18 @@ int main() {
                       "--export-basin-labels", "labels.csv"}, out, err) == 35);
     require(out.empty());
     require(err.empty());
+
+    require(dispatch({"tutrast", "analyze", "--transmission-coefficient", "0.217"},
+                     out, err) == 49);
+    require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "analyze", "--transmission-coefficient", "0"},
+                     out, err) == 2);
+    require(err.find("finite value in (0, 1]") != std::string::npos);
+
+    require(dispatch({"tutrast", "analyze", "--transmission-coefficient", "nan"},
+                     out, err) == 2);
 
     require(dispatch({"tutrast", "--help"}, out, err) == 0);
     require(out.find("tutrast path") != std::string::npos);

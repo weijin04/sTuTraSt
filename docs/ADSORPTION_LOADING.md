@@ -13,11 +13,14 @@ The adapter ID is `tutrast.single_component_isotherm_csv/v1`. CSV fields are:
 pressure_Pa,fugacity_Pa,loading_mol_per_kg,loading_standard_error,heat_kJ_per_mol,occupancy_fraction
 ```
 
-Rows must have strictly increasing pressure and nondecreasing fugacity and
-loading. Optional quantities use an empty field, `not_computed`, or
+Rows must have strictly increasing pressure and nondecreasing fugacity.
+Loading may decrease for a surface-excess isotherm and is then flagged rather
+than rejected. Optional quantities use an empty field, `not_computed`, or
 `not_applicable`; they must not use zero to mean missing. Occupancy, when
 present, lies in `[0,1]`. This v1 adapter accepts one monotonic adsorption
-branch; hysteresis branches must be imported separately.
+branch; hysteresis branches must be imported separately. `--loading-basis` is
+mandatory. Thermodynamic factors are computed only from `absolute` loading;
+surface-excess or net loading requires an explicit conversion first.
 
 Example:
 
@@ -28,8 +31,10 @@ tutrast adsorption \
   --gas Kr/UFF \
   --source-program external-gcmc \
   --source-version 1.2.3 \
+  --source-kind simulation \
   --charge-version framework-q-v1 \
   --electrostatics-method ewald \
+  --loading-basis absolute \
   --temperature 300 \
   --loading-model available-site \
   --D-self-infinite 1e-9 \
@@ -42,6 +47,30 @@ tutrast adsorption \
 Outputs are `Kr_300K_adsorption_result.json` and
 `Kr_300K_loading_scan.csv`. The JSON contract is
 `schemas/adsorption_result.schema.json`.
+
+## Temperature, pressure, and loading batches
+
+`adsorption-batch` consumes a versioned job manifest. Each row names one
+temperature-specific isotherm and its diffusion inputs; the isotherm rows are
+the pressure/loading scan. Required columns are:
+
+```text
+job_id,isotherm,structure_id,gas_model_id,temperature_K,source_program,source_version,source_kind,charge_version,electrostatics_method,loading_basis,loading_model,D_self_infinite_m2_per_s,D_self_infinite_standard_error,D_collective_m2_per_s,D_collective_standard_error,barrier_coefficient_kJ_per_mol
+```
+
+Run it with:
+
+```bash
+tutrast adsorption-batch \
+  --manifest adsorption_jobs.csv \
+  --output-prefix results/Kr_scan
+```
+
+The command writes each job independently, a batch JSON/CSV summary, and one
+combined scan CSV keyed by `job_id`, temperature, pressure, and loading. A bad
+job is recorded as `failed` while valid jobs are retained; partial failure
+returns status 1. Manifest/format errors that prevent identifying jobs return
+status 2. The batch schema is `schemas/adsorption_batch.schema.json`.
 
 ## Definitions and assumptions
 
@@ -64,6 +93,10 @@ Finite-loading self diffusion is a named model, never an implicit relabeling:
 - `available-site`: `D_self_loading = D_self_infinite (1 - occupancy)`.
 - `exponential-barrier`: an occupancy-linear barrier increment gives
   `D_self_loading = D_self_infinite exp[-a occupancy/(RT)]`.
+- `lattice-gas-mean-field`: combines vacancy exclusion and the interaction
+  barrier as `D_self_loading = D_self_infinite (1-occupancy)
+  exp[-a occupancy/(RT)]`. It is a deterministic mean-field interface, not an
+  interacting-particle kMC trajectory.
 
 These are low-cost correction interfaces, not universal microscopic laws.
 Crowding, shared bottlenecks, single-file motion, strong guest interactions,
@@ -79,14 +112,33 @@ information its status is `not_computed` and the reason is recorded.
 The result records the project-wide UFF + Greathouse contract with
 Lorentz-Berthelot mixing: `O_carb = 70.5 K / 3.11 angstrom` and
 `C = 47.0 K / 3.74 angstrom`. Imported adsorption data retain their source path
-and SHA-256 hash. The external program, electrostatics, charge model, sampling
+and SHA-256 hash. `source_kind=experiment` and
+`force_field.source_application=not_applicable_experimental_source` make clear
+that the force-field contract was not used to generate an experimental
+reference isotherm. The
+external program, electrostatics, charge model, sampling
 length, and force-field details of the GCMC run must be preserved alongside the
 input CSV; this adapter does not infer missing provenance.
 
+## Public benchmark
+
+`examples/run_nist_zeolite_y_benchmark.sh` imports the NIST interlaboratory
+reference equation for surface-excess methane adsorption on RM 8850 zeolite Y
+at 298.15 K (Nguyen et al., *Adsorption* 26, 1253--1266, 2020,
+DOI `10.1007/s10450-020-00253-0`). Eleven fixture points reproduce the published
+equation to a maximum absolute residual below `2e-15 mol/kg`.
+
+This benchmark also exercises a physical guardrail: the reference loading is
+surface excess and becomes weakly non-monotonic at high pressure. It is accepted
+and flagged, while Henry, thermodynamic-factor, and transport-diffusion
+calculation is refused until an absolute-loading conversion and defensible
+methane fugacity are supplied. The fixture derivation and uncertainty
+interpretation are recorded in
+`tests/fixtures/adsorption/NIST_RM8850_BENCHMARK.md`.
+
 ## Current boundary
 
-The included Langmuir dataset is a deterministic synthetic analytical test. It
-validates the import, derivative, uncertainty, loading-model, and type-separation
-logic, but is not a public material benchmark. Backend launch/restart support,
-pressure-dependent collective inputs, lattice-gas kMC, and a public
-single-component benchmark remain V2.1 work.
+The included Langmuir dataset remains the deterministic analytical derivative
+test; the NIST fixture is the public experimental import benchmark. Backend
+launch/restart support, pressure-dependent collective inputs, and
+interacting-particle lattice-gas kMC remain V2.1 work.

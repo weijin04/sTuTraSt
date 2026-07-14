@@ -9,6 +9,14 @@ enum class LoadingCorrectionModel {
     None,
     AvailableSite,
     ExponentialBarrier,
+    LatticeGasMeanField,
+};
+
+enum class AdsorptionLoadingBasis {
+    Absolute,
+    SurfaceExcess,
+    Net,
+    Unknown,
 };
 
 struct AdsorptionPointInput {
@@ -22,6 +30,7 @@ struct AdsorptionPointInput {
 
 struct AdsorptionImport {
     std::string adapter_id = "tutrast.single_component_isotherm_csv/v1";
+    AdsorptionLoadingBasis loading_basis = AdsorptionLoadingBasis::Absolute;
     std::vector<AdsorptionPointInput> points;
 };
 
@@ -48,6 +57,7 @@ struct AdsorptionPointResult {
 
 struct AdsorptionAnalysisResult {
     std::string adapter_id;
+    AdsorptionLoadingBasis loading_basis = AdsorptionLoadingBasis::Unknown;
     double temperature_K = 0.0;
     std::optional<double> Henry_mol_per_kg_Pa;
     std::optional<double> Henry_standard_error;
@@ -64,5 +74,8 @@ AdsorptionAnalysisResult analyze_single_component_isotherm(
     const LoadingCorrectionOptions& correction = {});
 
 std::string loading_correction_model_name(LoadingCorrectionModel model);
+LoadingCorrectionModel parse_loading_correction_model(const std::string& name);
+std::string adsorption_loading_basis_name(AdsorptionLoadingBasis basis);
+AdsorptionLoadingBasis parse_adsorption_loading_basis(const std::string& name);
 
 #endif

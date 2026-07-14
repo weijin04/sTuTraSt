@@ -12,8 +12,10 @@ mkdir -p "$output"
     --gas Kr/UFF \
     --source-program synthetic-analytical \
     --source-version langmuir-v1 \
+    --source-kind synthetic \
     --charge-version not_applicable-neutral-Kr \
     --electrostatics-method not_included-lennard-jones-only \
+    --loading-basis absolute \
     --temperature 300 \
     --loading-model available-site \
     --D-self-infinite 1e-9 \

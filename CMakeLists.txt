@@ -72,6 +72,7 @@ set(SOURCES
     src/probe_comparison_command.cpp
     src/adsorption_analysis.cpp
     src/adsorption_command.cpp
+    src/adsorption_batch_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -134,6 +135,7 @@ set(HEADERS
     include/probe_comparison_command.h
     include/adsorption_analysis.h
     include/adsorption_command.h
+    include/adsorption_batch_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -398,6 +400,17 @@ if(BUILD_TESTING)
         tests/test_adsorption_analysis.cpp
         src/adsorption_analysis.cpp
     )
+
+    add_executable(test_public_adsorption_benchmark
+        tests/test_public_adsorption_benchmark.cpp
+        src/adsorption_analysis.cpp
+    )
+    target_include_directories(test_public_adsorption_benchmark PRIVATE include)
+    add_test(
+        NAME public_adsorption_benchmark
+        COMMAND test_public_adsorption_benchmark
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/adsorption/nist_rm8850_ch4_298K.csv
+    )
     target_include_directories(test_adsorption_analysis PRIVATE include)
     add_test(
         NAME adsorption_analysis
@@ -412,6 +425,15 @@ if(BUILD_TESTING)
             -DFIXTURE=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/adsorption/langmuir.csv
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-adsorption-cli
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_adsorption_cli.cmake
+    )
+
+    add_test(
+        NAME adsorption_batch_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/adsorption
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-adsorption-batch
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_adsorption_batch.cmake
     )
 
     add_test(

@@ -41,6 +41,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_adsorption jsonschema \
         -i "$build_root/on/test-adsorption-cli/Kr_300K_adsorption_result.json" \
         "$root/schemas/adsorption_result.schema.json"
+    run_timed schema_adsorption_batch jsonschema \
+        -i "$build_root/on/test-adsorption-batch/scan_batch_summary.json" \
+        "$root/schemas/adsorption_batch.schema.json"
     schema_status=passed
 fi
 

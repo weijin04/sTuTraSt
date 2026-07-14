@@ -1,0 +1,12 @@
+pressure_Pa,fugacity_Pa,loading_mol_per_kg,loading_standard_error,heat_kJ_per_mol,occupancy_fraction
+100000,100000,0.39266652908096589,0.045,not_computed,not_computed
+250000,250000,0.92720064468857299,0.045,not_computed,not_computed
+500000,500000,1.6475020923446457,0.045,not_computed,not_computed
+1000000,1000000,2.5779137630371407,0.045,not_computed,not_computed
+2000000,2000000,3.4253014193094877,0.045,not_computed,not_computed
+3000000,3000000,3.7721388974482077,0.045,not_computed,not_computed
+4000000,4000000,3.9314632447140245,0.045,not_computed,not_computed
+5000000,5000000,3.9950708116540667,0.045,not_computed,not_computed
+6000000,6000000,3.9972602853341725,0.045,not_computed,not_computed
+7000000,7000000,3.9532672907750546,0.045,not_computed,not_computed
+7500000,7500000,3.9165066524867109,0.045,not_computed,not_computed

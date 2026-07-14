@@ -42,6 +42,10 @@ int run_adsorption_command(int, char**, std::ostream&, std::ostream&) {
     return 43;
 }
 
+int run_adsorption_batch_command(int, char**, std::ostream&, std::ostream&) {
+    return 44;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -75,6 +79,10 @@ int main() {
 
     require(dispatch({"tutrast"}, out, err) == 37);
     require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "adsorption-batch", "--help"}, out, err) == 0);
+    require(out.find("--manifest") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "analyze", "--export-basin-labels", "labels.csv"},

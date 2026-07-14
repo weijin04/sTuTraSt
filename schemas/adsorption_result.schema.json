@@ -5,7 +5,7 @@
   "type": "object",
   "required": [
     "schema_version", "result_type", "structure_id", "gas_model_id",
-    "temperature_K", "adapter_id", "source", "force_field",
+    "temperature_K", "adapter_id", "loading_basis", "source", "force_field",
     "loading_correction_model", "Henry_coefficient", "points",
     "assumptions", "warnings", "provenance"
   ],
@@ -16,30 +16,40 @@
     "gas_model_id": {"type": "string", "minLength": 1},
     "temperature_K": {"type": "number", "exclusiveMinimum": 0},
     "adapter_id": {"const": "tutrast.single_component_isotherm_csv/v1"},
+    "loading_basis": {"enum": ["absolute", "surface_excess", "net"]},
     "source": {
       "type": "object",
-      "required": ["path", "sha256", "program", "program_version"],
+      "required": ["path", "sha256", "program", "program_version", "kind"],
       "properties": {
         "path": {"type": "string", "minLength": 1},
         "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         "program": {"type": "string", "minLength": 1},
-        "program_version": {"type": "string", "minLength": 1}
+        "program_version": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["simulation", "experiment", "fitted", "synthetic"]}
       }
     },
     "force_field": {
       "type": "object",
-      "required": ["id", "mixing_rule", "O_carb", "C", "charge_version", "electrostatics_method"],
+      "required": ["id", "mixing_rule", "O_carb", "C", "source_application", "charge_version", "electrostatics_method"],
       "properties": {
         "id": {"const": "UFF+Greathouse/uff-greathouse-v1"},
         "mixing_rule": {"const": "Lorentz-Berthelot"},
         "O_carb": {"$ref": "#/$defs/ljO"},
         "C": {"$ref": "#/$defs/ljC"},
+        "source_application": {
+          "enum": [
+            "required_for_simulation_source",
+            "not_applicable_experimental_source",
+            "not_applicable_synthetic_source",
+            "inherited_from_fitted_source_provenance"
+          ]
+        },
         "charge_version": {"type": "string", "minLength": 1},
         "electrostatics_method": {"type": "string", "minLength": 1}
       }
     },
     "loading_correction_model": {
-      "enum": ["none", "available_site", "exponential_barrier"]
+      "enum": ["none", "available_site", "exponential_barrier", "lattice_gas_mean_field"]
     },
     "Henry_coefficient": {"$ref": "#/$defs/availableValue"},
     "points": {

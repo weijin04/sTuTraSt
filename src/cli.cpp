@@ -7,6 +7,7 @@
 #include "convergence_command.h"
 #include "probe_comparison_command.h"
 #include "adsorption_command.h"
+#include "adsorption_batch_command.h"
 
 #include <ostream>
 #include <string>
@@ -27,6 +28,7 @@ void print_global_help(std::ostream& out) {
         << "  tutrast convergence [options]   Aggregate numerical convergence\n\n"
         << "  tutrast compare-probes [options] Compare independent Kr/Xe paths\n\n"
         << "  tutrast adsorption [options]     Import a single-component isotherm\n\n"
+        << "  tutrast adsorption-batch [options] Run temperature/pressure/loading scans\n\n"
         << "Commands:\n"
         << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
         << "  path         TS-constrained periodic minimax path extraction\n"
@@ -35,6 +37,7 @@ void print_global_help(std::ostream& out) {
         << "  convergence  Multi-setting barrier/rate/tensor convergence audit\n\n"
         << "  compare-probes  Kr/Xe path topology and barrier comparison\n\n"
         << "  adsorption   Isotherm, thermodynamic factor, and loading corrections\n\n"
+        << "  adsorption-batch  Failure-isolated single-component scan manifest\n\n"
         << "Run 'tutrast <command> --help' for command-specific options.\n";
 }
 
@@ -147,16 +150,24 @@ void print_adsorption_help(std::ostream& out) {
         << "  --gas <gas-model-id>\n"
         << "  --source-program <name>\n"
         << "  --source-version <version>\n"
+        << "  --source-kind <simulation|experiment|fitted|synthetic>\n"
         << "  --charge-version <id>\n"
         << "  --electrostatics-method <id>\n"
+        << "  --loading-basis <absolute|surface-excess|net>\n"
         << "  --temperature <K>\n"
-        << "  --loading-model <none|available-site|exponential-barrier>\n"
+        << "  --loading-model <none|available-site|exponential-barrier|lattice-gas-mean-field>\n"
         << "  --D-self-infinite <m2/s>         Required by a loading model\n"
         << "  --D-self-infinite-se <m2/s>\n"
         << "  --barrier-coefficient <kJ/mol>   Occupancy-linear barrier increment\n"
         << "  --D-collective <m2/s>            Enables D_transport = Gamma D_collective\n"
         << "  --D-collective-se <m2/s>\n"
         << "  --output-prefix <path>\n";
+}
+
+void print_adsorption_batch_help(std::ostream& out) {
+    out << "Usage: tutrast adsorption-batch [options]\n\n"
+        << "  --manifest <adsorption_jobs.csv>\n"
+        << "  --output-prefix <path>           Per-job outputs plus combined scan\n";
 }
 
 bool is_help(std::string_view value) {
@@ -243,8 +254,15 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
         }
         return run_adsorption_command(argc, argv, out, err);
     }
+    if (command == "adsorption-batch") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_adsorption_batch_help(out);
+            return 0;
+        }
+        return run_adsorption_batch_command(argc, argv, out, err);
+    }
 
     err << "Error: unknown command '" << command
-        << "'. Expected analyze, path, diffusion, ensemble, convergence, compare-probes, or adsorption.\n";
+        << "'. Expected analyze, path, diffusion, ensemble, convergence, compare-probes, adsorption, or adsorption-batch.\n";
     return 2;
 }

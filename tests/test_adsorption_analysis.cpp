@@ -56,6 +56,15 @@ int main(int argc, char** argv) {
     require(*barrier_result.points.back().D_self_loading_m2_per_s
             < *result.points.front().D_self_loading_m2_per_s);
 
+    LoadingCorrectionOptions lattice_gas = barrier;
+    lattice_gas.model = LoadingCorrectionModel::LatticeGasMeanField;
+    const auto lattice_result = analyze_single_component_isotherm(
+        imported, 300.0, lattice_gas);
+    require(*lattice_result.points[2].D_self_loading_m2_per_s
+            < *barrier_result.points[2].D_self_loading_m2_per_s);
+    require(near(*lattice_result.points[2].D_self_loading_m2_per_s,
+                 0.5 * *barrier_result.points[2].D_self_loading_m2_per_s));
+
     LoadingCorrectionOptions self_only;
     self_only.model = LoadingCorrectionModel::AvailableSite;
     self_only.D_self_infinite_m2_per_s = 1.0e-9;

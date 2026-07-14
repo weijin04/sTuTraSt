@@ -1,0 +1,3 @@
+job_id,isotherm,structure_id,gas_model_id,temperature_K,source_program,source_version,source_kind,charge_version,electrostatics_method,loading_basis,loading_model,D_self_infinite_m2_per_s,D_self_infinite_standard_error,D_collective_m2_per_s,D_collective_standard_error,barrier_coefficient_kJ_per_mol
+Kr_300K,langmuir.csv,synthetic-langmuir,Kr/UFF-v1,300,synthetic-analytical,langmuir-v1,synthetic,not_applicable-neutral-Kr,not_included-lennard-jones-only,absolute,available-site,1e-9,1e-11,2e-9,2e-11,0
+Kr_350K,langmuir.csv,synthetic-langmuir,Kr/UFF-v1,350,synthetic-analytical,langmuir-v1,synthetic,not_applicable-neutral-Kr,not_included-lennard-jones-only,absolute,lattice-gas-mean-field,1.2e-9,1.2e-11,2.2e-9,2.2e-11,2

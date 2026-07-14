@@ -2,6 +2,7 @@
 #define CUBE_PARSER_H
 
 #include "types.h"
+#include "grid_geometry.h"
 #include <string>
 #include <vector>
 #include <array>
@@ -12,7 +13,8 @@ public:
     static bool parse(const std::string& filename, int energy_unit,
                      std::array<int, 3>& ngrid,
                      std::array<double, 3>& grid_size,
-                     std::vector<std::vector<double>>& pot_data);
+                     std::vector<std::vector<double>>& pot_data,
+                     GridGeometry* geometry = nullptr);
     
 private:
     // Convert energy units

@@ -1,0 +1,13 @@
+1             % Energy unit: kJ/mol
+1             % number of temperatures
+300
+1             % Run kMC
+0             % Plot MSD
+100           % kMC steps
+10            % Print every
+2             % Number of runs
+1             % particles
+1             % per tunnel
+6.941e-3      % particle mass
+1             % Energy step kJ/mol
+4             % Energy cutoff kJ/mol

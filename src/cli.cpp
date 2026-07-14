@@ -1,0 +1,161 @@
+#include "cli.h"
+
+#include "legacy_analyze.h"
+
+#include <ostream>
+#include <string>
+#include <string_view>
+
+namespace {
+
+constexpr std::string_view kVersion = "2.0.0-dev";
+
+void print_global_help(std::ostream& out) {
+    out << "sTuTraSt " << kVersion << "\n"
+        << "Usage:\n"
+        << "  tutrast                         Run the legacy analysis workflow\n"
+        << "  tutrast analyze                 Run the legacy analysis workflow\n"
+        << "  tutrast path [options]          Extract periodic curved paths\n"
+        << "  tutrast diffusion [options]     Solve a periodic Markov network\n"
+        << "  tutrast ensemble [options]      Analyze flexible conformers\n\n"
+        << "Commands:\n"
+        << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
+        << "  path         TS-constrained periodic minimax path extraction\n"
+        << "  diffusion    Deterministic diffusion tensor and optional kMC validation\n"
+        << "  ensemble     Independent conformer analysis and switching limits\n\n"
+        << "Run 'tutrast <command> --help' for command-specific options.\n";
+}
+
+void print_analyze_help(std::ostream& out) {
+    out << "Usage: tutrast analyze\n\n"
+        << "Runs the compatibility analysis using input.param and grid.cube in the\n"
+        << "current directory. No new-mode options are accepted.\n";
+}
+
+void print_path_help(std::ostream& out) {
+    out << "Usage: tutrast path [options]\n\n"
+        << "Required input selectors:\n"
+        << "  --grid <grid.cube>\n"
+        << "  --basis <basis.dat>\n"
+        << "  --ts <TS_data.out>\n"
+        << "  --processes <processes_T.dat>\n"
+        << "  --ts-group <id> | --from-basin <id> --to-basin <id> | --all-processes\n\n"
+        << "Search and validation:\n"
+        << "  --neighbors <6|18|26>            Default: 26\n"
+        << "  --metric <minimax|lexicographic>\n"
+        << "  --k-paths <integer>\n"
+        << "  --energy-cutoff <value>\n"
+        << "  --hard-mask-energy <value>\n"
+        << "  --edge-sampling-spacing <angstrom>\n"
+        << "  --coarse-factor <integer>\n"
+        << "  --refine-radius <angstrom>\n"
+        << "  --smooth <none|energy-aware-spline>\n"
+        << "  --smooth-tolerance <kJ/mol>\n"
+        << "  --frames <20..200>\n\n"
+        << "Framework-aware export:\n"
+        << "  --framework <framework.cif>\n"
+        << "  --probe <Xe|Kr|custom>\n"
+        << "  --probe-label <string>\n"
+        << "  --align-selection <file-or-indices>\n"
+        << "  --displace-selection <file-or-indices>\n"
+        << "  --output-prefix <path>\n";
+}
+
+void print_diffusion_help(std::ostream& out) {
+    out << "Usage: tutrast diffusion [options]\n\n"
+        << "  --network <network.json|processes_T.dat>\n"
+        << "  --cell <cell.json>\n"
+        << "  --temperature <K>\n"
+        << "  --detailed-balance-tol <value>\n"
+        << "  --kappa-global <value>\n"
+        << "  --kappa-file <edge_kappa.csv>\n"
+        << "  --validate-with-kmc\n"
+        << "  --seed <integer>\n"
+        << "  --output-prefix <path>\n";
+}
+
+void print_ensemble_help(std::ostream& out) {
+    out << "Usage: tutrast ensemble [options]\n\n"
+        << "  --manifest <manifest.csv>\n"
+        << "  --probe <Kr|Xe>\n"
+        << "  --all-processes\n"
+        << "  --k-paths <integer>\n"
+        << "  --normalize-weights\n"
+        << "  --topology-cluster\n"
+        << "  --output-prefix <path>\n";
+}
+
+bool is_help(std::string_view value) {
+    return value == "-h" || value == "--help";
+}
+
+int unavailable(std::string_view command, std::ostream& err) {
+    err << "Error: the '" << command
+        << "' command is registered but its implementation gate is not complete. "
+        << "No files were written.\n";
+    return 2;
+}
+
+}  // namespace
+
+int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream& err) {
+    if (argc == 1) {
+        return run_legacy_analyze();
+    }
+
+    const std::string_view command(argv[1]);
+    if (is_help(command)) {
+        if (argc != 2) {
+            err << "Error: global help accepts no additional arguments.\n";
+            return 2;
+        }
+        print_global_help(out);
+        return 0;
+    }
+    if (command == "--version") {
+        if (argc != 2) {
+            err << "Error: --version accepts no additional arguments.\n";
+            return 2;
+        }
+        out << "sTuTraSt " << kVersion << "\n";
+        return 0;
+    }
+
+    if (command == "analyze") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_analyze_help(out);
+            return 0;
+        }
+        if (argc != 2) {
+            err << "Error: 'analyze' currently accepts no options; it uses input.param "
+                << "and grid.cube in the current directory.\n";
+            return 2;
+        }
+        return run_legacy_analyze();
+    }
+    if (command == "path") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_path_help(out);
+            return 0;
+        }
+        return unavailable(command, err);
+    }
+    if (command == "diffusion") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_diffusion_help(out);
+            return 0;
+        }
+        return unavailable(command, err);
+    }
+    if (command == "ensemble") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_ensemble_help(out);
+            return 0;
+        }
+        return unavailable(command, err);
+    }
+
+    err << "Error: unknown command '" << command
+        << "'. Expected analyze, path, diffusion, or ensemble.\n";
+    return 2;
+}

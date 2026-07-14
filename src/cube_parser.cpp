@@ -4,6 +4,8 @@
 #include <sstream>
 #include <cmath>
 #include <algorithm>
+#include <exception>
+#include <limits>
 
 double CubeParser::convert_energy(double energy, int from_unit) {
     // Convert to kJ/mol
@@ -30,7 +32,8 @@ double CubeParser::convert_energy(double energy, int from_unit) {
 bool CubeParser::parse(const std::string& filename, int energy_unit,
                       std::array<int, 3>& ngrid,
                       std::array<double, 3>& grid_size,
-                      std::vector<std::vector<double>>& pot_data) {
+                      std::vector<std::vector<double>>& pot_data,
+                      GridGeometry* geometry) {
     std::ifstream file(filename);
     
     if (!file.is_open()) {
@@ -58,6 +61,12 @@ bool CubeParser::parse(const std::string& filename, int energy_unit,
     file >> nx >> vx1 >> vy1 >> vz1;
     file >> ny >> vx2 >> vy2 >> vz2;
     file >> nz >> vx3 >> vy3 >> vz3;
+
+    if (geometry != nullptr && (n_atoms < 0 || nx <= 0 || ny <= 0 || nz <= 0)) {
+        std::cerr << "Error: path-mode cube parsing does not support orbital cubes "
+                  << "or non-positive grid counts" << std::endl;
+        return false;
+    }
     
     // Consume the trailing newline after grid dimensions
     std::getline(file, line);
@@ -71,6 +80,21 @@ bool CubeParser::parse(const std::string& filename, int energy_unit,
     grid_size[0] = std::sqrt(vx1 * vx1 + vy1 * vy1 + vz1 * vz1) * BOHR_TO_ANGSTROM;
     grid_size[1] = std::sqrt(vx2 * vx2 + vy2 * vy2 + vz2 * vz2) * BOHR_TO_ANGSTROM;
     grid_size[2] = std::sqrt(vx3 * vx3 + vy3 * vy3 + vz3 * vz3) * BOHR_TO_ANGSTROM;
+
+    if (geometry != nullptr) {
+        try {
+            *geometry = GridGeometry::create(
+                ngrid,
+                {ox * BOHR_TO_ANGSTROM, oy * BOHR_TO_ANGSTROM, oz * BOHR_TO_ANGSTROM},
+                {{{vx1 * BOHR_TO_ANGSTROM, vy1 * BOHR_TO_ANGSTROM, vz1 * BOHR_TO_ANGSTROM},
+                  {vx2 * BOHR_TO_ANGSTROM, vy2 * BOHR_TO_ANGSTROM, vz2 * BOHR_TO_ANGSTROM},
+                  {vx3 * BOHR_TO_ANGSTROM, vy3 * BOHR_TO_ANGSTROM, vz3 * BOHR_TO_ANGSTROM}}},
+                energy_unit);
+        } catch (const std::exception& error) {
+            std::cerr << "Error: invalid cube geometry: " << error.what() << std::endl;
+            return false;
+        }
+    }
     
     // Skip atom lines
     for (int i = 0; i < std::abs(n_atoms); i++) {
@@ -96,9 +120,25 @@ bool CubeParser::parse(const std::string& filename, int energy_unit,
     // Match MATLAB cube2xsfdat.m exactly:
     // shift_cube_data = (cube_data - min(cube_data)) * conv2kJmol
     // We already converted units while reading, so subtract the converted minimum here.
-    double min_raw = *std::min_element(raw_values.begin(), raw_values.end());
+    double min_raw = 0.0;
+    if (geometry == nullptr) {
+        min_raw = *std::min_element(raw_values.begin(), raw_values.end());
+    } else {
+        min_raw = std::numeric_limits<double>::infinity();
+        for (double raw_value : raw_values) {
+            if (std::isfinite(raw_value)) {
+                min_raw = std::min(min_raw, raw_value);
+            }
+        }
+        if (!std::isfinite(min_raw)) {
+            std::cerr << "Error: cube contains no finite potential values" << std::endl;
+            return false;
+        }
+    }
     for (auto& v : raw_values) {
-        v -= min_raw;
+        if (geometry == nullptr || std::isfinite(v)) {
+            v -= min_raw;
+        }
     }
 
     // Match MATLAB cube2xsfdat.m exactly:

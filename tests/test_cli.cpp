@@ -1,0 +1,65 @@
+#include "cli.h"
+
+#include <cstdlib>
+#include <initializer_list>
+#include <sstream>
+#include <string>
+#include <vector>
+
+int run_legacy_analyze() {
+    return 37;
+}
+
+namespace {
+
+void require(bool condition) {
+    if (!condition) {
+        std::abort();
+    }
+}
+
+int dispatch(std::initializer_list<const char*> arguments,
+             std::string& standard_output,
+             std::string& standard_error) {
+    std::vector<char*> argv;
+    argv.reserve(arguments.size());
+    for (const char* argument : arguments) {
+        argv.push_back(const_cast<char*>(argument));
+    }
+    std::ostringstream out;
+    std::ostringstream err;
+    const int status = dispatch_command_line(
+        static_cast<int>(argv.size()), argv.data(), out, err);
+    standard_output = out.str();
+    standard_error = err.str();
+    return status;
+}
+
+}  // namespace
+
+int main() {
+    std::string out;
+    std::string err;
+
+    require(dispatch({"tutrast"}, out, err) == 37);
+    require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "--help"}, out, err) == 0);
+    require(out.find("tutrast path") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "path", "--help"}, out, err) == 0);
+    require(out.find("--hard-mask-energy") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "unknown"}, out, err) == 2);
+    require(out.empty());
+    require(err.find("unknown command") != std::string::npos);
+
+    require(dispatch({"tutrast", "path"}, out, err) == 2);
+    require(out.empty());
+    require(err.find("No files were written") != std::string::npos);
+
+    return 0;
+}

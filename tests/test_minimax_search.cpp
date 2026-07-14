@@ -1,0 +1,100 @@
+#include "minimax_search.h"
+
+#include <cmath>
+#include <cstdlib>
+#include <limits>
+#include <vector>
+
+namespace {
+
+void require(bool condition) {
+    if (!condition) {
+        std::abort();
+    }
+}
+
+void require_close(double actual, double expected, double tolerance = 1.0e-10) {
+    require(std::abs(actual - expected) <= tolerance);
+}
+
+GridGeometry orthogonal_geometry(std::array<int, 3> dimensions) {
+    return GridGeometry::create(dimensions, {0.0, 0.0, 0.0},
+                                {{{1.0, 0.0, 0.0},
+                                  {0.0, 1.0, 0.0},
+                                  {0.0, 0.0, 1.0}}}, 1);
+}
+
+std::size_t index(int x, int y, int z, const std::array<int, 3>& dimensions) {
+    return static_cast<std::size_t>(x + dimensions[0] * (y + dimensions[1] * z));
+}
+
+}  // namespace
+
+int main() {
+    {
+        const std::array<int, 3> dimensions = {5, 3, 1};
+        std::vector<double> energies(15, 100.0);
+        for (int x = 0; x < 5; ++x) {
+            energies[index(x, 1, 0, dimensions)] = static_cast<double>(x);
+        }
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        const DiscretePath path = minimax_search(
+            graph, graph.encode(0, 1, 0), {graph.encode(4, 1, 0)}, PathMetric::Minimax);
+        require(path.found);
+        require(path.nodes.size() == 2);  // periodic nearest image: x=0 -> x=4
+        require(path.images.back().a == -1);
+        require_close(path.cost.maximum_energy_kjmol, 4.0);
+    }
+
+    {
+        // A short central route has barrier 9; the longer U-shaped route has barrier 4.
+        const std::array<int, 3> dimensions = {7, 5, 1};
+        std::vector<double> energies(35, 100.0);
+        for (int x = 1; x <= 5; ++x) {
+            energies[index(x, 2, 0, dimensions)] = (x == 3 ? 9.0 : 0.0);
+            energies[index(x, 1, 0, dimensions)] = 4.0;
+        }
+        energies[index(1, 2, 0, dimensions)] = 0.0;
+        energies[index(5, 2, 0, dimensions)] = 0.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        const DiscretePath path = minimax_search(
+            graph, graph.encode(1, 2, 0), {graph.encode(5, 2, 0)});
+        require(path.found);
+        require_close(path.cost.maximum_energy_kjmol, 4.0);
+        require(path.nodes.size() >= 7);
+    }
+
+    {
+        // Diagonal endpoints are open, but trilinear edge samples see the hard corners.
+        const std::array<int, 3> dimensions = {3, 3, 1};
+        std::vector<double> energies(9, 100.0);
+        energies[index(0, 0, 0, dimensions)] = 0.0;
+        energies[index(1, 1, 0, dimensions)] = 0.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::TwentySix, 10.0, 0.2});
+        const DiscretePath path = minimax_search(
+            graph, graph.encode(0, 0, 0), {graph.encode(1, 1, 0)});
+        require(!path.found);
+    }
+
+    {
+        const GridGeometry skewed = GridGeometry::create(
+            {2, 2, 2}, {0.0, 0.0, 0.0},
+            {{{1.0, 0.0, 0.0}, {0.5, 1.0, 0.0}, {0.0, 0.0, 2.0}}}, 1);
+        PotentialGrid grid(skewed, std::vector<double>(8, 0.0));
+        PathGraph graph(grid, {NeighborConnectivity::TwentySix, 1.0, 0.1});
+        const auto edges = graph.neighbors(graph.encode(0, 0, 0));
+        bool found = false;
+        for (const auto& edge : edges) {
+            if (edge.offset == std::array<int, 3>{1, 1, 0}) {
+                require_close(edge.cartesian_length_angstrom, std::sqrt(3.25));
+                found = true;
+            }
+        }
+        require(found);
+    }
+
+    return 0;
+}

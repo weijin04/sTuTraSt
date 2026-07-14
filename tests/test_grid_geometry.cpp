@@ -1,0 +1,101 @@
+#include "cube_parser.h"
+#include "grid.h"
+#include "grid_geometry.h"
+#include "potential_grid.h"
+
+#include <array>
+#include <cmath>
+#include <cstdlib>
+#include <vector>
+#include <limits>
+
+namespace {
+
+void require(bool condition) {
+    if (!condition) {
+        std::abort();
+    }
+}
+
+void require_close(double actual, double expected, double tolerance = 1.0e-11) {
+    require(std::abs(actual - expected) <= tolerance);
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    require(argc == 2);
+    const GridGeometry geometry = GridGeometry::create(
+        {4, 5, 6},
+        {0.25, -0.5, 1.0},
+        {{{1.0, 0.0, 0.0}, {0.2, 2.0, 0.0}, {0.1, 0.3, 3.0}}},
+        1);
+
+    require_close(geometry.cell_matrix_angstrom[0][0], 4.0);
+    require_close(geometry.cell_matrix_angstrom[0][1], 1.0);
+    require_close(geometry.cell_matrix_angstrom[1][2], 1.8);
+    require_close(geometry.voxel_volume_angstrom3, 6.0);
+    require_close(geometry.cell_volume_angstrom3, 720.0);
+    require_close(geometry.voxel_face_areas_angstrom2[0],
+                  std::sqrt(36.3796));
+    require_close(geometry.cell_face_areas_angstrom2[2], 40.0);
+
+    const Vector3d fractional{1.25, -0.2, 2.5};
+    const Vector3d cartesian = geometry.fractional_to_cartesian(fractional);
+    const Vector3d round_trip = geometry.cartesian_to_fractional(cartesian);
+    require_close(round_trip.x, fractional.x);
+    require_close(round_trip.y, fractional.y);
+    require_close(round_trip.z, fractional.z);
+
+    const WrappedFractional wrapped = geometry.wrap_fractional(fractional);
+    require_close(wrapped.wrapped.x, 0.25);
+    require_close(wrapped.wrapped.y, 0.8);
+    require_close(wrapped.wrapped.z, 0.5);
+    require(wrapped.image.a == 1 && wrapped.image.b == -1 && wrapped.image.c == 2);
+
+    Grid grid({2, 2, 2});
+    std::vector<std::vector<double>> values = {{0.0, 1.0, 2.0, 3.0, 4.0, 5.0},
+                                               {6.0, 7.0}};
+    grid.initialize(values, 1.0, 100.0);
+    // Legacy initialization maps the finite maximum (7) to 10*cutoff.
+    require_close(grid.interpolated_energy({0.5, 0.5, 0.5}), 127.625);
+    require_close(grid.interpolated_energy({-0.5, 0.5, 0.5}), 127.625);
+
+    std::array<int, 3> parsed_dimensions = {};
+    std::array<double, 3> parsed_spacing = {};
+    std::vector<std::vector<double>> parsed_values;
+    GridGeometry parsed_geometry;
+    require(CubeParser::parse(argv[1], 1, parsed_dimensions, parsed_spacing,
+                              parsed_values, &parsed_geometry));
+    require(parsed_dimensions == std::array<int, 3>{4, 4, 4});
+    require_close(parsed_geometry.origin_angstrom.x, 0.0);
+    require_close(parsed_geometry.voxel_vectors_angstrom[0].x, 0.529177249);
+    require_close(parsed_geometry.cell_matrix_angstrom[0][0], 4.0 * 0.529177249);
+    require_close(parsed_geometry.voxel_volume_angstrom3,
+                  std::pow(0.529177249, 3));
+    require(parsed_geometry.declared_energy_unit == 1);
+    require(parsed_geometry.internal_energy_unit == "kJ/mol");
+
+    std::vector<double> hard_values(8, 0.0);
+    hard_values[1] = 8.0;
+    hard_values[2] = std::numeric_limits<double>::infinity();
+    hard_values[3] = -9999.0;
+    std::vector<std::uint8_t> mask(8, 1);
+    mask[4] = 0;
+    PotentialGrid potential(
+        GridGeometry::create({2, 2, 2}, {0.0, 0.0, 0.0},
+                             {{{1.0, 0.0, 0.0},
+                               {0.0, 1.0, 0.0},
+                               {0.0, 0.0, 1.0}}}, 1),
+        hard_values, {-9999.0}, mask);
+    require(potential.node_accessible(0, 0, 0, 5.0));
+    require(!potential.node_accessible(1, 0, 0, 5.0));
+    require(!potential.node_accessible(0, 1, 0, 100.0));
+    require(!potential.node_accessible(1, 1, 0, 100.0));
+    require(!potential.node_accessible(0, 0, 1, 100.0));
+    require(potential.interpolate({0.0, 0.0, 0.0}, 5.0).accessible);
+    require(!potential.interpolate({0.5, 0.0, 0.0}, 3.0).accessible);
+    require(!potential.interpolate({0.0, 0.5, 0.0}, 100.0).accessible);
+
+    return 0;
+}

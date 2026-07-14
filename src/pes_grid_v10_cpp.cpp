@@ -37,7 +37,6 @@ struct Vec3 {
 };
 
 Vec3 operator+(const Vec3& a, const Vec3& b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
-Vec3 operator-(const Vec3& a, const Vec3& b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
 Vec3 operator*(const Vec3& a, double s) { return {a.x * s, a.y * s, a.z * s}; }
 
 double dot(const Vec3& a, const Vec3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
@@ -1140,7 +1139,9 @@ int main(int argc, char** argv) {
 
         std::cout << "Calculating on " << n_threads << " threads...\n";
 
+#ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic, 256)
+#endif
         for (std::int64_t i = 0; i < static_cast<std::int64_t>(total_points); ++i) {
             const Vec3 p = point_from_linear_index(static_cast<std::size_t>(i), nx, ny, nz, st.lattice);
             grid[static_cast<std::size_t>(i)] = calc->potential_at(p);

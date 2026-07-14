@@ -22,6 +22,7 @@ public:
     
     double energy_at(int x, int y, int z) const;
     int level_at(int x, int y, int z) const;
+    double interpolated_energy(const std::array<double, 3>& grid_coordinate) const;
     
     int16_t& minID_L(int x, int y, int z);
     int16_t minID_L(int x, int y, int z) const;

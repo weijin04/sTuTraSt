@@ -133,6 +133,37 @@ int Grid::level_at(int x, int y, int z) const {
     return level_matrix_[index(x, y, z)];
 }
 
+double Grid::interpolated_energy(const std::array<double, 3>& coordinate) const {
+    std::array<int, 3> lower = {};
+    std::array<double, 3> fraction = {};
+    for (int axis = 0; axis < 3; ++axis) {
+        const double base = std::floor(coordinate[axis]);
+        lower[axis] = static_cast<int>(base);
+        fraction[axis] = coordinate[axis] - base;
+    }
+
+    auto wrap = [](int value, int dimension) {
+        const int remainder = value % dimension;
+        return remainder < 0 ? remainder + dimension : remainder;
+    };
+
+    double result = 0.0;
+    for (int dz = 0; dz <= 1; ++dz) {
+        const double wz = dz == 0 ? 1.0 - fraction[2] : fraction[2];
+        for (int dy = 0; dy <= 1; ++dy) {
+            const double wy = dy == 0 ? 1.0 - fraction[1] : fraction[1];
+            for (int dx = 0; dx <= 1; ++dx) {
+                const double wx = dx == 0 ? 1.0 - fraction[0] : fraction[0];
+                result += wx * wy * wz * energy_at(
+                    wrap(lower[0] + dx, dims_[0]),
+                    wrap(lower[1] + dy, dims_[1]),
+                    wrap(lower[2] + dz, dims_[2]));
+            }
+        }
+    }
+    return result;
+}
+
 int16_t& Grid::minID_L(int x, int y, int z) {
     return minID_L_matrix_[index(x, y, z)];
 }

@@ -9,7 +9,7 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-set(TUTRAST_ARCH_FLAGS "-march=znver4 -mtune=znver4" CACHE STRING "Architecture tuning flags")
+set(TUTRAST_ARCH_FLAGS "" CACHE STRING "Optional architecture tuning flags")
 separate_arguments(TUTRAST_ARCH_FLAG_LIST NATIVE_COMMAND "${TUTRAST_ARCH_FLAGS}")
 
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -27,10 +27,19 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     endif()
 endif()
 
-find_package(OpenMP)
+option(TUTRAST_ENABLE_OPENMP "Enable OpenMP where supported" ON)
+if(TUTRAST_ENABLE_OPENMP)
+    find_package(OpenMP)
+endif()
 
 set(SOURCES
     src/main.cpp
+    src/cli.cpp
+    src/legacy_analyze.cpp
+    src/grid_geometry.cpp
+    src/potential_grid.cpp
+    src/path_graph.cpp
+    src/minimax_search.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -55,6 +64,13 @@ set(HEADERS
     include/kmc.h
     include/types.h
     include/matrix_utils.h
+    include/cli.h
+    include/legacy_analyze.h
+    include/grid_geometry.h
+    include/potential_grid.h
+    include/provenance.h
+    include/path_graph.h
+    include/minimax_search.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -69,3 +85,51 @@ if(OpenMP_CXX_FOUND)
 endif()
 
 install(TARGETS tutrast DESTINATION bin)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(test_cli tests/test_cli.cpp src/cli.cpp)
+    target_include_directories(test_cli PRIVATE include)
+    add_test(NAME cli_dispatch COMMAND test_cli)
+
+    add_executable(test_minimax_search
+        tests/test_minimax_search.cpp
+        src/grid_geometry.cpp
+        src/potential_grid.cpp
+        src/path_graph.cpp
+        src/minimax_search.cpp
+    )
+    target_include_directories(test_minimax_search PRIVATE include)
+    add_test(NAME minimax_search COMMAND test_minimax_search)
+
+    add_executable(test_grid_geometry
+        tests/test_grid_geometry.cpp
+        src/grid_geometry.cpp
+        src/grid.cpp
+        src/cube_parser.cpp
+        src/potential_grid.cpp
+    )
+    target_include_directories(test_grid_geometry PRIVATE include)
+    add_test(
+        NAME grid_geometry
+        COMMAND test_grid_geometry
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke/grid.cube
+    )
+
+    add_test(
+        NAME cli_help_side_effect_free
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-help
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/check_help_side_effect_free.cmake
+    )
+
+    add_test(
+        NAME legacy_output_regression
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-legacy-regression
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_legacy_regression.cmake
+    )
+endif()

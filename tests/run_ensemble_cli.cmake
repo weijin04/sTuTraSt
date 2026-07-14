@@ -23,10 +23,18 @@ file(WRITE "${TEST_ROOT}/manifest.csv"
     "conformer_id,structure_file,grid_file,weight,temperature,network_states_file,network_edges_file,cell_file\n"
     "a,a.cif,a.cube,0.25,300,a_states.csv,a_edges.csv,cell.dat\n"
     "b,b.cif,b.cube,0.75,300,b_states.csv,b_edges.csv,cell.dat\n")
+file(WRITE "${TEST_ROOT}/switch.csv"
+    "edge_id,from_conformer,to_conformer,temperature,rate_per_s\n"
+    "ab,a,b,300,3\nba,b,a,300,1\n")
+file(WRITE "${TEST_ROOT}/mapping.csv"
+    "from_conformer,to_conformer,from_state,to_state\n"
+    "a,b,s0,s0\nb,a,s0,s0\n")
 execute_process(
     COMMAND "${TUTRAST_EXE}" ensemble
         --manifest "${TEST_ROOT}/manifest.csv"
         --probe Kr
+        --switching-rates "${TEST_ROOT}/switch.csv"
+        --basin-mapping "${TEST_ROOT}/mapping.csv"
         --output-prefix "${TEST_ROOT}/result"
     RESULT_VARIABLE status
     OUTPUT_VARIABLE output
@@ -35,7 +43,8 @@ execute_process(
 if(NOT status EQUAL 0)
     message(FATAL_ERROR "ensemble CLI failed: ${error}")
 endif()
-foreach(suffix conformer_diffusion.csv conformer_provenance.csv ensemble_diffusion.json)
+foreach(suffix conformer_diffusion.csv conformer_provenance.csv ensemble_diffusion.json
+               joint_conformer_diffusion.json joint_network_states.csv joint_network_edges.csv)
     if(NOT EXISTS "${TEST_ROOT}/result_${suffix}")
         message(FATAL_ERROR "missing ensemble output ${suffix}")
     endif()

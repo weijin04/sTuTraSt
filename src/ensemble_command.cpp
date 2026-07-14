@@ -3,6 +3,7 @@
 #include "ensemble_analysis.h"
 #include "ensemble_manifest.h"
 #include "ensemble_topology.h"
+#include "conformer_network.h"
 #include "path_command.h"
 #include "path_io.h"
 
@@ -20,6 +21,8 @@ struct Options {
     std::string manifest;
     std::string probe;
     std::string output_prefix = "ensemble";
+    std::string switching_rates;
+    std::string basin_mapping;
     int k_paths = 1;
     bool all_processes = false;
     bool normalize_weights = false;
@@ -49,6 +52,8 @@ Options parse_options(int argc, char** argv) {
         if (option == "--manifest") options.manifest = value();
         else if (option == "--probe") options.probe = value();
         else if (option == "--output-prefix") options.output_prefix = value();
+        else if (option == "--switching-rates") options.switching_rates = value();
+        else if (option == "--basin-mapping") options.basin_mapping = value();
         else if (option == "--k-paths") options.k_paths = positive_integer(value(), option);
         else if (option == "--all-processes") options.all_processes = true;
         else if (option == "--normalize-weights") options.normalize_weights = true;
@@ -63,6 +68,9 @@ Options parse_options(int argc, char** argv) {
     }
     if (options.topology_cluster && !options.all_processes) {
         throw std::invalid_argument("--topology-cluster requires --all-processes");
+    }
+    if (options.switching_rates.empty() != options.basin_mapping.empty()) {
+        throw std::invalid_argument("--switching-rates and --basin-mapping must be supplied together");
     }
     return options;
 }
@@ -120,6 +128,10 @@ int run_ensemble_command(int argc, char** argv, std::ostream& out, std::ostream&
             }
         }
         const EnsembleDiffusionResult result = analyze_ensemble_networks(manifest, options.probe);
+        const std::vector<JointConformerDiffusionResult> joint = options.switching_rates.empty()
+            ? std::vector<JointConformerDiffusionResult>{}
+            : solve_joint_conformer_networks(
+                result, options.switching_rates, options.basin_mapping);
         const std::filesystem::path output_parent =
             std::filesystem::path(options.output_prefix).parent_path();
         if (!output_parent.empty()) std::filesystem::create_directories(output_parent);
@@ -162,6 +174,7 @@ int run_ensemble_command(int argc, char** argv, std::ostream& out, std::ostream&
                 << ", paths=" << topology.paths.size() << "\n";
         }
         write_ensemble_diffusion_outputs(options.output_prefix, result);
+        if (!joint.empty()) write_joint_conformer_outputs(options.output_prefix, joint);
         out << "Ensemble analyzed independently: conformers=" << result.conformers.size()
             << ", temperatures=" << result.temperatures.size()
             << ", probe=" << result.probe << "\n";

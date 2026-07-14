@@ -101,6 +101,8 @@ void print_ensemble_help(std::ostream& out) {
         << "  --k-paths <integer>\n"
         << "  --normalize-weights\n"
         << "  --topology-cluster\n"
+        << "  --switching-rates <conformer_rates.csv>\n"
+        << "  --basin-mapping <basin_mapping.csv>\n"
         << "  --output-prefix <path>\n";
 }
 

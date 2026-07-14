@@ -63,6 +63,7 @@ set(SOURCES
     src/ensemble_analysis.cpp
     src/ensemble_command.cpp
     src/ensemble_topology.cpp
+    src/conformer_network.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -116,6 +117,7 @@ set(HEADERS
     include/ensemble_analysis.h
     include/ensemble_command.h
     include/ensemble_topology.h
+    include/conformer_network.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -295,6 +297,16 @@ if(BUILD_TESTING)
     target_include_directories(test_ensemble_topology PRIVATE include)
     add_test(NAME ensemble_topology COMMAND test_ensemble_topology
         ${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-topology.csv)
+
+    add_executable(test_conformer_network
+        tests/test_conformer_network.cpp
+        src/grid_geometry.cpp
+        src/markov_diffusion.cpp
+        src/conformer_network.cpp
+    )
+    target_include_directories(test_conformer_network PRIVATE include)
+    add_test(NAME conformer_network COMMAND test_conformer_network
+        ${CMAKE_CURRENT_BINARY_DIR}/test-conformer-network)
 
     add_test(
         NAME ensemble_cli_smoke

@@ -56,5 +56,11 @@ unwrapped-shape Hausdorff distance, overlap, length, and barrier position.
 `*_topology_assignments.csv` records every decision feature;
 `*_topology_clusters.csv` reports conformer fraction, weighted/open
 probability, barrier distribution, mean rate, and weighted 95% rate interval.
-Explicit coupled `(conformer, basin)` switching networks remain a separate
-gate.
+When conformer kinetics are known, add `--switching-rates` and
+`--basin-mapping`. The first CSV contains `edge_id`, `from_conformer`,
+`to_conformer`, `temperature`, and `rate_per_s`; the second maps every source
+state with `from_conformer,to_conformer,from_state,to_state`. The resulting
+`*_joint_conformer_diffusion.json` reports the full `(conformer, basin)` CTMC,
+detailed-balance residual, and diffusion tensor. Missing/ambiguous mappings,
+non-unit weights, inconsistent cells, or a nonstationary supplied switching
+model fail explicitly.

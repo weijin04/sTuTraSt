@@ -4,6 +4,7 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <stdexcept>
 
@@ -53,6 +54,31 @@ int main() {
         collision_rejected = true;
     }
     require(collision_rejected);
+    store_immutable_cache_artifacts(root.string(), first.cache_key, {
+        {"_path.csv", "frame,data\n0,1\n"},
+        {"_path.svg", "<svg/>\n"}});
+    const std::vector<CachedArtifact> artifacts
+        = load_cache_artifacts(root.string(), first.cache_key);
+    require(artifacts.size() == 2);
+    require(artifacts[0].suffix == "_path.csv");
+    require(artifacts[0].payload == "frame,data\n0,1\n");
+    require(artifacts[1].suffix == "_path.svg");
+    bool artifact_mutation_rejected = false;
+    try {
+        store_immutable_cache_artifacts(root.string(), first.cache_key, {
+            {"_path.csv", "changed\n"}, {"_path.svg", "<svg/>\n"}});
+    } catch (const std::runtime_error&) {
+        artifact_mutation_rejected = true;
+    }
+    require(artifact_mutation_rejected);
+    bool unsafe_suffix_rejected = false;
+    try {
+        store_immutable_cache_artifacts(root.string(), first.cache_key, {
+            {"../escape", "payload"}});
+    } catch (const std::invalid_argument&) {
+        unsafe_suffix_rejected = true;
+    }
+    require(unsafe_suffix_rejected);
     std::filesystem::remove_all(root);
     return 0;
 }

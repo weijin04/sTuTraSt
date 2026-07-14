@@ -5,7 +5,7 @@ endif()
 file(REMOVE_RECURSE "${TEST_ROOT}")
 file(MAKE_DIRECTORY "${TEST_ROOT}")
 
-foreach(help_args "--help" "path;--help" "diffusion;--help" "ensemble;--help")
+foreach(help_args "--help" "pes-grid;--help" "path;--help" "diffusion;--help" "ensemble;--help")
     execute_process(
         COMMAND "${TUTRAST_EXE}" ${help_args}
         WORKING_DIRECTORY "${TEST_ROOT}"

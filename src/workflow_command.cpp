@@ -5,6 +5,7 @@
 #include "sha256.h"
 #include "workflow_cache.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <cstdlib>
 #include <fstream>
@@ -51,6 +52,7 @@ struct WorkflowTaskResult {
     int exit_code = 2;
     std::string cache_key;
     bool cache_hit = false;
+    std::size_t artifact_count = 0;
     std::string message;
     ComputationProvenance provenance;
     std::map<std::string, std::string> summary;
@@ -165,16 +167,21 @@ std::vector<std::string> read_arguments(const WorkflowTask& task) {
     std::vector<std::string> arguments;
     std::string line;
     std::string previous;
+    std::size_t token_index = 0;
     while (std::getline(input, line)) {
         if (line.empty() || line[0] == '#') continue;
         std::string value = line;
-        if (!value.empty() && value[0] != '-' && !previous.empty()) {
+        if (task.command == "pes-grid" && token_index < 2
+            && !std::filesystem::path(value).is_absolute()) {
+            value = (base / value).lexically_normal().string();
+        } else if (!value.empty() && value[0] != '-' && !previous.empty()) {
             const std::filesystem::path relative = base / value;
             if (previous == "--output-prefix") value = relative.lexically_normal().string();
             else if (std::filesystem::exists(relative)) value = relative.lexically_normal().string();
         }
         arguments.push_back(value);
         previous = value;
+        ++token_index;
     }
     return arguments;
 }
@@ -189,12 +196,27 @@ CacheKeyInput make_cache_input(
     input.normalized_options["git_commit"] = TUTRAST_GIT_COMMIT;
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const std::string name = "argument_" + std::to_string(index);
-        if (index > 0 && arguments[index - 1] == "--output-prefix") {
+        if ((index > 0 && arguments[index - 1] == "--output-prefix")
+            || (task.command == "pes-grid" && index == 1)) {
             input.normalized_options[name] = "<output-prefix>";
         } else if (std::filesystem::is_regular_file(arguments[index])) {
             input.input_sha256[name] = sha256_file(arguments[index]);
         } else {
             input.normalized_options[name] = arguments[index];
+        }
+    }
+    if (task.command == "pes-grid" && !arguments.empty()) {
+        const std::filesystem::path cif(arguments.front());
+        const std::filesystem::path base = cif.parent_path().empty()
+            ? std::filesystem::path{"."} : cif.parent_path();
+        for (const std::string& filename : {
+                 std::string{"pseudo_atoms.def"},
+                 std::string{"force_field_mixing_rules.def"}}) {
+            std::filesystem::path path = base / filename;
+            if (!std::filesystem::is_regular_file(path)) path = filename;
+            if (std::filesystem::is_regular_file(path)) {
+                input.input_sha256["implicit_" + filename] = sha256_file(path.string());
+            }
         }
     }
     return input;
@@ -205,6 +227,65 @@ std::string read_all(const std::string& path) {
     if (!input) throw std::runtime_error("cannot read workflow result: " + path);
     return std::string(std::istreambuf_iterator<char>(input),
                        std::istreambuf_iterator<char>());
+}
+
+void write_all(const std::string& path, const std::string& value);
+
+std::string task_output_root(const WorkflowTask& task,
+                             const std::vector<std::string>& arguments) {
+    if (task.command == "pes-grid") {
+        return arguments.size() >= 2 ? arguments[1] : std::string{};
+    }
+    for (std::size_t index = 0; index + 1 < arguments.size(); ++index) {
+        if (arguments[index] == "--output-prefix") return arguments[index + 1];
+    }
+    return {};
+}
+
+std::vector<CachedArtifact> collect_task_artifacts(
+    const WorkflowTask& task,
+    const std::vector<std::string>& arguments) {
+    const std::string root = task_output_root(task, arguments);
+    if (root.empty()) return {};
+    std::vector<CachedArtifact> artifacts;
+    if (task.command == "pes-grid") {
+        for (const std::string& suffix : {std::string{}, std::string{".json"}}) {
+            const std::filesystem::path path = root + suffix;
+            if (std::filesystem::is_regular_file(path)) {
+                artifacts.push_back({suffix, read_all(path.string())});
+            }
+        }
+        return artifacts;
+    }
+    const std::filesystem::path root_path(root);
+    const std::filesystem::path directory = root_path.parent_path().empty()
+        ? std::filesystem::path{"."} : root_path.parent_path();
+    const std::string basename = root_path.filename().string();
+    if (!std::filesystem::is_directory(directory)) return {};
+    for (const auto& entry : std::filesystem::directory_iterator(directory)) {
+        if (!entry.is_regular_file()) continue;
+        const std::string filename = entry.path().filename().string();
+        if (filename.size() <= basename.size()
+            || filename.compare(0, basename.size(), basename) != 0
+            || filename[basename.size()] != '_') continue;
+        artifacts.push_back({filename.substr(basename.size()), read_all(entry.path().string())});
+    }
+    std::sort(artifacts.begin(), artifacts.end(),
+              [](const CachedArtifact& left, const CachedArtifact& right) {
+                  return left.suffix < right.suffix;
+              });
+    return artifacts;
+}
+
+void restore_task_artifacts(
+    const WorkflowTask& task,
+    const std::vector<std::string>& arguments,
+    const std::vector<CachedArtifact>& artifacts) {
+    const std::string root = task_output_root(task, arguments);
+    if (root.empty() && !artifacts.empty()) {
+        throw std::runtime_error("cached artifact bundle has no task output root");
+    }
+    for (const auto& artifact : artifacts) write_all(root + artifact.suffix, artifact.payload);
 }
 
 std::string number_after(const std::string& json, const std::string& marker) {
@@ -313,7 +394,7 @@ void write_summary(const Options& options,
     json << "{\n  \"schema_version\":1,\n  \"tasks\":[";
     csv << "task_id,structure_id,gas_or_mixture,temperature_K,pressure_Pa,composition,"
            "framework_model,flexibility_level,status,result_file,cache_key,cache_hit,"
-           "runtime_seconds,peak_rss_kib,barrier,D_self_infinite,D_self_loading,D_MS,"
+           "artifact_count,runtime_seconds,peak_rss_kib,barrier,D_self_infinite,D_self_loading,D_MS,"
            "D_transport,flux,alpha_adsorption,alpha_diffusion,alpha_flux,uncertainty,"
            "confidence_level,upgrade_required,upgrade_reason\n";
     html << "<!doctype html><html><head><meta charset=\"utf-8\"><title>sTuTraSt workflow</title>"
@@ -321,7 +402,7 @@ void write_summary(const Options& options,
             "th,td{border:1px solid #ccc;padding:.35rem}</style></head><body>"
             "<h1>sTuTraSt workflow report</h1><table><tr><th>Task</th><th>Stage</th>"
             "<th>Structure</th><th>Gas/mixture</th><th>Status</th><th>Cache</th>"
-            "<th>Wall s</th><th>Message</th></tr>";
+            "<th>Artifacts</th><th>Wall s</th><th>Message</th></tr>";
     for (std::size_t index = 0; index < results.size(); ++index) {
         if (index != 0) json << ',';
         const auto& result = results[index];
@@ -332,6 +413,7 @@ void write_summary(const Options& options,
              << ",\"result_file\":"; json_string(json, result.task.result_file);
         json << ",\"cache_key\":"; json_string(json, result.cache_key);
         json << ",\"cache_hit\":" << (result.cache_hit ? "true" : "false")
+             << ",\"artifact_count\":" << result.artifact_count
              << ",\"wall_seconds\":" << result.provenance.wall_seconds
              << ",\"cpu_seconds\":" << result.provenance.cpu_seconds
              << ",\"peak_rss_kib\":" << result.provenance.peak_rss_kib
@@ -344,7 +426,8 @@ void write_summary(const Options& options,
             << result.task.framework_model << ',' << result.task.flexibility_level << ','
             << result.status << ',' << result.task.result_file << ',' << result.cache_key << ','
             << (result.cache_hit ? "true" : "false") << ','
-            << result.provenance.wall_seconds << ',' << result.provenance.peak_rss_kib;
+            << result.artifact_count << ',' << result.provenance.wall_seconds << ','
+            << result.provenance.peak_rss_kib;
         for (const char* field : {
                  "barrier", "D_self_infinite", "D_self_loading", "D_MS",
                  "D_transport", "flux", "alpha_adsorption", "alpha_diffusion",
@@ -359,6 +442,7 @@ void write_summary(const Options& options,
              << html_escape(result.task.gas_or_mixture) << "</td><td>"
              << html_escape(result.status) << "</td><td>"
              << (result.cache_hit ? "hit" : "miss") << "</td><td>"
+             << result.artifact_count << "</td><td>"
              << result.provenance.wall_seconds << "</td><td>"
              << html_escape(result.message) << "</td></tr>";
     }
@@ -413,11 +497,15 @@ int run_workflow_command(int argc, char** argv,
                         const std::string payload = load_cache_record(
                             options.cache_directory, record.cache_key);
                         write_all(task.result_file, payload);
+                        const std::vector<CachedArtifact> artifacts = load_cache_artifacts(
+                            options.cache_directory, record.cache_key);
+                        restore_task_artifacts(task, arguments, artifacts);
+                        record.artifact_count = artifacts.size();
                         populate_physical_summary(record, payload);
                         record.cache_hit = true;
                         record.status = "computed";
                         record.exit_code = 0;
-                        record.message = "restored immutable cached result";
+                        record.message = "restored immutable cached result and artifact bundle";
                     } else {
                         std::vector<std::string> words = {"tutrast", task.command};
                         words.insert(words.end(), arguments.begin(), arguments.end());
@@ -437,6 +525,11 @@ int run_workflow_command(int argc, char** argv,
                             const std::string payload = read_all(task.result_file);
                             (void)store_immutable_cache_record(
                                 options.cache_directory, cache_input, payload);
+                            const std::vector<CachedArtifact> artifacts
+                                = collect_task_artifacts(task, arguments);
+                            store_immutable_cache_artifacts(
+                                options.cache_directory, record.cache_key, artifacts);
+                            record.artifact_count = artifacts.size();
                             populate_physical_summary(record, payload);
                             record.status = "computed";
                         }

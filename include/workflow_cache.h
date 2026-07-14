@@ -19,6 +19,11 @@ struct CacheStoreResult {
     bool cache_hit = false;
 };
 
+struct CachedArtifact {
+    std::string suffix;
+    std::string payload;
+};
+
 std::string canonical_cache_identity(const CacheKeyInput& input);
 std::string content_addressed_cache_key(const CacheKeyInput& input);
 std::string cache_record_path(
@@ -31,5 +36,14 @@ CacheStoreResult store_immutable_cache_record(
     const std::string& cache_directory,
     const CacheKeyInput& input,
     const std::string& payload);
+
+void store_immutable_cache_artifacts(
+    const std::string& cache_directory,
+    const std::string& cache_key,
+    const std::vector<CachedArtifact>& artifacts);
+
+std::vector<CachedArtifact> load_cache_artifacts(
+    const std::string& cache_directory,
+    const std::string& cache_key);
 
 #endif

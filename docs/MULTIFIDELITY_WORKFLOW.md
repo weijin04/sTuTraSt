@@ -27,10 +27,11 @@ workflow command itself cannot be nested.
 For each task, the workflow hashes all existing file arguments, normalizes the
 output prefix, includes non-file options, the code commit, stage, and sorted
 parent cache keys, then checks the immutable content cache. A hit restores the
-declared primary `result_file`; a miss executes the existing command in-process
-and publishes that primary JSON result. Auxiliary CSV/PDB/trajectory outputs
-are not currently restored from cache, so workflows that require them as child
-inputs must retain them or force the producing task to rerun.
+declared primary `result_file` and every output-prefix-bound artifact; a miss
+executes the existing command in-process and publishes an immutable,
+content-hashed artifact bundle. For `pes-grid`, both the cube and its provenance
+sidecar are bundled. Implicit `pseudo_atoms.def` and
+`force_field_mixing_rules.def` inputs are hashed into the PES cache identity.
 
 Failures are isolated by default. Independent later tasks still run, while a
 child of a failed task is marked `dependency_failed`. `--fail-fast` stops at the
@@ -52,6 +53,5 @@ flux as model-only rather than direct flux. The HTML is a dependency/cache/run
 summary; scientific detail remains in each typed result.
 
 Current limits are intentional and explicit: CSV fields cannot contain commas,
-tasks run serially, cache bundles contain only the primary result, and result
-value extraction is conservative. Parallel DAG scheduling and full artifact
-bundles remain delivery-closure work.
+tasks run serially, and result-value extraction is conservative. Parallel DAG
+scheduling remains delivery-closure work.

@@ -12,7 +12,7 @@
         "type": "object",
         "required": [
           "task_id", "command", "status", "exit_code", "result_file",
-          "cache_key", "cache_hit", "wall_seconds", "cpu_seconds",
+          "cache_key", "cache_hit", "artifact_count", "wall_seconds", "cpu_seconds",
           "peak_rss_kib", "restart_count", "message"
         ],
         "properties": {
@@ -23,6 +23,7 @@
           "result_file": {"type": "string", "minLength": 1},
           "cache_key": {"type": "string", "pattern": "^$|^[0-9a-f]{64}$"},
           "cache_hit": {"type": "boolean"},
+          "artifact_count": {"type": "integer", "minimum": 0},
           "wall_seconds": {"type": "number", "minimum": 0},
           "cpu_seconds": {"type": "number", "minimum": 0},
           "peak_rss_kib": {"type": "integer", "minimum": 1},

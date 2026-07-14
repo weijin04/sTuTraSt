@@ -1,3 +1,5 @@
+#include "pes_grid_command.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -23,6 +25,22 @@
 #endif
 
 namespace {
+
+thread_local std::ostream* pes_log_stream = &std::cout;
+
+std::ostream& pes_log() { return *pes_log_stream; }
+
+class PesLogGuard {
+public:
+    explicit PesLogGuard(std::ostream& output) : previous_(pes_log_stream) {
+        pes_log_stream = &output;
+    }
+    ~PesLogGuard() { pes_log_stream = previous_; }
+    PesLogGuard(const PesLogGuard&) = delete;
+    PesLogGuard& operator=(const PesLogGuard&) = delete;
+private:
+    std::ostream* previous_;
+};
 
 constexpr double HIGH_ENERGY_CAP = 100000.0;      // K
 constexpr double GRID_SPACING_DEFAULT = 0.15;     // A
@@ -682,9 +700,9 @@ public:
             const int ny = std::max(1, static_cast<int>(std::ceil(cutoff / Ly_)));
             const int nz = std::max(1, static_cast<int>(std::ceil(cutoff / Lz_)));
 
-            std::cout << "OrthogonalCalculator: Full-image mode (cutoff=" << std::fixed << std::setprecision(2)
+            pes_log() << "OrthogonalCalculator: Full-image mode (cutoff=" << std::fixed << std::setprecision(2)
                       << cutoff << " > 0.5*h_min=" << 0.5 * h_min << ")\n";
-            std::cout << "  Supercell expansion: " << nx << "x" << ny << "x" << nz << " layers\n";
+            pes_log() << "  Supercell expansion: " << nx << "x" << ny << "x" << nz << " layers\n";
 
             const std::size_t total = atoms_.size() * static_cast<std::size_t>((2 * nx + 1) * (2 * ny + 1) * (2 * nz + 1));
             super_coords_.reserve(total);
@@ -810,13 +828,13 @@ public:
         const int nb = std::max(1, static_cast<int>(std::ceil(cutoff / widths[1])));
         const int nc = std::max(1, static_cast<int>(std::ceil(cutoff / widths[2])));
 
-        std::cout << "Triclinic Expansion: " << na << "x" << nb << "x" << nc
+        pes_log() << "Triclinic Expansion: " << na << "x" << nb << "x" << nc
                   << " layers (based on widths: " << std::fixed << std::setprecision(2)
                   << widths[0] << ", " << widths[1] << ", " << widths[2] << " A)\n";
 
         const std::size_t n_images = static_cast<std::size_t>((2 * na + 1) * (2 * nb + 1) * (2 * nc + 1));
         if (n_images > 500) {
-            std::cout << "Warning: Large supercell expansion (" << n_images << " images). Performance may degrade.\n";
+            pes_log() << "Warning: Large supercell expansion (" << n_images << " images). Performance may degrade.\n";
         }
 
         super_coords_.reserve(atoms_.size() * n_images);
@@ -888,7 +906,7 @@ std::unique_ptr<PotentialCalculator> make_calculator(const Structure& st, const 
     else if (!large_enough) reason = "Small Cell (min_w=" + std::to_string(min_width) + " < 2*cutoff)";
     else reason = "Not axis-aligned";
 
-    std::cout << "Factory: Using TriclinicCalculator (" << reason << ")\n";
+    pes_log() << "Factory: Using TriclinicCalculator (" << reason << ")\n";
     calc_type = "TriclinicCalculator";
     return std::make_unique<TriclinicCalculator>(st.lattice, active_atoms, cfg.cutoff, ff.shifted);
 }
@@ -1019,18 +1037,18 @@ void write_json_sidecar(const std::string& out_cube, const ArgConfig& cfg, const
     out << "}\n";
 }
 
-ArgConfig parse_args(int argc, char** argv) {
-    if (argc < 3) {
+ArgConfig parse_args(int argc, char** argv, int start_index) {
+    if (argc < start_index + 2) {
         throw std::runtime_error(
-            "Usage: generate_pes_grid_v10_cpp <cif> <output.cube> [--probe Xe] [--spacing 0.15] [--cutoff 12.8] "
+            "Usage: tutrast pes-grid <cif> <output.cube> [--probe Xe] [--spacing 0.15] [--cutoff 12.8] "
             "[--n_jobs 4] [--chunk_size 5000] [--cell_preexpand off|auto]");
     }
 
     ArgConfig cfg;
-    cfg.cif = argv[1];
-    cfg.output = argv[2];
+    cfg.cif = argv[start_index];
+    cfg.output = argv[start_index + 1];
 
-    for (int i = 3; i < argc; ++i) {
+    for (int i = start_index + 2; i < argc; ++i) {
         const std::string k = argv[i];
         auto require_value = [&](const std::string& key) -> std::string {
             if (i + 1 >= argc) throw std::runtime_error("Missing value for argument " + key);
@@ -1074,12 +1092,16 @@ Vec3 point_from_linear_index(std::size_t idx, int nx, int ny, int nz, const Latt
 
 }  // namespace
 
-int main(int argc, char** argv) {
-    try {
-        const ArgConfig cfg = parse_args(argc, argv);
+namespace {
 
-        std::cout << "Generate PES Grid v10 (C++ aligned)\n";
-        std::cout << "Structure: " << cfg.cif << "\n";
+int run_pes_grid_impl(int argc, char** argv, int start_index,
+                      std::ostream& out, std::ostream& err) {
+    PesLogGuard log_guard(out);
+    try {
+        const ArgConfig cfg = parse_args(argc, argv, start_index);
+
+        pes_log() << "Generate PES Grid v10 (C++ aligned)\n";
+        pes_log() << "Structure: " << cfg.cif << "\n";
 
         const std::string base_dir = [&]() {
             const auto pos = cfg.cif.find_last_of('/');
@@ -1103,12 +1125,12 @@ int main(int argc, char** argv) {
             throw std::runtime_error("Failed to load force fields (pseudo or FF missing/invalid)");
         }
 
-        std::cout << "ForceField: " << ff_file << "\n";
-        std::cout << "Unified preset: " << ff.force_field_id
+        pes_log() << "ForceField: " << ff_file << "\n";
+        pes_log() << "Unified preset: " << ff.force_field_id
                   << " (O_carb=70.5 K/3.11 A, C=47 K/3.74 A; "
                   << ff.mixing_rule << ")\n";
-        std::cout << "Mode: " << (ff.shifted ? "Shifted" : "Truncated") << " (" << ff.rule_source << ")\n";
-        std::cout << "Loaded " << ff.atom_mapping.size() << " atom mappings, " << ff.ff_params.size() << " FF parameters\n";
+        pes_log() << "Mode: " << (ff.shifted ? "Shifted" : "Truncated") << " (" << ff.rule_source << ")\n";
+        pes_log() << "Loaded " << ff.atom_mapping.size() << " atom mappings, " << ff.ff_params.size() << " FF parameters\n";
 
         Structure st0 = parse_cif(cfg.cif);
         Structure st = st0;
@@ -1118,23 +1140,23 @@ int main(int argc, char** argv) {
         if (cfg.cell_preexpand == "auto") {
             st = ensure_cell_size(st0, cfg.cutoff, supercell);
             expanded = !(supercell[0] == 1 && supercell[1] == 1 && supercell[2] == 1);
-            std::cout << "Cell pre-expansion policy: auto (legacy)\n";
+            pes_log() << "Cell pre-expansion policy: auto (legacy)\n";
             if (expanded) {
-                std::cout << "Cell Expansion: " << supercell[0] << "x" << supercell[1] << "x" << supercell[2]
+                pes_log() << "Cell Expansion: " << supercell[0] << "x" << supercell[1] << "x" << supercell[2]
                           << " (expanded abc: "
                           << std::fixed << std::setprecision(2)
                           << st.lattice.abc[0] << " x " << st.lattice.abc[1] << " x " << st.lattice.abc[2] << " A)\n";
             }
         } else {
-            std::cout << "Cell pre-expansion policy: off (fast path)\n";
+            pes_log() << "Cell pre-expansion policy: off (fast path)\n";
         }
 
         auto probe_params = get_probe_params(ff, cfg.probe);
-        std::cout << "Probe: " << cfg.probe << " (eps=" << std::fixed << std::setprecision(4)
+        pes_log() << "Probe: " << cfg.probe << " (eps=" << std::fixed << std::setprecision(4)
                   << probe_params.first << " K, sig=" << probe_params.second << " A)\n";
 
         std::vector<AtomParam> active_atoms = build_active_atoms(st, ff, cfg.probe, cfg.cutoff);
-        std::cout << "Active interacting atoms: " << active_atoms.size() << " / " << st.sites.size() << "\n";
+        pes_log() << "Active interacting atoms: " << active_atoms.size() << " / " << st.sites.size() << "\n";
 
         std::string calc_type;
         auto calc = make_calculator(st, ff, cfg, active_atoms, calc_type);
@@ -1147,7 +1169,7 @@ int main(int argc, char** argv) {
         const double sy = st.lattice.abc[1] / static_cast<double>(ny);
         const double sz = st.lattice.abc[2] / static_cast<double>(nz);
 
-        std::cout << "Grid: " << nx << "x" << ny << "x" << nz << " (Target: " << cfg.spacing
+        pes_log() << "Grid: " << nx << "x" << ny << "x" << nz << " (Target: " << cfg.spacing
                   << " A, Actual: " << std::fixed << std::setprecision(3)
                   << sx << " x " << sy << " x " << sz << " A)\n";
 
@@ -1168,7 +1190,7 @@ int main(int argc, char** argv) {
         omp_set_num_threads(n_threads);
 #endif
 
-        std::cout << "Calculating on " << n_threads << " threads...\n";
+        pes_log() << "Calculating on " << n_threads << " threads...\n";
 
 #ifdef _OPENMP
 #pragma omp parallel for schedule(dynamic, 256)
@@ -1182,19 +1204,32 @@ int main(int argc, char** argv) {
         for (double v : grid) {
             if (v >= HIGH_ENERGY_CAP) blocked++;
         }
-        std::cout << "Blocked Volume: " << std::fixed << std::setprecision(2)
+        pes_log() << "Blocked Volume: " << std::fixed << std::setprecision(2)
                   << 100.0 * static_cast<double>(blocked) / std::max<std::size_t>(1, total_points) << "%\n";
 
         write_cube(cfg.output, grid, nx, ny, nz, st.lattice);
         write_json_sidecar(cfg.output, cfg, st, ff, expanded, supercell, nx, ny, nz, grid,
                            calc_type, calc->semantics(), ff_file, pseudo_file);
 
-        std::cout << "Wrote cube: " << cfg.output << "\n";
-        std::cout << "Metadata written to " << cfg.output << ".json\n";
+        pes_log() << "Wrote cube: " << cfg.output << "\n";
+        pes_log() << "Metadata written to " << cfg.output << ".json\n";
         return 0;
 
     } catch (const std::exception& e) {
-        std::cerr << "Error: " << e.what() << "\n";
+        err << "Error: " << e.what() << "\n";
         return 1;
     }
 }
+
+}  // namespace
+
+int run_pes_grid_command(int argc, char** argv,
+                         std::ostream& out, std::ostream& err) {
+    return run_pes_grid_impl(argc, argv, 2, out, err);
+}
+
+#ifdef TUTRAST_PES_GRID_STANDALONE
+int main(int argc, char** argv) {
+    return run_pes_grid_impl(argc, argv, 1, std::cout, std::cerr);
+}
+#endif

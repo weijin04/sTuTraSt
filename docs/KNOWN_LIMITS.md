@@ -33,8 +33,8 @@ confidence grade or replaced with a zero-valued result.
   commas. Arguments files avoid shell parsing and contain one token per line.
 - Workflow scheduling is serial. Scientific kernels and independent conformer
   and kMC work can use OpenMP, but the workflow DAG itself is not parallel.
-- The immutable cache restores only the declared primary result. Auxiliary
-  CSV/PDB/trajectory bundles must remain present when a child consumes them.
+- The immutable cache restores all regular files sharing a task output prefix;
+  files written elsewhere by an external adapter are not discovered automatically.
 - The mixture solver is dense and cubic in component count. This is suitable
   for ordinary gas mixtures, not hundreds of components.
 - Large cube input is streamed during parsing, but the final scalar grid is

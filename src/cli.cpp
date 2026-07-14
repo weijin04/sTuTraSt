@@ -4,6 +4,7 @@
 #include "diffusion_command.h"
 #include "ensemble_command.h"
 #include "path_command.h"
+#include "pes_grid_command.h"
 #include "convergence_command.h"
 #include "probe_comparison_command.h"
 #include "adsorption_command.h"
@@ -25,6 +26,7 @@ void print_global_help(std::ostream& out) {
         << "Usage:\n"
         << "  tutrast                         Run the legacy analysis workflow\n"
         << "  tutrast analyze                 Run the legacy analysis workflow\n"
+        << "  tutrast pes-grid [options]      Generate a UFF+Greathouse potential grid\n"
         << "  tutrast path [options]          Extract periodic curved paths\n"
         << "  tutrast diffusion [options]     Solve a periodic Markov network\n"
         << "  tutrast ensemble [options]      Analyze flexible conformers\n"
@@ -37,6 +39,7 @@ void print_global_help(std::ostream& out) {
         << "  tutrast workflow [options]       Run cached multi-stage manifests\n\n"
         << "Commands:\n"
         << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
+        << "  pes-grid     CIF-to-cube UFF+Greathouse potential generation\n"
         << "  path         TS-constrained periodic minimax path extraction\n"
         << "  diffusion    Deterministic diffusion tensor and optional kMC validation\n"
         << "  ensemble     Independent conformer analysis and switching limits\n"
@@ -93,6 +96,19 @@ void print_path_help(std::ostream& out) {
         << "  --path-lambda <inverse-angstrom-squared>  Default: 500\n"
         << "  --z-upper <angstrom-squared>             Default: auto\n"
         << "  --output-prefix <path>\n";
+}
+
+void print_pes_grid_help(std::ostream& out) {
+    out << "Usage: tutrast pes-grid <structure.cif> <output.cube> [options]\n\n"
+        << "  --probe <Kr|Xe|custom-label>     Probe must exist in force-field files\n"
+        << "  --spacing <angstrom>             Default: 0.15\n"
+        << "  --cutoff <angstrom>              Default: 12.8\n"
+        << "  --n_jobs <integer>               OpenMP threads; default: 4\n"
+        << "  --chunk_size <integer>           Retained adapter metadata\n"
+        << "  --cell_preexpand <off|auto>      Default: off\n\n"
+        << "Reads pseudo_atoms.def and force_field_mixing_rules.def beside the CIF,\n"
+        << "enforces UFF+Greathouse O_carb/C overrides and Lorentz-Berthelot mixing,\n"
+        << "and writes <output.cube>.json provenance.\n";
 }
 
 void print_diffusion_help(std::ostream& out) {
@@ -280,6 +296,13 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             return 0;
         }
         return run_path_command(argc, argv, out, err);
+    }
+    if (command == "pes-grid") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_pes_grid_help(out);
+            return 0;
+        }
+        return run_pes_grid_command(argc, argv, out, err);
     }
     if (command == "diffusion") {
         if (argc == 3 && is_help(argv[2])) {

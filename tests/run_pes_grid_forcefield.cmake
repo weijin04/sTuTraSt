@@ -1,4 +1,5 @@
-if(NOT DEFINED GENERATOR_EXE OR NOT DEFINED CIF_FILE OR NOT DEFINED TEST_ROOT)
+if(NOT DEFINED GENERATOR_EXE OR NOT DEFINED TUTRAST_EXE
+   OR NOT DEFINED CIF_FILE OR NOT DEFINED TEST_ROOT)
     message(FATAL_ERROR "PES force-field smoke inputs are required")
 endif()
 file(REMOVE_RECURSE "${TEST_ROOT}")
@@ -30,4 +31,22 @@ if(NOT metadata MATCHES "\"id\": \"UFF.+Greathouse/uff-greathouse-v1\""
 endif()
 if(NOT output MATCHES "O_carb=70.5 K/3.11 A, C=47 K/3.74 A")
     message(FATAL_ERROR "generator did not report enforced overrides: ${output}")
+endif()
+execute_process(
+    COMMAND "${TUTRAST_EXE}" pes-grid "${TEST_ROOT}/framework.cif"
+        "${TEST_ROOT}/Kr_cli.cube" --probe Kr --spacing 1.5 --cutoff 2 --n_jobs 1
+    RESULT_VARIABLE cli_status OUTPUT_VARIABLE cli_output ERROR_VARIABLE cli_error
+)
+if(NOT cli_status EQUAL 0)
+    message(FATAL_ERROR "unified pes-grid command failed: ${cli_error}")
+endif()
+file(SHA256 "${TEST_ROOT}/Kr.cube" standalone_hash)
+file(SHA256 "${TEST_ROOT}/Kr_cli.cube" cli_hash)
+if(NOT standalone_hash STREQUAL cli_hash)
+    message(FATAL_ERROR "unified and standalone PES cube outputs differ")
+endif()
+file(READ "${TEST_ROOT}/Kr_cli.cube.json" cli_metadata)
+if(NOT cli_metadata MATCHES "UFF.+Greathouse/uff-greathouse-v1"
+   OR NOT cli_output MATCHES "O_carb=70.5 K/3.11 A, C=47 K/3.74 A")
+    message(FATAL_ERROR "unified PES command lost force-field provenance")
 endif()

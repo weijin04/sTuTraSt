@@ -31,7 +31,8 @@ endif()
 if(NOT EXISTS "${TEST_ROOT}/direct/result_direct_transport.json")
     message(FATAL_ERROR "successful workflow task output missing")
 endif()
-file(REMOVE "${TEST_ROOT}/direct/result_direct_transport.json")
+file(GLOB direct_artifacts "${TEST_ROOT}/direct/result_*")
+file(REMOVE ${direct_artifacts})
 execute_process(
     COMMAND "${TUTRAST_EXE}" workflow
         --manifest "${TEST_ROOT}/manifest.csv"
@@ -44,6 +45,10 @@ if(NOT second_status EQUAL 3)
 endif()
 foreach(output
     "${TEST_ROOT}/direct/result_direct_transport.json"
+    "${TEST_ROOT}/direct/result_direct_runs.csv"
+    "${TEST_ROOT}/direct/result_direct_conditions.csv"
+    "${TEST_ROOT}/direct/result_direct_matrix.csv"
+    "${TEST_ROOT}/direct/result_direct_transport_visualization.svg"
     "${TEST_ROOT}/second_workflow.json"
     "${TEST_ROOT}/second_screening.csv"
     "${TEST_ROOT}/second_report.html")
@@ -55,6 +60,7 @@ file(READ "${TEST_ROOT}/second_workflow.json" summary)
 foreach(required
     "\"task_id\":\"direct\""
     "\"cache_hit\":true"
+    "\"artifact_count\":5"
     "\"status\":\"failed\""
     "\"status\":\"dependency_failed\"")
     string(FIND "${summary}" "${required}" position)

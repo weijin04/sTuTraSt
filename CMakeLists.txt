@@ -55,6 +55,7 @@ set(SOURCES
     src/path_resampling.cpp
     src/path_export.cpp
     src/path_command.cpp
+    src/pes_grid_v10_cpp.cpp
     src/sha256.cpp
     src/platform_schema.cpp
     src/upgrade_policy.cpp
@@ -126,6 +127,7 @@ set(HEADERS
     include/path_resampling.h
     include/path_export.h
     include/path_command.h
+    include/pes_grid_command.h
     include/sha256.h
     include/platform_schema.h
     include/upgrade_policy.h
@@ -173,6 +175,7 @@ target_compile_definitions(tutrast PRIVATE
 )
 
 add_executable(generate_pes_grid_v10_cpp src/pes_grid_v10_cpp.cpp)
+target_compile_definitions(generate_pes_grid_v10_cpp PRIVATE TUTRAST_PES_GRID_STANDALONE=1)
 target_include_directories(generate_pes_grid_v10_cpp PRIVATE include)
 target_link_libraries(generate_pes_grid_v10_cpp PRIVATE m)
 if(OpenMP_CXX_FOUND)
@@ -505,6 +508,15 @@ if(BUILD_TESTING)
     )
 
     add_test(
+        NAME pes_grid_workflow_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DCIF_FILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke/framework.cif
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-pes-grid-workflow
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_pes_grid_workflow.cmake
+    )
+
+    add_test(
         NAME mixture_cli_smoke
         COMMAND ${CMAKE_COMMAND}
             -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
@@ -584,6 +596,7 @@ if(BUILD_TESTING)
         NAME pes_grid_forcefield_smoke
         COMMAND ${CMAKE_COMMAND}
             -DGENERATOR_EXE=$<TARGET_FILE:generate_pes_grid_v10_cpp>
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
             -DCIF_FILE=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke/framework.cif
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-pes-forcefield
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_pes_grid_forcefield.cmake

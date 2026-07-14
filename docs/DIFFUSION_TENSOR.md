@@ -1,0 +1,65 @@
+# Deterministic diffusion tensor and kMC validation
+
+`tutrast diffusion` reads a reusable periodic continuous-time Markov network.
+The default result is the deterministic cell-problem solution; kMC is an
+explicit statistical cross-check and never replaces the analytical tensor.
+
+## Input
+
+`network_states.csv` contains `state_id`, wrapped fractional coordinates,
+free energy in kJ/mol, and equilibrium probability. `network_edges.csv`
+contains directed rates in s^-1, an integer periodic crossing vector, and an
+optional transmission coefficient `kappa`. `cell.dat` contains the full 3 by 3
+row-major cell matrix in angstrom. Fractional lattice vectors are its columns.
+
+The project force-field preset is `UFF+Greathouse/uff-greathouse-v1` with
+Lorentz--Berthelot mixing: framework carboxylate O uses 70.5 K and 3.11 A,
+and its carboxylate C uses 47 K and 3.74 A. Network files remain responsible
+for provenance linking rates to that preset, charge version, and electrostatic
+method.
+
+## Commands
+
+```sh
+tutrast diffusion --states network_states.csv --edges network_edges.csv \
+  --cell cell.dat --temperature 298 --output-prefix Kr_298
+
+tutrast diffusion --states network_states.csv --edges network_edges.csv \
+  --cell cell.dat --validate-with-kmc --kmc-runs 128 \
+  --kmc-events 20000 --kmc-seed 5489 --kmc-threads 8 \
+  --output-prefix Kr_298_checked
+```
+
+The kMC validator uses exact waiting times `-log(u)/sum(k)`, unwrapped
+Cartesian jumps, full diagonal and cross MSD terms, logarithmic observation
+times, automatic diffusive-window selection, contiguous run blocks, and a
+run-level bootstrap. High-degree states use an alias table; low-degree states
+use cumulative rates. Independent random streams are derived from the master
+seed and run index, so numerical output is invariant to OpenMP thread count.
+Full event histories are omitted by default; `--kmc-full-trajectories` enables
+them explicitly. The estimated working memory is printed before simulation.
+
+## Output and interpretation
+
+- `diffusion_tensor.json`: deterministic `D_self_infinite` in m^2/s, principal
+  values/directions, dimensionality, winding and solver diagnostics.
+- `diffusion_eigenvectors.csv`: principal axes.
+- `detailed_balance_report.csv`: per-edge logarithmic residuals.
+- `kmc_validation.json`: kMC tensor, 95% intervals, block standard errors,
+  relative differences, fit quality, convergence and warnings.
+- `kmc_msd.csv`: MSD_x/y/z, cross terms, apparent tensor versus time, and fit
+  residuals.
+- `uncertainty_report.json`: statistical method and convergence summary.
+- `kmc_trajectories.csv`: optional event history only when requested.
+
+The tensor describes infinite-dilution single-particle self diffusion. It is
+not a finite-loading, Maxwell--Stefan, collective, Fick, or transport
+coefficient. Zero eigenvalues are retained as physical nondiffusive
+directions. Disconnected closed pore networks are reported separately rather
+than silently averaged.
+
+Warnings identify nonleaving states/event caps, anomalously long dwell times,
+insufficient transitions, poor linear MSD fits, and missing displacement along
+an analytically diffusive direction. Increase run count and horizon when the
+confidence interval or diffusive-fit gate fails; changing only the random seed
+is not evidence of convergence.

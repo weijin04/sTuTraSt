@@ -80,6 +80,15 @@ void print_diffusion_help(std::ostream& out) {
         << "  --kappa-global <value>\n"
         << "  --kappa-file <edge_kappa.csv>\n"
         << "  --validate-with-kmc\n"
+        << "  --kmc-runs <integer>             Default: 128 independent runs\n"
+        << "  --kmc-events <integer>           Default: 20000 expected events/run\n"
+        << "  --kmc-samples <integer>          Default: 24 logarithmic time samples\n"
+        << "  --kmc-bootstrap <integer>        Default: 1000 resamples\n"
+        << "  --kmc-seed <integer>             Default: 5489\n"
+        << "  --kmc-threads <integer>          Stable independent OpenMP streams\n"
+        << "  --kmc-fit-start <fraction>       Default: automatic diffusive interval\n"
+        << "  --kmc-relative-tol <fraction>    Default: 0.35\n"
+        << "  --kmc-full-trajectories          Optional; online statistics are default\n"
         << "  --output-prefix <path>\n";
 }
 

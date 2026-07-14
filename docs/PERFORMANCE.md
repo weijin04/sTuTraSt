@@ -34,6 +34,28 @@ do not include grid generation, basin/TS detection, path extraction, kMC,
 GCMC, or EMD/NEMD.  Results on other CPUs and network condition numbers will
 vary; the executable is supplied so every release can be remeasured.
 
+## Continuous-time kMC validation
+
+The analytical 1D fixture was validated with 1,024 independent runs, 100,000
+expected events per run, 24 logarithmic observation times, and 1,000 bootstrap
+resamples. The fixed master seed was `20260714`. Both executions generated the
+same 102,412,305 events; after removing the recorded thread-count metadata,
+their validation JSON and MSD series were byte-identical.
+
+| OpenMP threads | Wall time | Peak RSS | CPU utilization |
+| ---: | ---: | ---: | ---: |
+| 1 | 1.93 s | 6,792 KiB | 99% |
+| 8 | 0.28 s | 5,288 KiB | 769% |
+
+This single-run comparison corresponds to a 6.9x wall-time speedup. The kMC
+estimate was 2.00391e-18 m^2/s versus the exact 2.00000e-18 m^2/s (0.195%
+relative difference); its run-bootstrap 95% interval was
+[1.83664e-18, 2.18309e-18] m^2/s and the selected MSD fit had R^2 = 0.999821.
+The default online mode estimated 1,843,200 bytes of trajectory-statistics
+storage. Peak RSS includes the executable and runtime libraries. These are
+single wall-clock measurements on the CPU/compiler described above, not
+multi-repeat performance confidence intervals.
+
 ## Periodic path search
 
 The original 36 x 36 x 36 public TuTraSt fixture was read with

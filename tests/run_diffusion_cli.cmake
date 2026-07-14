@@ -34,6 +34,35 @@ endif()
 
 execute_process(
     COMMAND "${TUTRAST_EXE}" diffusion
+        --states "${FIXTURE_DIR}/network_states.csv"
+        --edges "${FIXTURE_DIR}/network_edges.csv"
+        --cell "${FIXTURE_DIR}/cell.dat"
+        --validate-with-kmc
+        --kmc-runs 128
+        --kmc-events 10000
+        --kmc-bootstrap 300
+        --kmc-seed 1234567
+        --kmc-threads 2
+        --output-prefix "${TEST_ROOT}/validated"
+    RESULT_VARIABLE validation_status
+    OUTPUT_VARIABLE validation_output
+    ERROR_VARIABLE validation_error
+)
+if(NOT validation_status EQUAL 0)
+    message(FATAL_ERROR "KMC validation CLI failed: ${validation_error}; ${validation_output}")
+endif()
+foreach(suffix kmc_validation.json uncertainty_report.json kmc_msd.csv)
+    if(NOT EXISTS "${TEST_ROOT}/validated_${suffix}")
+        message(FATAL_ERROR "missing KMC validation output ${suffix}")
+    endif()
+endforeach()
+file(READ "${TEST_ROOT}/validated_kmc_validation.json" validation_json)
+if(NOT validation_json MATCHES "\"within_statistical_error\": true")
+    message(FATAL_ERROR "analytical/KMC comparison failed: ${validation_json}")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" diffusion
         --states "${DISCONNECTED_FIXTURE_DIR}/network_states.csv"
         --edges "${DISCONNECTED_FIXTURE_DIR}/network_edges.csv"
         --cell "${DISCONNECTED_FIXTURE_DIR}/cell.dat"

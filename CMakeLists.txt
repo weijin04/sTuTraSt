@@ -56,6 +56,7 @@ set(SOURCES
     src/platform_schema.cpp
     src/upgrade_policy.cpp
     src/markov_diffusion.cpp
+    src/kmc_validation.cpp
     src/network_io.cpp
     src/diffusion_command.cpp
     src/cube_parser.cpp
@@ -104,6 +105,7 @@ set(HEADERS
     include/platform_schema.h
     include/upgrade_policy.h
     include/markov_diffusion.h
+    include/kmc_validation.h
     include/network_io.h
     include/diffusion_command.h
 )
@@ -130,6 +132,7 @@ add_executable(generate_pes_grid_v10_cpp src/pes_grid_v10_cpp.cpp)
 target_include_directories(generate_pes_grid_v10_cpp PRIVATE include)
 target_link_libraries(generate_pes_grid_v10_cpp PRIVATE m)
 if(OpenMP_CXX_FOUND)
+    target_link_libraries(tutrast PRIVATE OpenMP::OpenMP_CXX)
     target_link_libraries(generate_pes_grid_v10_cpp PRIVATE OpenMP::OpenMP_CXX)
 endif()
 
@@ -243,6 +246,17 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_markov_diffusion PRIVATE include)
     add_test(NAME markov_diffusion COMMAND test_markov_diffusion)
+
+    add_executable(test_kmc_validation
+        tests/test_kmc_validation.cpp
+        src/grid_geometry.cpp
+        src/kmc_validation.cpp
+    )
+    target_include_directories(test_kmc_validation PRIVATE include)
+    if(OpenMP_CXX_FOUND)
+        target_link_libraries(test_kmc_validation PRIVATE OpenMP::OpenMP_CXX)
+    endif()
+    add_test(NAME kmc_validation COMMAND test_kmc_validation)
 
     add_test(
         NAME diffusion_cli_smoke

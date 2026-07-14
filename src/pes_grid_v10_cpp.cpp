@@ -139,6 +139,8 @@ struct ArgConfig {
     std::string cif;
     std::string output;
     std::string probe{"Xe"};
+    std::string force_field_id{"UFF+Greathouse/uff-greathouse-v1"};
+    std::string base_model{"UFF"};
     double spacing{GRID_SPACING_DEFAULT};
     double cutoff{CUTOFF_DEFAULT};
     int n_jobs{4};
@@ -1000,7 +1002,7 @@ void write_json_sidecar(const std::string& out_cube, const ArgConfig& cfg, const
 
     out << "  \"force_field\": {\n";
     out << "    \"id\": \"" << ff.force_field_id << "\",\n";
-    out << "    \"base_model\": \"UFF\",\n";
+    out << "    \"base_model\": \"" << cfg.base_model << "\",\n";
     out << "    \"base_parameter_file\": \"" << ff_file << "\",\n";
     out << "    \"atom_mapping_file\": \"" << pseudo_file << "\",\n";
     out << "    \"mixing_rule\": \"" << ff.mixing_rule << "\",\n";
@@ -1041,7 +1043,8 @@ ArgConfig parse_args(int argc, char** argv, int start_index) {
     if (argc < start_index + 2) {
         throw std::runtime_error(
             "Usage: tutrast pes-grid <cif> <output.cube> [--probe Xe] [--spacing 0.15] [--cutoff 12.8] "
-            "[--n_jobs 4] [--chunk_size 5000] [--cell_preexpand off|auto]");
+            "[--n_jobs 4] [--chunk_size 5000] [--cell_preexpand off|auto] "
+            "[--force-field-id ID] [--base-model NAME]");
     }
 
     ArgConfig cfg;
@@ -1056,6 +1059,8 @@ ArgConfig parse_args(int argc, char** argv, int start_index) {
         };
 
         if (k == "--probe") cfg.probe = require_value(k);
+        else if (k == "--force-field-id") cfg.force_field_id = require_value(k);
+        else if (k == "--base-model") cfg.base_model = require_value(k);
         else if (k == "--spacing") cfg.spacing = parse_number(require_value(k));
         else if (k == "--cutoff") cfg.cutoff = parse_number(require_value(k));
         else if (k == "--n_jobs") cfg.n_jobs = static_cast<int>(parse_number(require_value(k)));
@@ -1066,6 +1071,8 @@ ArgConfig parse_args(int argc, char** argv, int start_index) {
 
     if (cfg.spacing <= 0.0) throw std::runtime_error("--spacing must be > 0");
     if (cfg.cutoff <= 0.0) throw std::runtime_error("--cutoff must be > 0");
+    if (cfg.force_field_id.empty()) throw std::runtime_error("--force-field-id must not be empty");
+    if (cfg.base_model.empty()) throw std::runtime_error("--base-model must not be empty");
     if (cfg.cell_preexpand != "off" && cfg.cell_preexpand != "auto") {
         throw std::runtime_error("--cell_preexpand must be one of: off, auto");
     }
@@ -1124,6 +1131,7 @@ int run_pes_grid_impl(int argc, char** argv, int start_index,
         if (ff.atom_mapping.empty() || ff.ff_params.empty()) {
             throw std::runtime_error("Failed to load force fields (pseudo or FF missing/invalid)");
         }
+        ff.force_field_id = cfg.force_field_id;
 
         pes_log() << "ForceField: " << ff_file << "\n";
         pes_log() << "Unified preset: " << ff.force_field_id

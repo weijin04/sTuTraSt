@@ -50,3 +50,18 @@ if(NOT cli_metadata MATCHES "UFF.+Greathouse/uff-greathouse-v1"
    OR NOT cli_output MATCHES "O_carb=70.5 K/3.11 A, C=47 K/3.74 A")
     message(FATAL_ERROR "unified PES command lost force-field provenance")
 endif()
+execute_process(
+    COMMAND "${TUTRAST_EXE}" pes-grid "${TEST_ROOT}/framework.cif"
+        "${TEST_ROOT}/Kr_external.cube" --probe Kr --spacing 1.5 --cutoff 2
+        --n_jobs 1 --force-field-id external-zeolite-lj-v1
+        --base-model TraPPE-zeo
+    RESULT_VARIABLE external_status ERROR_VARIABLE external_error
+)
+if(NOT external_status EQUAL 0)
+    message(FATAL_ERROR "external PES provenance command failed: ${external_error}")
+endif()
+file(READ "${TEST_ROOT}/Kr_external.cube.json" external_metadata)
+if(NOT external_metadata MATCHES "\"id\": \"external-zeolite-lj-v1\""
+   OR NOT external_metadata MATCHES "\"base_model\": \"TraPPE-zeo\"")
+    message(FATAL_ERROR "external force-field provenance was relabeled: ${external_metadata}")
+endif()

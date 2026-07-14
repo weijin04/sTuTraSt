@@ -107,7 +107,9 @@ void print_pes_grid_help(std::ostream& out) {
         << "  --cutoff <angstrom>              Default: 12.8\n"
         << "  --n_jobs <integer>               OpenMP threads; default: 4\n"
         << "  --chunk_size <integer>           Retained adapter metadata\n"
-        << "  --cell_preexpand <off|auto>      Default: off\n\n"
+        << "  --cell_preexpand <off|auto>      Default: off\n"
+        << "  --force-field-id <id>            Provenance label; default UFF+Greathouse preset\n"
+        << "  --base-model <name>              Provenance label; default UFF\n\n"
         << "Reads pseudo_atoms.def and force_field_mixing_rules.def beside the CIF,\n"
         << "enforces UFF+Greathouse O_carb/C overrides and Lorentz-Berthelot mixing,\n"
         << "and writes <output.cube>.json provenance.\n";

@@ -1,0 +1,13 @@
+6           % Energy unit: Kelvin (the pes-grid cube contract)
+1           % Number of temperatures
+300         % Temperature [K]
+0           % Run legacy kMC
+0           % Plot MSD
+100000      % kMC steps (unused)
+100         % Print interval (unused)
+3           % kMC repeats (unused)
+1           % Number of particles (unused)
+1           % Per tunnel (unused)
+0.083798    % Probe mass placeholder; kMC is disabled
+0.25        % Energy step [kJ/mol]
+100.0       % Energy cutoff [kJ/mol]

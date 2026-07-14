@@ -11,6 +11,14 @@ confidence grade or replaced with a zero-valued result.
   not experimental validation, and does not establish accuracy for MOFs,
   flexible hosts, finite loading, mixtures, or orientable/charged guests. See
   `TUTRAST_2019_ACCURACY.md`.
+- The real-UOS Kr/Xe validation establishes reproducible probe-dependent
+  topology and PLUMED-ready periodic path generation, including a stable
+  10 kJ/mol topology-rank change from Kr 3D to Xe 2D over six grid spacings.
+  It is a rigid LJ calculation, not experimental UOS selectivity or a new
+  accuracy percentage. See `PRODUCTION_AND_IONIC_EVIDENCE.md`.
+- The complete multiparticle Metropolis Monte Carlo correction from published
+  Ionic TuTraSt is not implemented. Current loading adapters must not be
+  relabeled as Ionic TuTraSt.
 - Canonical MIP-203 Kr/Xe potential grids, basin/TS files, and process crossing
   data are absent. The bundled Kr/Xe pair is a synthetic workflow regression,
   not a MIP-203 prediction.

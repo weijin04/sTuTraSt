@@ -70,6 +70,13 @@ intentionally external to Git; pass the extracted Materials Cloud dataset with
 records every seed and timeout, and supports checkpoint restart with `--resume`.
 See `TUTRAST_2019_ACCURACY.md` for the exact claim boundary.
 
+`scripts/evaluate_uos_probe_topology.py` is a self-contained real-crystal
+Kr/Xe production-path check. It generates six grid resolutions per probe,
+verifies the 10 kJ/mol topology rank, extracts independently reversible
+periodic edges, and creates framework-aware PLUMED references. Its bundled
+UOS/force-field inputs are under `validation_inputs/uos_kr_xe`; see
+`PRODUCTION_AND_IONIC_EVIDENCE.md` for the scientific claim boundary.
+
 ## Exit status and failure behavior
 
 An individual command returns zero only when its requested computation and

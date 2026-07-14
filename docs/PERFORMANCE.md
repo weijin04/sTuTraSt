@@ -79,3 +79,32 @@ any batch file is opened and repeated while writing; this adds bounded work but
 prevents a late unsafe path from leaving a partially written batch. Search is
 currently serial across process rows, so this is a correctness baseline rather
 than the final parallel-performance target.
+
+### Full path-QC and reversible-edge cache
+
+Commit `f94af43c1eaf` was rebuilt with the same compiler and Release/OpenMP
+settings. In addition to the preceding gates, every path was checked for a
+strictly lower route avoiding its selected TS, continuous self-intersection,
+abnormal frame spacing, and nearest hard-mask clearance. Exact reverse process
+pairs reuse the reversed node/image sequence and bypass result, but every
+reused path is independently reconstructed, densely sampled, validated, and
+exported.
+
+| Quantity | 250 kJ/mol mask | 10 kJ/mol mask |
+| --- | ---: | ---: |
+| All 30 paths, end to end | 16.96 s | 17.60 s |
+| Selected-path search sum | 10.99 s | 11.39 s |
+| Bounded bypass-audit search sum | 3.58 s | 3.70 s |
+| Reverse cache hits | 15 of 30 | 15 of 30 |
+| Peak RSS | 71,740 KiB | 64,236 KiB |
+| Valid paths | 30 of 30 | 30 of 30 |
+| Paths with numeric hard-mask clearance | 0 of 30 | 30 of 30 |
+| Minimum reported hard-mask clearance | not applicable | 0.1000 A |
+| Maximum frame chord-distance CV | 4.965% | 4.965% |
+
+At the original 250 kJ/mol setting, no cube node is above the mask and
+clearance is therefore correctly `not_applicable`. The 10 kJ/mol run exercises
+the non-empty periodic distance transform without changing the accepted
+paths. The like-for-like 250 kJ/mol result is 19.6% faster than the earlier
+21.10 s batch despite the additional QC. These are single-run wall-clock
+measurements, not statistical performance intervals.

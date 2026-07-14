@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "scope": "V2.1_single_component_adsorption_and_loading",
+  "git_commit": "2b13d8eab8abe08d040ac4c2dad3cc7e3686d11b",
+  "generated_at_utc": "2026-07-14T10:37:33Z",
+  "force_field": "UFF+Greathouse/uff-greathouse-v1",
+  "tests": {
+    "openmp_off": {"passed": 31, "failed": 0},
+    "openmp_on": {"passed": 32, "failed": 0}
+  },
+  "schemas": {
+    "adsorption_result": "passed",
+    "adsorption_batch": "passed"
+  },
+  "batch_scan": {
+    "temperatures_K": [300, 350],
+    "points_per_temperature": 4,
+    "failure_isolation": "passed"
+  },
+  "public_benchmark": {
+    "material": "NIST RM 8850 zeolite Y",
+    "adsorbate": "CH4",
+    "temperature_K": 298.15,
+    "doi": "10.1007/s10450-020-00253-0",
+    "point_count": 11,
+    "maximum_absolute_residual_bound_mol_per_kg": 2e-15,
+    "fixture_sha256": "aafa812dd48985ef058f67328e864aabddea21443ff1c6ff373eeed222010d77",
+    "status": "passed"
+  },
+  "physical_guardrails": {
+    "loading_basis_recorded": "passed",
+    "surface_excess_nonmonotonic_accepted": "passed",
+    "surface_excess_Henry_refused": "passed",
+    "surface_excess_thermodynamic_factor_refused": "passed",
+    "self_collective_transport_types_distinct": "passed"
+  },
+  "status": "passed"
+}

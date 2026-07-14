@@ -70,6 +70,28 @@ void write_json_number(std::ostream& output, double value) {
     }
 }
 
+void write_json_string(std::ostream& output, const std::string& value) {
+    output << '"';
+    for (const unsigned char character : value) {
+        switch (character) {
+            case '"': output << "\\\""; break;
+            case '\\': output << "\\\\"; break;
+            case '\n': output << "\\n"; break;
+            case '\r': output << "\\r"; break;
+            case '\t': output << "\\t"; break;
+            default:
+                if (character < 0x20) {
+                    output << "\\u00" << std::hex << std::setw(2)
+                           << std::setfill('0') << static_cast<int>(character)
+                           << std::dec << std::setfill(' ');
+                } else {
+                    output << static_cast<char>(character);
+                }
+        }
+    }
+    output << '"';
+}
+
 std::string output_path(const std::string& prefix, const std::string& suffix) {
     return prefix.empty() ? suffix : prefix + "_" + suffix;
 }
@@ -252,6 +274,29 @@ void write_diffusion_outputs(const std::string& prefix,
         write_json_number(file, result.detailed_balance.maximum_residual);
         file << ",\n  \"detailed_balance_within_tolerance\": "
              << (result.detailed_balance.within_tolerance ? "true" : "false")
+             << ",\n  \"components\": [";
+        for (std::size_t index = 0; index < result.components.size(); ++index) {
+            const auto& component = result.components[index];
+            file << (index == 0 ? "\n" : ",\n")
+                 << "    {\"state_ids\": [";
+            for (std::size_t state = 0; state < component.state_ids.size(); ++state) {
+                if (state != 0) file << ", ";
+                write_json_string(file, component.state_ids[state]);
+            }
+            file << "], \"closed\": " << (component.closed ? "true" : "false")
+                 << ", \"equilibrium_weight\": " << component.equilibrium_weight
+                 << ", \"converged\": " << (component.converged ? "true" : "false")
+                 << ", \"effective_dimension\": " << component.effective_dimension
+                 << ", \"tensor\": [";
+            for (int row = 0; row < 3; ++row) {
+                if (row != 0) file << ", ";
+                file << '[' << component.tensor_m2_per_s[row][0] << ", "
+                     << component.tensor_m2_per_s[row][1] << ", "
+                     << component.tensor_m2_per_s[row][2] << ']';
+            }
+            file << "]}";
+        }
+        file << (result.components.empty() ? "]" : "\n  ]")
              << "\n}\n";
     }
     {

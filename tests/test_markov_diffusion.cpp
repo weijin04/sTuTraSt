@@ -79,6 +79,28 @@ int main() {
     }
 
     {
+        // Disconnected closed pore networks are reported independently, not averaged.
+        const std::vector<NetworkState> states = {
+            {"a", {}, 0.0, 0.25}, {"b", {}, 0.0, 0.75}};
+        const std::vector<NetworkEdge> edges = {
+            {"a+", 0, 0, 1.0, {1, 0, 0}, 1.0},
+            {"a-", 0, 0, 1.0, {-1, 0, 0}, 1.0},
+            {"b+", 1, 1, 2.0, {0, 1, 0}, 1.0},
+            {"b-", 1, 1, 2.0, {0, -1, 0}, 1.0},
+        };
+        const DiffusionTensorResult result = solve_periodic_markov_diffusion(
+            states, edges, diagonal_cell(10.0, 20.0, 30.0));
+        require(!result.connected && !result.converged);
+        require(result.components.size() == 2);
+        require(result.components[0].closed && result.components[0].converged);
+        require(result.components[1].closed && result.components[1].converged);
+        require_close(result.components[0].equilibrium_weight, 0.25);
+        require_close(result.components[0].tensor_m2_per_s[0][0], 1.0e-18);
+        require_close(result.components[1].equilibrium_weight, 0.75);
+        require_close(result.components[1].tensor_m2_per_s[1][1], 8.0e-18);
+    }
+
+    {
         const std::vector<NetworkState> states = {
             {"a", {}, 0.0, 0.5}, {"b", {}, 0.0, 0.5}};
         const std::vector<NetworkEdge> edges = {

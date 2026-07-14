@@ -1,0 +1,3 @@
+state_id,frac_x,frac_y,frac_z,free_energy_kjmol,equilibrium_probability
+a,0,0,0,0,0.25
+b,0,0,0,0,0.75

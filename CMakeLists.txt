@@ -133,6 +133,7 @@ if(BUILD_TESTING)
         COMMAND ${CMAKE_COMMAND}
             -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
             -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/markov_1d
+            -DDISCONNECTED_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/markov_disconnected
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-diffusion-cli
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_diffusion_cli.cmake
     )

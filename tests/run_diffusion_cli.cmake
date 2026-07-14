@@ -1,5 +1,6 @@
-if(NOT DEFINED TUTRAST_EXE OR NOT DEFINED FIXTURE_DIR OR NOT DEFINED TEST_ROOT)
-    message(FATAL_ERROR "TUTRAST_EXE, FIXTURE_DIR and TEST_ROOT are required")
+if(NOT DEFINED TUTRAST_EXE OR NOT DEFINED FIXTURE_DIR
+   OR NOT DEFINED DISCONNECTED_FIXTURE_DIR OR NOT DEFINED TEST_ROOT)
+    message(FATAL_ERROR "TUTRAST_EXE, fixture directories and TEST_ROOT are required")
 endif()
 file(REMOVE_RECURSE "${TEST_ROOT}")
 file(MAKE_DIRECTORY "${TEST_ROOT}")
@@ -29,4 +30,23 @@ if(NOT json MATCHES "D_self_infinite")
 endif()
 if(NOT json MATCHES "2\\.00000000000000014e-18|1\\.99999999999999995e-18")
     message(FATAL_ERROR "unexpected analytical 1D diffusion tensor: ${json}")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" diffusion
+        --states "${DISCONNECTED_FIXTURE_DIR}/network_states.csv"
+        --edges "${DISCONNECTED_FIXTURE_DIR}/network_edges.csv"
+        --cell "${DISCONNECTED_FIXTURE_DIR}/cell.dat"
+        --output-prefix "${TEST_ROOT}/disconnected"
+    RESULT_VARIABLE disconnected_status
+    OUTPUT_VARIABLE disconnected_output
+    ERROR_VARIABLE disconnected_error
+)
+if(NOT disconnected_status EQUAL 3)
+    message(FATAL_ERROR "disconnected CLI should return unconverged status 3: ${disconnected_error}")
+endif()
+file(READ "${TEST_ROOT}/disconnected_diffusion_tensor.json" disconnected_json)
+if(NOT disconnected_json MATCHES "\"state_ids\": \\[\"a\"\\]"
+   OR NOT disconnected_json MATCHES "\"state_ids\": \\[\"b\"\\]")
+    message(FATAL_ERROR "disconnected component reports missing: ${disconnected_json}")
 endif()

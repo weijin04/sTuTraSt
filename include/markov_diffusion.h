@@ -45,6 +45,17 @@ struct SparseGenerator {
     std::vector<double> values;
 };
 
+struct CommunicatingComponentResult {
+    std::vector<std::string> state_ids;
+    bool closed = false;
+    double equilibrium_weight = 0.0;
+    std::array<std::array<double, 3>, 3> tensor_m2_per_s = {};
+    std::array<double, 3> principal_values_m2_per_s = {0.0, 0.0, 0.0};
+    int effective_dimension = 0;
+    bool converged = false;
+    std::vector<std::string> warnings;
+};
+
 struct DiffusionTensorResult {
     std::array<std::array<double, 3>, 3> tensor_m2_per_s = {};
     std::array<double, 3> principal_values_m2_per_s = {0.0, 0.0, 0.0};
@@ -61,6 +72,7 @@ struct DiffusionTensorResult {
     bool converged = false;
     DetailedBalanceReport detailed_balance;
     SparseGenerator generator;
+    std::vector<CommunicatingComponentResult> components;
     std::vector<std::string> warnings;
 };
 

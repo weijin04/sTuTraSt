@@ -97,6 +97,47 @@ bool strongly_connected(std::size_t state_count,
     return reaches_all(forward) && reaches_all(reverse);
 }
 
+std::vector<std::vector<std::size_t>> strongly_connected_components(
+    std::size_t state_count, const std::vector<NetworkEdge>& edges) {
+    std::vector<std::vector<std::size_t>> forward(state_count), reverse(state_count);
+    for (const NetworkEdge& edge : edges) {
+        if (edge.rate_per_s == 0.0) continue;
+        forward[edge.from].push_back(edge.to);
+        reverse[edge.to].push_back(edge.from);
+    }
+    std::vector<bool> visited(state_count, false);
+    std::vector<std::size_t> order;
+    order.reserve(state_count);
+    auto visit_forward = [&](auto&& self, std::size_t node) -> void {
+        visited[node] = true;
+        for (std::size_t neighbor : forward[node]) {
+            if (!visited[neighbor]) self(self, neighbor);
+        }
+        order.push_back(node);
+    };
+    for (std::size_t node = 0; node < state_count; ++node) {
+        if (!visited[node]) visit_forward(visit_forward, node);
+    }
+    std::fill(visited.begin(), visited.end(), false);
+    std::vector<std::vector<std::size_t>> components;
+    auto visit_reverse = [&](auto&& self, std::size_t node,
+                             std::vector<std::size_t>& component) -> void {
+        visited[node] = true;
+        component.push_back(node);
+        for (std::size_t neighbor : reverse[node]) {
+            if (!visited[neighbor]) self(self, neighbor, component);
+        }
+    };
+    for (auto iterator = order.rbegin(); iterator != order.rend(); ++iterator) {
+        if (visited[*iterator]) continue;
+        components.emplace_back();
+        visit_reverse(visit_reverse, *iterator, components.back());
+        std::sort(components.back().begin(), components.back().end());
+    }
+    std::sort(components.begin(), components.end());
+    return components;
+}
+
 double stationary_residual(const SparseGenerator& generator,
                            const std::vector<NetworkState>& states) {
     Vector residual(states.size(), 0.0);
@@ -367,12 +408,57 @@ DiffusionTensorResult solve_periodic_markov_diffusion(
     result.connected = strongly_connected(states.size(), edges);
     result.detailed_balance = detailed_balance_report(
         states, edges, options.detailed_balance_tolerance);
-    if (!result.connected) {
-        result.warnings.push_back("network is not a single strongly connected component");
-        return result;
-    }
     if (result.stationary_residual > options.stationary_tolerance) {
         result.warnings.push_back("provided equilibrium distribution is not stationary");
+        return result;
+    }
+    if (!result.connected) {
+        result.warnings.push_back(
+            "network has multiple communicating components; no unique aggregate tensor was formed");
+        const auto components = strongly_connected_components(states.size(), edges);
+        for (const auto& component : components) {
+            CommunicatingComponentResult report;
+            std::vector<bool> member(states.size(), false);
+            for (std::size_t state : component) {
+                member[state] = true;
+                report.state_ids.push_back(states[state].id);
+                report.equilibrium_weight += states[state].equilibrium_probability;
+            }
+            report.closed = std::none_of(edges.begin(), edges.end(), [&](const NetworkEdge& edge) {
+                return edge.rate_per_s > 0.0 && member[edge.from] && !member[edge.to];
+            });
+            if (!report.closed) {
+                report.warnings.push_back("component is not closed and has no independent tensor");
+                result.components.push_back(std::move(report));
+                continue;
+            }
+            std::vector<std::size_t> local_index(states.size(), states.size());
+            std::vector<NetworkState> local_states;
+            local_states.reserve(component.size());
+            for (std::size_t state : component) {
+                local_index[state] = local_states.size();
+                NetworkState local = states[state];
+                local.equilibrium_probability /= report.equilibrium_weight;
+                local_states.push_back(std::move(local));
+            }
+            std::vector<NetworkEdge> local_edges;
+            for (const NetworkEdge& edge : edges) {
+                if (!member[edge.from] || !member[edge.to]) continue;
+                NetworkEdge local = edge;
+                local.from = local_index[edge.from];
+                local.to = local_index[edge.to];
+                local_edges.push_back(std::move(local));
+            }
+            const DiffusionTensorResult local = solve_periodic_markov_diffusion(
+                local_states, local_edges, cell_angstrom, options);
+            report.tensor_m2_per_s = local.tensor_m2_per_s;
+            report.principal_values_m2_per_s = local.principal_values_m2_per_s;
+            report.effective_dimension = local.effective_dimension;
+            report.converged = local.converged;
+            report.warnings.insert(report.warnings.end(),
+                                   local.warnings.begin(), local.warnings.end());
+            result.components.push_back(std::move(report));
+        }
         return result;
     }
 

@@ -34,6 +34,21 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_path jsonschema \
         -i "$build_root/on/test-path-cli/result_process_1_path_meta.json" \
         "$root/schemas/path_meta.schema.json"
+    run_timed schema_diffusion jsonschema \
+        -i "$build_root/on/test-diffusion-cli/result_diffusion_tensor.json" \
+        "$root/schemas/diffusion_tensor.schema.json"
+    run_timed schema_kmc jsonschema \
+        -i "$build_root/on/test-diffusion-cli/validated_kmc_validation.json" \
+        "$root/schemas/kmc_validation.schema.json"
+    run_timed schema_uncertainty jsonschema \
+        -i "$build_root/on/test-diffusion-cli/validated_uncertainty_report.json" \
+        "$root/schemas/uncertainty_report.schema.json"
+    run_timed schema_ensemble jsonschema \
+        -i "$build_root/on/test-ensemble-cli/result_ensemble_diffusion.json" \
+        "$root/schemas/ensemble_diffusion.schema.json"
+    run_timed schema_joint_conformer jsonschema \
+        -i "$build_root/on/test-ensemble-cli/result_joint_conformer_diffusion.json" \
+        "$root/schemas/joint_conformer_diffusion.schema.json"
     run_timed schema_probe jsonschema \
         -i "$build_root/kr_xe/Kr_Xe_probe_comparison.json" \
         "$root/schemas/probe_comparison.schema.json"

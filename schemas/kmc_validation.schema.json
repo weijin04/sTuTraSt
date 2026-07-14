@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/kmc_validation.schema.json",
+  "title": "sTuTraSt continuous-time kMC validation",
+  "type": "object",
+  "required": [
+    "schema_version", "physical_quantity", "method", "units", "converged",
+    "within_statistical_error", "runs", "events", "horizon_s", "seed", "threads",
+    "bootstrap_samples", "block_count", "fit_start_s", "estimated_memory_bytes",
+    "total_msd_fit_R2", "analytical_tensor", "kmc_tensor", "confidence_95_low",
+    "confidence_95_high", "relative_difference", "fitted_tensor",
+    "block_standard_error", "warnings"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "physical_quantity": {"const": "D_self_infinite"},
+    "method": {"const": "independent_continuous_time_kmc"},
+    "units": {"const": "m^2/s"},
+    "converged": {"type": "boolean"},
+    "within_statistical_error": {"type": "boolean"},
+    "runs": {"type": "integer", "minimum": 2},
+    "events": {"type": "integer", "minimum": 1},
+    "horizon_s": {"type": "number", "exclusiveMinimum": 0},
+    "seed": {"type": "integer", "minimum": 0},
+    "threads": {"type": "integer", "minimum": 1},
+    "bootstrap_samples": {"type": "integer", "minimum": 1},
+    "block_count": {"type": "integer", "minimum": 2},
+    "fit_start_s": {"type": "number", "minimum": 0},
+    "estimated_memory_bytes": {"type": "integer", "minimum": 0},
+    "total_msd_fit_R2": {"type": "number"},
+    "analytical_tensor": {"$ref": "#/$defs/matrix3"},
+    "kmc_tensor": {"$ref": "#/$defs/matrix3"},
+    "confidence_95_low": {"$ref": "#/$defs/matrix3"},
+    "confidence_95_high": {"$ref": "#/$defs/matrix3"},
+    "relative_difference": {"$ref": "#/$defs/matrix3"},
+    "fitted_tensor": {"$ref": "#/$defs/matrix3"},
+    "block_standard_error": {"$ref": "#/$defs/matrix3"},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "vector3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"type": "number"}},
+    "matrix3": {"type": "array", "minItems": 3, "maxItems": 3, "items": {"$ref": "#/$defs/vector3"}}
+  }
+}

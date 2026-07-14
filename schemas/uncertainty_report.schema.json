@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/uncertainty_report.schema.json",
+  "title": "sTuTraSt kMC uncertainty report",
+  "type": "object",
+  "required": ["schema_version", "quantity", "method", "independent_runs", "bootstrap_samples", "block_averaging_blocks", "fit_R2", "converged"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "quantity": {"const": "D_self_infinite"},
+    "method": {"const": "run_bootstrap_95_percentile"},
+    "independent_runs": {"type": "integer", "minimum": 2},
+    "bootstrap_samples": {"type": "integer", "minimum": 1},
+    "block_averaging_blocks": {"type": "integer", "minimum": 2},
+    "fit_R2": {"type": "number"},
+    "converged": {"type": "boolean"}
+  },
+  "additionalProperties": false
+}

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "evaluation_date": "2026-07-15",
-  "code_commit": "cdc9fb5abc581b1c1dc50191435c99ff354c4f4b",
-  "binary_sha256": "0502ce3e82d789919aca06eb0c60ba1f5a45d8eacc58fc763da23c77130ab682",
+  "code_commit": "a81ff42ebacff75b92f0a709bfc02903135b18a6",
+  "binary_sha256": "d15ddcf042355c6a98dbabb36a1da987a78e776ff76195e82f5c9c0eb63e8821",
   "scope": "rigid all-silica UOS; neutral single-site Kr/Xe; 300 K; LJ-only",
   "input_provenance": {
     "structure": "IZA UOS CIF from the TuTraSt 2019 Materials Cloud archive",
@@ -61,8 +61,8 @@
       "directed_process_edges": 32,
       "grid_sha256": "5bfe7f96909dbbc0ba0f56ce1bcd03b15c59fb98281e6e510965b70016d4f4df",
       "basin_labels_sha256": "7aed0117af39b9f14bad309809cf24d104e53cf1f5b56cb2fed5eebc88b40916",
-      "pes_seconds": 0.009099208997213282,
-      "analyze_seconds": 0.03635933299665339
+      "pes_seconds": 0.14349129200854804,
+      "analyze_seconds": 0.042884999988018535
     },
     {
       "probe": "Xe",
@@ -84,8 +84,8 @@
       "directed_process_edges": 40,
       "grid_sha256": "355dcf2b95a5b2323f856150daf6185a66c2b4b9f2ff76306bb185696fa74aed",
       "basin_labels_sha256": "6bffb6add708bc559baea62860b4f7f11094379b228808a011838b39743c51a2",
-      "pes_seconds": 0.008444834005786106,
-      "analyze_seconds": 0.04132216700236313
+      "pes_seconds": 0.008532458014087752,
+      "analyze_seconds": 0.03956625000864733
     },
     {
       "probe": "Kr",
@@ -107,8 +107,8 @@
       "directed_process_edges": 56,
       "grid_sha256": "0f7da3c45bd682eb0db9993081d25cbe768a0436d89f71155d7dcf7310e8f02d",
       "basin_labels_sha256": "d0bb886ac79695d9a3f5f82697d1a742221f6309e43f3e340e30b11b40dc2240",
-      "pes_seconds": 0.011721917006070726,
-      "analyze_seconds": 0.08461941700079478
+      "pes_seconds": 0.011062874997151084,
+      "analyze_seconds": 0.08467841699894052
     },
     {
       "probe": "Xe",
@@ -130,8 +130,8 @@
       "directed_process_edges": 34,
       "grid_sha256": "0a8e52606682cb7b7d1edd90c405801ea668fc5ddb72657de5f108b0c05546d5",
       "basin_labels_sha256": "4f2deb264c0b9964923c7cc45d53563fda9688d022f7e5b0ce6a7becd1febd30",
-      "pes_seconds": 0.01112133300921414,
-      "analyze_seconds": 0.06663400000252295
+      "pes_seconds": 0.010792291999678127,
+      "analyze_seconds": 0.06754483300028369
     },
     {
       "probe": "Kr",
@@ -153,8 +153,8 @@
       "directed_process_edges": 28,
       "grid_sha256": "bc7c02bb8338a202d87e673b3db28434629ee89149892df31627b70f24519a01",
       "basin_labels_sha256": "9eb4cda221a5eb0a49518cd77d470995656b9e2be3390a54b8e5db1383381c8e",
-      "pes_seconds": 0.02096999999776017,
-      "analyze_seconds": 0.17561145799118094
+      "pes_seconds": 0.021414292001281865,
+      "analyze_seconds": 0.17866691699600779
     },
     {
       "probe": "Xe",
@@ -176,8 +176,8 @@
       "directed_process_edges": 36,
       "grid_sha256": "190fa7380f89791f6827a8b80c569575f75eefeb1cdded04ffa9235286efe095",
       "basin_labels_sha256": "341f508888d66c0a718e42fc9aaee1a5967a57544cb461f2b66637544090e64d",
-      "pes_seconds": 0.021248832999845035,
-      "analyze_seconds": 0.17559679099940695
+      "pes_seconds": 0.021563207992585376,
+      "analyze_seconds": 0.17651525000110269
     },
     {
       "probe": "Kr",
@@ -199,8 +199,8 @@
       "directed_process_edges": 30,
       "grid_sha256": "f66f2368455bbcc1cebb64053ee7282fde7cb00de6c7448a06ac9e9999f73ec6",
       "basin_labels_sha256": "968ce875363366ed629dc5454ce165065c6aeace5c9d4427ce3df689781d3594",
-      "pes_seconds": 0.03234870798769407,
-      "analyze_seconds": 0.2883744170103455
+      "pes_seconds": 0.03637124999659136,
+      "analyze_seconds": 0.2944723749969853
     },
     {
       "probe": "Xe",
@@ -222,8 +222,8 @@
       "directed_process_edges": 34,
       "grid_sha256": "9a6c721e167623555b9b9dfe1d582a546316d7b7bd34b507476c0f94ea5c7a99",
       "basin_labels_sha256": "b2631cd1ad5b54e6dc811faac94fa504df32febc854d13a439656252ff361339",
-      "pes_seconds": 0.03301479200308677,
-      "analyze_seconds": 0.3131894999969518
+      "pes_seconds": 0.03376937500433996,
+      "analyze_seconds": 0.31499495900061447
     },
     {
       "probe": "Kr",
@@ -245,8 +245,8 @@
       "directed_process_edges": 36,
       "grid_sha256": "89897d79c808b99f9f3eb38ef45e4ef9176a55efa90631dce72e66f8b059beae",
       "basin_labels_sha256": "b15eac2f81a7a4058185e869577a5e7a9da0abccdce8003c2bd121003eb6a366",
-      "pes_seconds": 0.060460541004431434,
-      "analyze_seconds": 0.6030042079946725
+      "pes_seconds": 0.05958299999474548,
+      "analyze_seconds": 0.6116340830049012
     },
     {
       "probe": "Xe",
@@ -268,8 +268,8 @@
       "directed_process_edges": 32,
       "grid_sha256": "a9a21747d41d8db95ae59d5d4604e5cd36bc20dfd4cfdaa25998c8c3febb511d",
       "basin_labels_sha256": "d22de4747144f36292ca84ee8c6c1c3d8ce2548be267d8261528d49c8aecfdbc",
-      "pes_seconds": 0.05918170799850486,
-      "analyze_seconds": 0.5470732910034712
+      "pes_seconds": 0.05466937500750646,
+      "analyze_seconds": 0.5515771670034155
     },
     {
       "probe": "Kr",
@@ -291,8 +291,8 @@
       "directed_process_edges": 46,
       "grid_sha256": "41621ac71b10577f00fb377f3528c0d921256cdf5263676afe94c9122a5df39c",
       "basin_labels_sha256": "95c30da9b61a28d83c87a638c8d848a5ac249d53fcd3b1a93ba80aaa276cc9ff",
-      "pes_seconds": 0.13237062501139008,
-      "analyze_seconds": 1.8225471670011757
+      "pes_seconds": 0.12957716699747834,
+      "analyze_seconds": 1.8193508749973262
     },
     {
       "probe": "Xe",
@@ -314,8 +314,8 @@
       "directed_process_edges": 34,
       "grid_sha256": "7067e245a41b7637bf9b1352f8ae43427f987ba98d7b9b0c58890f053e200ec0",
       "basin_labels_sha256": "83b31c6cb19807e9d2fc9fa4b102e809a4aa3779fd8b72029217e5936953ecc0",
-      "pes_seconds": 0.12028583299252205,
-      "analyze_seconds": 1.5153837499965448
+      "pes_seconds": 0.13437512499513105,
+      "analyze_seconds": 1.5276456670108018
     }
   ],
   "finest_grid_result": {
@@ -339,8 +339,8 @@
       "directed_process_edges": 46,
       "grid_sha256": "41621ac71b10577f00fb377f3528c0d921256cdf5263676afe94c9122a5df39c",
       "basin_labels_sha256": "95c30da9b61a28d83c87a638c8d848a5ac249d53fcd3b1a93ba80aaa276cc9ff",
-      "pes_seconds": 0.13237062501139008,
-      "analyze_seconds": 1.8225471670011757
+      "pes_seconds": 0.12957716699747834,
+      "analyze_seconds": 1.8193508749973262
     },
     "Xe": {
       "probe": "Xe",
@@ -362,8 +362,8 @@
       "directed_process_edges": 34,
       "grid_sha256": "7067e245a41b7637bf9b1352f8ae43427f987ba98d7b9b0c58890f053e200ec0",
       "basin_labels_sha256": "83b31c6cb19807e9d2fc9fa4b102e809a4aa3779fd8b72029217e5936953ecc0",
-      "pes_seconds": 0.12028583299252205,
-      "analyze_seconds": 1.5153837499965448
+      "pes_seconds": 0.13437512499513105,
+      "analyze_seconds": 1.5276456670108018
     },
     "interpretation": "At 10 kJ/mol Kr percolates in all three lattice directions; Xe percolates in only two."
   },
@@ -461,10 +461,10 @@
       "plumed_export_status": "generated",
       "plumed_sha256": "3215a903027b6d1380172614016477e09e48d64c489fa6dd23f3a3e6c2608919",
       "reference_pdb_sha256": "312d9d9c4fc1cd10df1d5885e6bae8c41ddb7af1001188ed25530e9c303f5345",
-      "forward_path_meta_sha256": "68efcc7e9c46f9efcfaa6f939dccd16bd40a2825366a85d4a39e8a5c2452d83d",
-      "reverse_path_meta_sha256": "8ca176b66815d8019f33422ba9dbd1a62a05ec3e1980050d7060b22511532dd4",
-      "forward_seconds": 0.5520240839978214,
-      "reverse_seconds": 0.5382620419986779
+      "forward_path_meta_sha256": "3a7e0b05598af7164bee171fbfee3c2ad516dbf69f7431ed5a9b27e3fd66ec99",
+      "reverse_path_meta_sha256": "7be0d720f913cd9fb35ecd1589ae96723ab8985a40112e9152f879b4e76d6afb",
+      "forward_seconds": 0.5558703749993583,
+      "reverse_seconds": 0.5733445829973789
     },
     "Xe": {
       "selection": "highest-rate directed process edge with crossing (+1,0,0)",
@@ -529,10 +529,10 @@
       "plumed_export_status": "generated",
       "plumed_sha256": "0869d66fa698e5a9625da94fd7f4d43b555867c117e41cabb412155cf4f60934",
       "reference_pdb_sha256": "8a4fe74985ea8adadd485690606984bbf50a99919514392b3974cf71cfeadbe7",
-      "forward_path_meta_sha256": "d44ee96e72573647f78e86f52a3c7a181ad02b504bdd26067462b47e47dc62e4",
-      "reverse_path_meta_sha256": "fd2cb6ddfb6b447c049a212341d63b23fb2c400992d879994e76972c72aa610f",
-      "forward_seconds": 23.35821229200519,
-      "reverse_seconds": 57.928076208001585
+      "forward_path_meta_sha256": "79aa134b135077cd12279da2e3a29af1628d28bbd09a63edc7d034dfc6a5ab61",
+      "reverse_path_meta_sha256": "b3ca6ce9968397390de751df39edf49c5e72be1bb533b6a2341e45a592f2f747",
+      "forward_seconds": 23.12734779099992,
+      "reverse_seconds": 57.749820541997906
     }
   },
   "claims": {
@@ -549,6 +549,6 @@
       "a new physical theory beyond applying probe-specific PES topology"
     ]
   },
-  "wall_time_seconds": 88.61664758299594,
+  "wall_time_seconds": 88.43113866599742,
   "runner": "scripts/evaluate_uos_probe_topology.py"
 }

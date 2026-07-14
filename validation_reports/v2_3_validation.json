@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "scope": "V2.3_direct_transport_adapter",
+  "git_commit": "0ec46cbac4911fb3850f6122ac4071250664a00b",
+  "generated_at_utc": "2026-07-14T11:20:40Z",
+  "force_field": "UFF+Greathouse/uff-greathouse-v1",
+  "tests": {
+    "openmp_off": {"passed": 35, "failed": 0},
+    "openmp_on": {"passed": 36, "failed": 0}
+  },
+  "schemas": {"direct_transport": "passed"},
+  "synthetic_nemd": {
+    "run_count": 16,
+    "sample_count": 640,
+    "manifest_sha256": "855455d8145f37f04c851a05b59e6025dde53fd2f5f174f4d3f1d23a7be69cca",
+    "series_sha256": "ca9a0e1d7797780270e151cb2e44fdcf4cae56f82f92f0ecbe99396a00ae391c",
+    "linear_response_r_squared": 1.0,
+    "finite_size_relative_difference": 0.0,
+    "D_transport_m2_per_s": [
+      [1.0000000025247575e-10, 2.0000000050495152e-11],
+      [1.0000000025247582e-11, 8.0000000201980582e-11]
+    ],
+    "alpha_flux": 5.666666666666667,
+    "alpha_flux_standard_error": 0.080138768534474464,
+    "alpha_flux_ci95": [4.6484234736676342, 6.6849098596656997],
+    "status": "passed"
+  },
+  "negative_tests": {
+    "nonstationary": "passed",
+    "nonconservative": "passed",
+    "nonlinear": "passed",
+    "finite_size_sensitive": "passed"
+  },
+  "performance": {
+    "cli_repetitions": 100,
+    "mean_wall_ms": 3.271546,
+    "single_peak_rss_kib": 6108
+  },
+  "remaining_gate": "rigid_and_flexible_external_reference_transport_pending",
+  "status": "adapter_passed_reference_cases_pending"
+}

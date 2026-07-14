@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/v2_3_validation.schema.json",
+  "title": "sTuTraSt V2.3 direct transport validation report",
+  "type": "object",
+  "required": [
+    "schema_version", "scope", "git_commit", "generated_at_utc",
+    "force_field", "tests", "schemas", "synthetic_nemd",
+    "negative_tests", "performance", "remaining_gate", "status"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scope": {"const": "V2.3_direct_transport_adapter"},
+    "git_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "generated_at_utc": {"type": "string", "format": "date-time"},
+    "force_field": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+    "tests": {
+      "type": "object", "required": ["openmp_off", "openmp_on"],
+      "properties": {
+        "openmp_off": {"$ref": "#/$defs/tests"},
+        "openmp_on": {"$ref": "#/$defs/tests"}
+      }
+    },
+    "schemas": {
+      "type": "object", "required": ["direct_transport"],
+      "additionalProperties": {"const": "passed"}
+    },
+    "synthetic_nemd": {
+      "type": "object",
+      "required": [
+        "run_count", "sample_count", "manifest_sha256", "series_sha256",
+        "linear_response_r_squared", "finite_size_relative_difference",
+        "D_transport_m2_per_s", "alpha_flux", "alpha_flux_standard_error",
+        "alpha_flux_ci95", "status"
+      ],
+      "properties": {
+        "run_count": {"const": 16},
+        "sample_count": {"const": 640},
+        "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "series_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "linear_response_r_squared": {"type": "number", "minimum": 0.98},
+        "finite_size_relative_difference": {"type": "number", "minimum": 0, "maximum": 0.1},
+        "D_transport_m2_per_s": {"$ref": "#/$defs/matrix"},
+        "alpha_flux": {"type": "number", "exclusiveMinimum": 0},
+        "alpha_flux_standard_error": {"type": "number", "minimum": 0},
+        "alpha_flux_ci95": {
+          "type": "array", "minItems": 2, "maxItems": 2,
+          "items": {"type": "number"}
+        },
+        "status": {"const": "passed"}
+      }
+    },
+    "negative_tests": {
+      "type": "object",
+      "required": ["nonstationary", "nonconservative", "nonlinear", "finite_size_sensitive"],
+      "additionalProperties": {"const": "passed"}
+    },
+    "performance": {
+      "type": "object",
+      "required": ["cli_repetitions", "mean_wall_ms", "single_peak_rss_kib"],
+      "properties": {
+        "cli_repetitions": {"type": "integer", "minimum": 1},
+        "mean_wall_ms": {"type": "number", "minimum": 0},
+        "single_peak_rss_kib": {"type": "integer", "minimum": 1}
+      }
+    },
+    "remaining_gate": {"const": "rigid_and_flexible_external_reference_transport_pending"},
+    "status": {"const": "adapter_passed_reference_cases_pending"}
+  },
+  "$defs": {
+    "tests": {
+      "type": "object", "required": ["passed", "failed"],
+      "properties": {
+        "passed": {"type": "integer", "minimum": 1},
+        "failed": {"const": 0}
+      }
+    },
+    "matrix": {
+      "type": "array", "minItems": 2,
+      "items": {"type": "array", "minItems": 2, "items": {"type": "number"}}
+    }
+  }
+}

@@ -1,5 +1,19 @@
 # Performance benchmarks
 
+## Direct NEMD adapter
+
+The V2.3 end-to-end benchmark imports 16 independent-run records and 640
+long-form component samples, performs all stationarity, conservation,
+repeat-error, linear-response, finite-size, matrix, and selectivity checks, and
+writes four outputs. On commit `0ec46cbac4911fb3850f6122ac4071250664a00b`
+with GCC 15.2.0 Release/OpenMP enabled on the AMD Ryzen 9 9950X3D, 100 separate
+CLI executions took 327.155 ms, or 3.272 ms per execution. A separate single
+execution used 6,108 KiB peak RSS.
+
+Process startup, CSV parsing, and output replacement are included; synthetic
+fixture generation is excluded. This is adapter-analysis throughput, not MD
+simulation speed and not a material transport prediction.
+
 ## Mixture Maxwell--Stefan solver
 
 `benchmark_mixture_transport` constructs dense, symmetric component-exchange

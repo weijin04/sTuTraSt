@@ -118,3 +118,13 @@ std::string sha256_file(const std::string& path) {
     for (unsigned char byte : digest) result << std::setw(2) << static_cast<int>(byte);
     return result.str();
 }
+
+std::string sha256_text(const std::string& text) {
+    Sha256 digest;
+    digest.update(reinterpret_cast<const unsigned char*>(text.data()), text.size());
+    const auto bytes = digest.finish();
+    std::ostringstream output;
+    output << std::hex << std::setfill('0');
+    for (unsigned char byte : bytes) output << std::setw(2) << static_cast<int>(byte);
+    return output.str();
+}

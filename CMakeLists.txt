@@ -77,6 +77,8 @@ set(SOURCES
     src/mixture_command.cpp
     src/direct_transport.cpp
     src/direct_transport_command.cpp
+    src/workflow_cache.cpp
+    src/runtime_provenance.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -144,6 +146,8 @@ set(HEADERS
     include/mixture_command.h
     include/direct_transport.h
     include/direct_transport_command.h
+    include/workflow_cache.h
+    include/runtime_provenance.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -435,6 +439,28 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_direct_transport PRIVATE include)
     add_test(NAME direct_transport COMMAND test_direct_transport)
+
+    add_executable(test_workflow_cache
+        tests/test_workflow_cache.cpp
+        src/workflow_cache.cpp
+        src/sha256.cpp
+    )
+    target_include_directories(test_workflow_cache PRIVATE include)
+    add_test(NAME workflow_cache COMMAND test_workflow_cache)
+
+    add_executable(test_runtime_provenance
+        tests/test_runtime_provenance.cpp
+        src/runtime_provenance.cpp
+    )
+    target_include_directories(test_runtime_provenance PRIVATE include)
+    if(OpenMP_CXX_FOUND)
+        target_link_libraries(test_runtime_provenance PRIVATE OpenMP::OpenMP_CXX)
+    endif()
+    target_compile_definitions(test_runtime_provenance PRIVATE
+        TUTRAST_GIT_COMMIT="${TUTRAST_GIT_COMMIT}"
+        TUTRAST_BUILD_TYPE="$<CONFIG>"
+    )
+    add_test(NAME runtime_provenance COMMAND test_runtime_provenance)
 
     add_test(
         NAME direct_transport_cli_smoke

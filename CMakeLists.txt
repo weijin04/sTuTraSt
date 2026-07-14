@@ -66,6 +66,8 @@ set(SOURCES
     src/ensemble_command.cpp
     src/ensemble_topology.cpp
     src/conformer_network.cpp
+    src/convergence_analysis.cpp
+    src/convergence_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -122,6 +124,8 @@ set(HEADERS
     include/ensemble_command.h
     include/ensemble_topology.h
     include/conformer_network.h
+    include/convergence_analysis.h
+    include/convergence_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -355,6 +359,27 @@ if(BUILD_TESTING)
         NAME grid_geometry
         COMMAND test_grid_geometry
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke/grid.cube
+    )
+
+    add_executable(test_convergence_analysis
+        tests/test_convergence_analysis.cpp
+        src/convergence_analysis.cpp
+        src/sha256.cpp
+    )
+    target_include_directories(test_convergence_analysis PRIVATE include)
+    add_test(
+        NAME convergence_analysis
+        COMMAND test_convergence_analysis
+            ${CMAKE_CURRENT_BINARY_DIR}/test-convergence-analysis
+    )
+
+    add_test(
+        NAME convergence_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/convergence
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-convergence-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_convergence_cli.cmake
     )
 
     add_test(

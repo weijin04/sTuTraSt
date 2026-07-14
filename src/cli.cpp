@@ -4,6 +4,7 @@
 #include "diffusion_command.h"
 #include "ensemble_command.h"
 #include "path_command.h"
+#include "convergence_command.h"
 
 #include <ostream>
 #include <string>
@@ -20,12 +21,14 @@ void print_global_help(std::ostream& out) {
         << "  tutrast analyze                 Run the legacy analysis workflow\n"
         << "  tutrast path [options]          Extract periodic curved paths\n"
         << "  tutrast diffusion [options]     Solve a periodic Markov network\n"
-        << "  tutrast ensemble [options]      Analyze flexible conformers\n\n"
+        << "  tutrast ensemble [options]      Analyze flexible conformers\n"
+        << "  tutrast convergence [options]   Aggregate numerical convergence\n\n"
         << "Commands:\n"
         << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
         << "  path         TS-constrained periodic minimax path extraction\n"
         << "  diffusion    Deterministic diffusion tensor and optional kMC validation\n"
-        << "  ensemble     Independent conformer analysis and switching limits\n\n"
+        << "  ensemble     Independent conformer analysis and switching limits\n"
+        << "  convergence  Multi-setting barrier/rate/tensor convergence audit\n\n"
         << "Run 'tutrast <command> --help' for command-specific options.\n";
 }
 
@@ -106,6 +109,16 @@ void print_ensemble_help(std::ostream& out) {
         << "  --output-prefix <path>\n";
 }
 
+void print_convergence_help(std::ostream& out) {
+    out << "Usage: tutrast convergence [options]\n\n"
+        << "  --manifest <convergence.csv>\n"
+        << "  --BT-abs-tol <kJ/mol>            Default: 0.5\n"
+        << "  --barrier-abs-tol <kJ/mol>       Default: 0.5\n"
+        << "  --rate-relative-tol <fraction>   Default: 0.1\n"
+        << "  --diffusion-relative-tol <fraction> Default: 0.1\n"
+        << "  --output-prefix <path>\n";
+}
+
 bool is_help(std::string_view value) {
     return value == "-h" || value == "--help";
 }
@@ -169,8 +182,15 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
         }
         return run_ensemble_command(argc, argv, out, err);
     }
+    if (command == "convergence") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_convergence_help(out);
+            return 0;
+        }
+        return run_convergence_command(argc, argv, out, err);
+    }
 
     err << "Error: unknown command '" << command
-        << "'. Expected analyze, path, diffusion, or ensemble.\n";
+        << "'. Expected analyze, path, diffusion, ensemble, or convergence.\n";
     return 2;
 }

@@ -30,6 +30,10 @@ int run_ensemble_command(int, char**, std::ostream&, std::ostream&) {
     return 40;
 }
 
+int run_convergence_command(int, char**, std::ostream&, std::ostream&) {
+    return 41;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -81,6 +85,10 @@ int main() {
 
     require(dispatch({"tutrast", "ensemble", "--help"}, out, err) == 0);
     require(out.find("--normalize-weights") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "convergence", "--help"}, out, err) == 0);
+    require(out.find("--barrier-abs-tol") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "unknown"}, out, err) == 2);

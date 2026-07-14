@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/convergence_report.schema.json",
+  "title": "sTuTraSt numerical convergence report",
+  "type": "object",
+  "required": [
+    "schema_version", "manifest_path", "manifest_sha256", "code_version",
+    "git_commit", "compiler", "force_field_id",
+    "charge_versions", "units", "thresholds", "all_converged",
+    "sign_stability_Kr_vs_Xe", "paired_Kr_Xe_settings", "probes"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "manifest_path": {"type": "string"},
+    "manifest_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "code_version": {"type": "string", "minLength": 1},
+    "git_commit": {"type": "string", "minLength": 1},
+    "compiler": {"type": "string", "minLength": 1},
+    "force_field_id": {"enum": ["UFF+Greathouse", "UFF+Greathouse/uff-greathouse-v1"]},
+    "charge_versions": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "units": {
+      "type": "object",
+      "required": ["energy", "length", "rate", "diffusion"],
+      "properties": {
+        "energy": {"const": "kJ/mol"},
+        "length": {"const": "angstrom"},
+        "rate": {"const": "1/s"},
+        "diffusion": {"const": "m2/s"}
+      }
+    },
+    "thresholds": {
+      "type": "object",
+      "required": ["BT_absolute_kjmol", "barrier_absolute_kjmol",
+                   "rate_relative", "diffusion_tensor_relative"],
+      "additionalProperties": {"type": "number", "minimum": 0}
+    },
+    "all_converged": {"type": "boolean"},
+    "sign_stability_Kr_vs_Xe": {
+      "enum": ["stable", "mostly_stable", "parameter_sensitive", "model_dependent", "undetermined"]
+    },
+    "paired_Kr_Xe_settings": {"type": "integer", "minimum": 0},
+    "probes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "probe", "sample_count", "BT_convergence", "barrier_convergence",
+          "rate_convergence", "diffusion_tensor_convergence",
+          "path_topology_stability", "converged", "confidence_level",
+          "confidence_basis", "barrier_mean", "barrier_interval", "rate_mean",
+          "rate_interval", "D_tensor_mean", "D_tensor_interval_min",
+          "D_tensor_interval_max", "rate_relative_spread",
+          "diffusion_relative_spread", "warnings"
+        ],
+        "properties": {
+          "probe": {"enum": ["Kr", "Xe"]},
+          "sample_count": {"type": "integer", "minimum": 1},
+          "BT_convergence": {"type": "boolean"},
+          "barrier_convergence": {"type": "boolean"},
+          "rate_convergence": {"type": "boolean"},
+          "diffusion_tensor_convergence": {"type": "boolean"},
+          "path_topology_stability": {"type": "boolean"},
+          "converged": {"type": "boolean"},
+          "confidence_level": {"enum": ["B", "D", "E"]},
+          "confidence_basis": {"type": "string", "minLength": 1},
+          "barrier_mean": {"type": "number"},
+          "barrier_interval": {"$ref": "#/$defs/pair"},
+          "rate_mean": {"type": "number", "minimum": 0},
+          "rate_interval": {"$ref": "#/$defs/pair"},
+          "D_tensor_mean": {"$ref": "#/$defs/matrix3"},
+          "D_tensor_interval_min": {"$ref": "#/$defs/matrix3"},
+          "D_tensor_interval_max": {"$ref": "#/$defs/matrix3"},
+          "rate_relative_spread": {"type": "number", "minimum": 0},
+          "diffusion_relative_spread": {"type": "number", "minimum": 0},
+          "warnings": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "pair": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"type": "number"}
+    },
+    "matrix3": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "array", "minItems": 3, "maxItems": 3,
+        "items": {"type": "number"}
+      }
+    }
+  }
+}

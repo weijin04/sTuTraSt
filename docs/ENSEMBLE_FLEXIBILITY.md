@@ -32,6 +32,14 @@ tutrast ensemble --manifest manifest.csv --probe Kr \
   --normalize-weights --output-prefix results/Kr
 ```
 
+With an OpenMP-enabled build, `--threads N` runs independent conformer path
+tasks concurrently when `--all-processes` is selected. Each task writes a
+unique prefix; captured summaries and failures are emitted in manifest order,
+so scheduling does not change output ordering. All tasks finish before a
+combined failure is returned, preserving successful conformer artifacts for
+diagnosis. The default is one thread, and non-OpenMP builds reject `N > 1`
+explicitly.
+
 ## Switching limits
 
 The slow limit reports every independent conformer tensor and, when weights

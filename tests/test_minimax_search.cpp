@@ -52,6 +52,23 @@ int main() {
     }
 
     {
+        const std::array<int, 3> dimensions = {3, 3, 1};
+        PotentialGrid grid(orthogonal_geometry(dimensions),
+                           std::vector<double>(9, 0.0));
+        PathGraph graph(grid, {NeighborConnectivity::Six, 1.0, 0.25, true});
+        const PathNodeIndex node = graph.encode(1, 1, 0);
+        const std::vector<PathEdge> first = graph.neighbors(node);
+        const std::vector<PathEdge> second = graph.neighbors(node);
+        require(first.size() == second.size());
+        const PathGraphCacheStats stats = graph.cache_stats();
+        require(stats.cached_nodes == 1);
+        require(stats.cached_edges == first.size());
+        require(stats.edge_payload_bytes >= first.size() * sizeof(PathEdge));
+        require(stats.hits == 1);
+        require(stats.misses == 1);
+    }
+
+    {
         // A short central route has barrier 9; the longer U-shaped route has barrier 4.
         const std::array<int, 3> dimensions = {7, 5, 1};
         std::vector<double> energies(35, 100.0);

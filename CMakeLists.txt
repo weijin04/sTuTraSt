@@ -329,6 +329,18 @@ if(BUILD_TESTING)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_ensemble_cli.cmake
     )
 
+    if(OpenMP_CXX_FOUND)
+        add_test(
+            NAME ensemble_parallel_smoke
+            COMMAND ${CMAKE_COMMAND}
+                -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+                -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
+                -DMARKOV_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/markov_1d
+                -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-ensemble-parallel
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_ensemble_parallel.cmake
+        )
+    endif()
+
     add_test(
         NAME diffusion_cli_smoke
         COMMAND ${CMAKE_COMMAND}

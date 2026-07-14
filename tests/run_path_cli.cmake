@@ -227,7 +227,7 @@ execute_process(
         --ts "${K_PATH_FIXTURE_DIR}/TS_data.out"
         --processes "${K_PATH_FIXTURE_DIR}/processes_300.dat"
         --ts-group 1 --from-basin 1 --to-basin 2 --neighbors 6
-        --hard-mask-energy 10 --metric lexicographic --k-paths 2
+        --hard-mask-energy 10 --metric lexicographic --k-paths 2 --edge-cache all
         --output-prefix "${TEST_ROOT}/competing"
     RESULT_VARIABLE competing_status OUTPUT_VARIABLE competing_output
     ERROR_VARIABLE competing_error
@@ -247,6 +247,10 @@ if(NOT competing_first MATCHES "\"candidate_rank\": 1"
    OR NOT competing_second MATCHES "\"minimum_candidate_hausdorff_angstrom\":"
    OR NOT competing_second MATCHES "\"maximum_candidate_overlap_fraction\":")
     message(FATAL_ERROR "competing-channel paths were not ranked/deduplicated: ${competing_output}")
+endif()
+if(NOT competing_first MATCHES "\"edge_cache\": \{\"mode\":\"all\""
+   OR NOT competing_first MATCHES "\"hits\":[1-9]")
+    message(FATAL_ERROR "validated edge cache was not reused: ${competing_first}")
 endif()
 
 execute_process(

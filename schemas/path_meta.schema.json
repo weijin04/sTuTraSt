@@ -24,7 +24,7 @@
     "export_integrated_energy_kjmol_angstrom", "validation", "warnings",
     "hard_mask_minimum_clearance_angstrom", "hard_mask_clearance_method",
     "lower_unspecified_bypass_found", "lower_unspecified_bypass_barrier_kjmol",
-    "cube_io_mode", "cube_value_storage_bytes",
+    "cube_io_mode", "cube_value_storage_bytes", "edge_cache",
     "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
     "total_path_search_wall_seconds", "reverse_path_cache_hit",
     "candidate_rank", "requested_k_paths", "returned_k_paths",
@@ -136,6 +136,18 @@
     },
     "cube_io_mode": {"const": "streaming_transpose"},
     "cube_value_storage_bytes": {"type": "integer", "minimum": 8},
+    "edge_cache": {
+      "type": "object",
+      "required": ["mode", "cached_nodes", "cached_edges", "edge_payload_bytes", "hits", "misses"],
+      "properties": {
+        "mode": {"enum": ["none", "all"]},
+        "cached_nodes": {"type": "integer", "minimum": 0},
+        "cached_edges": {"type": "integer", "minimum": 0},
+        "edge_payload_bytes": {"type": "integer", "minimum": 0},
+        "hits": {"type": "integer", "minimum": 0},
+        "misses": {"type": "integer", "minimum": 0}
+      }
+    },
     "bypass_search_wall_seconds": {"type": "number", "minimum": 0},
     "bypass_search_cpu_seconds": {"type": "number", "minimum": 0},
     "total_path_search_wall_seconds": {"type": "number", "minimum": 0},

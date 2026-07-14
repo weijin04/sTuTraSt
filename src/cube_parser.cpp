@@ -272,10 +272,5 @@ std::optional<PotentialGrid> CubeParser::parse_streaming_grid(
         return std::nullopt;
     }
 
-    std::cout << "Loaded cube file (streaming transpose):\n"
-              << "  Grid dimensions: " << dimensions[0] << " x "
-              << dimensions[1] << " x " << dimensions[2] << '\n'
-              << "  Potential storage: " << point_count * sizeof(double)
-              << " bytes\n";
     return PotentialGrid(std::move(geometry), std::move(values));
 }

@@ -208,4 +208,10 @@ legacy/new-default behavior. Bidirectional joining is currently mutually
 exclusive with multi-path and coarse/fine modes; unsupported combinations fail
 explicitly instead of changing search semantics.
 
+`--edge-cache all` memoizes validated implicit neighbor lists for repeated
+searches on the same grid, including multi-path deviations and bypass audits.
+The default is `none`, preserving the bounded-memory implicit graph. Metadata
+records cached node/edge counts, edge-payload bytes, hits and misses so the
+time-memory tradeoff is auditable; no dense adjacency matrix is constructed.
+
 There is no straight-line or unchecked-spline fallback.

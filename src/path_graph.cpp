@@ -138,7 +138,7 @@ PathEdge PathGraph::validate_edge(const std::array<int, 3>& source,
             length, maximum_energy, integral};
 }
 
-std::vector<PathEdge> PathGraph::neighbors(PathNodeIndex node) const {
+std::vector<PathEdge> PathGraph::generate_neighbors(PathNodeIndex node) const {
     std::vector<PathEdge> result;
     if (!node_accessible(node)) {
         return result;
@@ -151,6 +151,37 @@ std::vector<PathEdge> PathGraph::neighbors(PathNodeIndex node) const {
         if (valid) {
             result.push_back(edge);
         }
+    }
+    return result;
+}
+
+std::vector<PathEdge> PathGraph::neighbors(PathNodeIndex node) const {
+    if (!options_.cache_validated_edges) return generate_neighbors(node);
+    {
+        const std::lock_guard<std::mutex> lock(edge_cache_mutex_);
+        const auto found = edge_cache_.find(node);
+        if (found != edge_cache_.end()) {
+            edge_cache_hits_.fetch_add(1, std::memory_order_relaxed);
+            return found->second;
+        }
+    }
+    edge_cache_misses_.fetch_add(1, std::memory_order_relaxed);
+    std::vector<PathEdge> generated = generate_neighbors(node);
+    const std::lock_guard<std::mutex> lock(edge_cache_mutex_);
+    const auto [stored, inserted] = edge_cache_.emplace(node, generated);
+    return inserted ? std::move(generated) : stored->second;
+}
+
+PathGraphCacheStats PathGraph::cache_stats() const {
+    PathGraphCacheStats result;
+    result.hits = edge_cache_hits_.load(std::memory_order_relaxed);
+    result.misses = edge_cache_misses_.load(std::memory_order_relaxed);
+    const std::lock_guard<std::mutex> lock(edge_cache_mutex_);
+    result.cached_nodes = edge_cache_.size();
+    for (const auto& [node, edges] : edge_cache_) {
+        (void)node;
+        result.cached_edges += edges.size();
+        result.edge_payload_bytes += edges.capacity() * sizeof(PathEdge);
     }
     return result;
 }

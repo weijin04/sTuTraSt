@@ -36,6 +36,12 @@ struct PathExportInputs {
     double requested_hard_mask_energy_kjmol = 0.0;
     std::string cube_io_mode = "streaming_transpose";
     std::size_t cube_value_storage_bytes = 0;
+    std::string edge_cache_mode = "none";
+    std::size_t edge_cache_cached_nodes = 0;
+    std::size_t edge_cache_cached_edges = 0;
+    std::size_t edge_cache_payload_bytes = 0;
+    std::size_t edge_cache_hits = 0;
+    std::size_t edge_cache_misses = 0;
     double search_wall_seconds = 0.0;
     double search_cpu_seconds = 0.0;
     double bypass_search_wall_seconds = 0.0;

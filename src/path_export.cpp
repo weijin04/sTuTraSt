@@ -763,6 +763,13 @@ void write_path_outputs(
         json_string(file, inputs.cube_io_mode);
         file << ",\n  \"cube_value_storage_bytes\": "
              << inputs.cube_value_storage_bytes << ",\n"
+             << "  \"edge_cache\": {\"mode\":";
+        json_string(file, inputs.edge_cache_mode);
+        file << ",\"cached_nodes\":" << inputs.edge_cache_cached_nodes
+             << ",\"cached_edges\":" << inputs.edge_cache_cached_edges
+             << ",\"edge_payload_bytes\":" << inputs.edge_cache_payload_bytes
+             << ",\"hits\":" << inputs.edge_cache_hits
+             << ",\"misses\":" << inputs.edge_cache_misses << "},\n"
              << "  \"effective_search_energy_ceiling_kjmol\": "
              << graph.options().hard_mask_energy_kjmol << ",\n"
              << "  \"edge_sampling_spacing_angstrom\": "

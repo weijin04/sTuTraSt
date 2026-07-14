@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <map>
 #include <ostream>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -24,6 +25,7 @@ struct Options {
     std::string switching_rates;
     std::string basin_mapping;
     int k_paths = 1;
+    int threads = 1;
     bool all_processes = false;
     bool normalize_weights = false;
     bool topology_cluster = false;
@@ -55,6 +57,7 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--switching-rates") options.switching_rates = value();
         else if (option == "--basin-mapping") options.basin_mapping = value();
         else if (option == "--k-paths") options.k_paths = positive_integer(value(), option);
+        else if (option == "--threads") options.threads = positive_integer(value(), option);
         else if (option == "--all-processes") options.all_processes = true;
         else if (option == "--normalize-weights") options.normalize_weights = true;
         else if (option == "--topology-cluster") options.topology_cluster = true;
@@ -66,6 +69,12 @@ Options parse_options(int argc, char** argv) {
     if (options.k_paths > 64) {
         throw std::invalid_argument("ensemble --k-paths must be between 1 and 64");
     }
+#ifndef _OPENMP
+    if (options.threads > 1) {
+        throw std::invalid_argument(
+            "ensemble --threads above 1 requires an OpenMP-enabled build");
+    }
+#endif
     if (options.topology_cluster && !options.all_processes) {
         throw std::invalid_argument("--topology-cluster requires --all-processes");
     }
@@ -136,14 +145,39 @@ int run_ensemble_command(int argc, char** argv, std::ostream& out, std::ostream&
             std::filesystem::path(options.output_prefix).parent_path();
         if (!output_parent.empty()) std::filesystem::create_directories(output_parent);
         if (options.all_processes) {
-            for (std::size_t index = 0; index < result.conformers.size(); ++index) {
-                const auto& conformer = result.conformers[index];
-                const int status = run_conformer_paths(
-                    conformer.manifest, options, index, out, err);
-                if (status != 0) {
-                    throw std::runtime_error("path analysis failed for conformer "
-                                             + conformer.manifest.conformer_id);
+            struct TaskResult {
+                int status = 2;
+                std::string output;
+                std::string error;
+            };
+            std::vector<TaskResult> tasks(result.conformers.size());
+#ifdef _OPENMP
+#pragma omp parallel for schedule(static) num_threads(options.threads)
+#endif
+            for (long long task = 0;
+                 task < static_cast<long long>(result.conformers.size()); ++task) {
+                std::ostringstream task_out;
+                std::ostringstream task_err;
+                const std::size_t index = static_cast<std::size_t>(task);
+                tasks[index].status = run_conformer_paths(
+                    result.conformers[index].manifest, options, index,
+                    task_out, task_err);
+                tasks[index].output = task_out.str();
+                tasks[index].error = task_err.str();
+            }
+            std::vector<std::string> failed;
+            for (std::size_t index = 0; index < tasks.size(); ++index) {
+                out << tasks[index].output;
+                err << tasks[index].error;
+                if (tasks[index].status != 0) {
+                    failed.push_back(result.conformers[index].manifest.conformer_id);
                 }
+            }
+            if (!failed.empty()) {
+                std::ostringstream message;
+                message << "path analysis failed for conformers";
+                for (const std::string& id : failed) message << ' ' << id;
+                throw std::runtime_error(message.str());
             }
         }
         if (options.topology_cluster) {
@@ -188,6 +222,9 @@ int run_ensemble_command(int argc, char** argv, std::ostream& out, std::ostream&
         out << "Ensemble analyzed independently: conformers=" << result.conformers.size()
             << ", temperatures=" << result.temperatures.size()
             << ", probe=" << result.probe << "\n";
+        if (options.all_processes) {
+            out << "Conformer path task threads=" << options.threads << "\n";
+        }
         for (const std::string& warning : manifest.warnings) out << "Warning: " << warning << "\n";
         return 0;
     } catch (const std::exception& error) {

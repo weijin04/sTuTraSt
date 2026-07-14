@@ -56,6 +56,7 @@ struct Options {
     int frames = 32;
     bool all_processes = false;
     bool bidirectional = false;
+    bool edge_cache = false;
     bool refine_radius_set = false;
     double hard_mask_energy = 1.0e6;
     double energy_cutoff = 1.0e6;
@@ -119,6 +120,13 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--to-basin") options.to_basin = integer(value(), option);
         else if (option == "--all-processes") options.all_processes = true;
         else if (option == "--bidirectional") options.bidirectional = true;
+        else if (option == "--edge-cache") {
+            const std::string mode = value();
+            if (mode == "all") options.edge_cache = true;
+            else if (mode != "none") {
+                throw std::invalid_argument("--edge-cache must be none or all");
+            }
+        }
         else if (option == "--neighbors") options.neighbors = integer(value(), option);
         else if (option == "--energy-unit") options.energy_unit = energy_unit(value());
         else if (option == "--k-paths") options.k_paths = integer(value(), option);
@@ -309,6 +317,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
         graph_options.hard_mask_energy_kjmol = std::min(
             options.hard_mask_energy, options.energy_cutoff);
         graph_options.edge_sampling_spacing_angstrom = options.edge_spacing;
+        graph_options.cache_validated_edges = options.edge_cache;
         PathGraph graph(grid, graph_options);
         const HardMaskClearanceField hard_mask_clearance
             = compute_hard_mask_clearance(graph);
@@ -640,7 +649,14 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 &smoothing_results[index]));
         }
         for (std::size_t index = 0; index < solved.size(); ++index) {
-            const auto& result = solved[index];
+            auto& result = solved[index];
+            const PathGraphCacheStats cache = graph.cache_stats();
+            result.inputs.edge_cache_mode = options.edge_cache ? "all" : "none";
+            result.inputs.edge_cache_cached_nodes = cache.cached_nodes;
+            result.inputs.edge_cache_cached_edges = cache.cached_edges;
+            result.inputs.edge_cache_payload_bytes = cache.edge_payload_bytes;
+            result.inputs.edge_cache_hits = cache.hits;
+            result.inputs.edge_cache_misses = cache.misses;
             write_path_outputs(graph, result.path, result.inputs,
                                result.ts_mask, result.validation);
             out << "path process_row=" << result.inputs.process.row_id

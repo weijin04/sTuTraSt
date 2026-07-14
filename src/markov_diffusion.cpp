@@ -226,6 +226,7 @@ DetailedBalanceReport detailed_balance_report(
             .push_back(index);
     }
     DetailedBalanceReport report;
+    report.tolerance = tolerance;
     double residual_sum = 0.0;
     for (std::size_t index = 0; index < edges.size(); ++index) {
         const auto& edge = edges[index];

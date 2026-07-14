@@ -35,6 +35,7 @@ struct DetailedBalanceReport {
     std::vector<std::string> missing_reverse_edge_ids;
     double maximum_residual = 0.0;
     double mean_residual = 0.0;
+    double tolerance = 0.0;
     bool within_tolerance = true;
 };
 

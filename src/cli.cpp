@@ -1,6 +1,7 @@
 #include "cli.h"
 
 #include "legacy_analyze.h"
+#include "diffusion_command.h"
 
 #include <ostream>
 #include <string>
@@ -63,14 +64,14 @@ void print_path_help(std::ostream& out) {
 
 void print_diffusion_help(std::ostream& out) {
     out << "Usage: tutrast diffusion [options]\n\n"
-        << "  --network <network.json|processes_T.dat>\n"
-        << "  --cell <cell.json>\n"
+        << "  --states <network_states.csv>\n"
+        << "  --edges <network_edges.csv>\n"
+        << "  --cell <cell.dat>                 Nine row-major values in angstrom\n"
         << "  --temperature <K>\n"
         << "  --detailed-balance-tol <value>\n"
         << "  --kappa-global <value>\n"
         << "  --kappa-file <edge_kappa.csv>\n"
         << "  --validate-with-kmc\n"
-        << "  --seed <integer>\n"
         << "  --output-prefix <path>\n";
 }
 
@@ -145,7 +146,7 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             print_diffusion_help(out);
             return 0;
         }
-        return unavailable(command, err);
+        return run_diffusion_command(argc, argv, out, err);
     }
     if (command == "ensemble") {
         if (argc == 3 && is_help(argv[2])) {

@@ -10,6 +10,10 @@ int run_legacy_analyze() {
     return 37;
 }
 
+int run_diffusion_command(int, char**, std::ostream&, std::ostream&) {
+    return 38;
+}
+
 namespace {
 
 void require(bool condition) {

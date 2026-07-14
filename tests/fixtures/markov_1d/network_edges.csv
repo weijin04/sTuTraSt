@@ -1,0 +1,3 @@
+edge_id,from_state,to_state,rate_per_s,image_a,image_b,image_c,kappa
+plus,s0,s0,2,1,0,0,1
+minus,s0,s0,2,-1,0,0,1

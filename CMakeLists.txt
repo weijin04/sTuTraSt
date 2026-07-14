@@ -43,6 +43,8 @@ set(SOURCES
     src/platform_schema.cpp
     src/upgrade_policy.cpp
     src/markov_diffusion.cpp
+    src/network_io.cpp
+    src/diffusion_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -77,6 +79,8 @@ set(HEADERS
     include/platform_schema.h
     include/upgrade_policy.h
     include/markov_diffusion.h
+    include/network_io.h
+    include/diffusion_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -123,6 +127,15 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_markov_diffusion PRIVATE include)
     add_test(NAME markov_diffusion COMMAND test_markov_diffusion)
+
+    add_test(
+        NAME diffusion_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/markov_1d
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-diffusion-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_diffusion_cli.cmake
+    )
 
     add_executable(test_grid_geometry
         tests/test_grid_geometry.cpp

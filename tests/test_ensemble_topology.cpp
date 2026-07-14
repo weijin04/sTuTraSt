@@ -72,5 +72,10 @@ int main(int argc, char** argv) {
     require(parsed.barrier_kjmol == 6.0);
     require(parsed.barrier_s == 0.5);
     require(parsed.ts_relative_centroid_angstrom.x == 5.0);
+    const EnsemblePathTopology alternative = read_ensemble_path_topology(
+        csv.string(), "conf", "Kr", 300.0, 1.0, process, 2);
+    require(alternative.candidate_rank == 2);
+    require(!alternative.rate_available);
+    require(std::isnan(alternative.rate_per_s));
     return 0;
 }

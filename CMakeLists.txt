@@ -42,6 +42,7 @@ set(SOURCES
     src/potential_grid.cpp
     src/path_graph.cpp
     src/minimax_search.cpp
+    src/k_path_search.cpp
     src/path_io.cpp
     src/path_endpoints.cpp
     src/path_simplification.cpp
@@ -96,6 +97,7 @@ set(HEADERS
     include/provenance.h
     include/path_graph.h
     include/minimax_search.h
+    include/k_path_search.h
     include/path_io.h
     include/path_endpoints.h
     include/path_simplification.h
@@ -169,6 +171,7 @@ if(BUILD_TESTING)
         src/potential_grid.cpp
         src/path_graph.cpp
         src/minimax_search.cpp
+        src/k_path_search.cpp
     )
     target_include_directories(test_minimax_search PRIVATE include)
     add_test(NAME minimax_search COMMAND test_minimax_search)
@@ -332,6 +335,7 @@ if(BUILD_TESTING)
             -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
             -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_periodic_smoke
             -DONE_ORIGIN_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/legacy_one_origin
+            -DK_PATH_FIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/k_paths
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-path-cli
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_path_cli.cmake
     )

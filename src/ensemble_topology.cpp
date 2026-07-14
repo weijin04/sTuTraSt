@@ -98,7 +98,8 @@ EnsemblePathTopology read_ensemble_path_topology(
     const std::string& probe,
     double temperature_K,
     double conformer_weight,
-    const LegacyPathProcess& process) {
+    const LegacyPathProcess& process,
+    int candidate_rank) {
     std::ifstream file(path_csv);
     if (!file) throw std::runtime_error("cannot open ensemble path CSV: " + path_csv);
     std::string line;
@@ -117,7 +118,10 @@ EnsemblePathTopology read_ensemble_path_topology(
     result.temperature_K = temperature_K;
     result.conformer_weight = conformer_weight;
     result.process_id = process.row_id;
-    result.rate_per_s = process.rate_per_s;
+    result.candidate_rank = candidate_rank;
+    result.rate_available = candidate_rank == 1;
+    result.rate_per_s = result.rate_available
+        ? process.rate_per_s : std::numeric_limits<double>::quiet_NaN();
     result.from_basin = process.from_basin_id;
     result.to_basin = process.to_basin_id;
     result.ts_group = process.ts_group_id;
@@ -232,6 +236,7 @@ EnsembleTopologyResult cluster_ensemble_path_topologies(
             double weight = 0.0;
             double minimum_barrier = std::numeric_limits<double>::infinity();
             double total_parallel_rate = 0.0;
+            bool rate_available = false;
         };
         std::map<std::string, ConformerAggregate> unique;
         for (const std::size_t index : cluster.path_indices) {
@@ -239,7 +244,10 @@ EnsembleTopologyResult cluster_ensemble_path_topologies(
             auto& aggregate = unique[path.conformer_id];
             aggregate.weight = path.conformer_weight;
             aggregate.minimum_barrier = std::min(aggregate.minimum_barrier, path.barrier_kjmol);
-            aggregate.total_parallel_rate += path.rate_per_s;
+            if (path.rate_available) {
+                aggregate.total_parallel_rate += path.rate_per_s;
+                aggregate.rate_available = true;
+            }
         }
         const double total_weight = conformer_weight_sums.at(representative.temperature_K);
         const double cluster_weight = std::accumulate(unique.begin(), unique.end(), 0.0,
@@ -251,16 +259,30 @@ EnsembleTopologyResult cluster_ensemble_path_topologies(
         std::vector<std::pair<double, double>> barriers, rates;
         for (const auto& item : unique) {
             barriers.push_back({item.second.minimum_barrier, item.second.weight});
-            rates.push_back({item.second.total_parallel_rate, item.second.weight});
+            if (item.second.rate_available) {
+                rates.push_back({item.second.total_parallel_rate, item.second.weight});
+            }
             cluster.barrier_mean_kjmol += item.second.weight * item.second.minimum_barrier;
-            cluster.rate_mean_per_s += item.second.weight * item.second.total_parallel_rate;
+            if (item.second.rate_available) {
+                cluster.rate_mean_per_s
+                    += item.second.weight * item.second.total_parallel_rate;
+            }
         }
         cluster.barrier_mean_kjmol /= cluster_weight;
-        cluster.rate_mean_per_s /= cluster_weight;
         cluster.barrier_low_kjmol = weighted_quantile(barriers, 0.025);
         cluster.barrier_high_kjmol = weighted_quantile(barriers, 0.975);
-        cluster.rate_low_per_s = weighted_quantile(rates, 0.025);
-        cluster.rate_high_per_s = weighted_quantile(rates, 0.975);
+        if (rates.empty()) {
+            cluster.rate_mean_per_s = std::numeric_limits<double>::quiet_NaN();
+            cluster.rate_low_per_s = std::numeric_limits<double>::quiet_NaN();
+            cluster.rate_high_per_s = std::numeric_limits<double>::quiet_NaN();
+        } else {
+            const double rate_weight = std::accumulate(
+                rates.begin(), rates.end(), 0.0,
+                [](double sum, const auto& item) { return sum + item.second; });
+            cluster.rate_mean_per_s /= rate_weight;
+            cluster.rate_low_per_s = weighted_quantile(rates, 0.025);
+            cluster.rate_high_per_s = weighted_quantile(rates, 0.975);
+        }
     }
     return result;
 }
@@ -269,14 +291,15 @@ void write_ensemble_topology_outputs(const std::string& output_prefix,
                                      const EnsembleTopologyResult& result) {
     std::ofstream assignments(output_path(output_prefix, "topology_assignments.csv"));
     if (!assignments) throw std::runtime_error("cannot write topology assignments");
-    assignments << "cluster_id,conformer_id,probe,temperature_K,process_id,from_basin,to_basin,"
+    assignments << "cluster_id,conformer_id,probe,temperature_K,process_id,candidate_rank,from_basin,to_basin,"
                    "ts_group,image_a,image_b,image_c,hausdorff_angstrom,overlap_fraction,"
                    "ts_distance_angstrom,relative_length_difference,barrier_position_difference\n"
                 << std::scientific << std::setprecision(17);
     for (const auto& assignment : result.assignments) {
         const auto& path = result.paths[assignment.path_index];
         assignments << assignment.cluster_id << ',' << path.conformer_id << ',' << path.probe << ','
-                    << path.temperature_K << ',' << path.process_id << ',' << path.from_basin << ','
+                    << path.temperature_K << ',' << path.process_id << ',' << path.candidate_rank
+                    << ',' << path.from_basin << ','
                     << path.to_basin << ',' << path.ts_group << ',' << path.crossing.a << ','
                     << path.crossing.b << ',' << path.crossing.c << ','
                     << assignment.hausdorff_angstrom << ',' << assignment.overlap_fraction << ','
@@ -293,7 +316,13 @@ void write_ensemble_topology_outputs(const std::string& output_prefix,
         clusters << cluster.cluster_id << ',' << cluster.conformer_fraction << ','
                  << cluster.weighted_probability << ',' << cluster.open_probability << ','
                  << cluster.barrier_mean_kjmol << ',' << cluster.barrier_low_kjmol << ','
-                 << cluster.barrier_high_kjmol << ',' << cluster.rate_mean_per_s << ','
-                 << cluster.rate_low_per_s << ',' << cluster.rate_high_per_s << '\n';
+                 << cluster.barrier_high_kjmol << ',';
+        if (std::isfinite(cluster.rate_mean_per_s)) {
+            clusters << cluster.rate_mean_per_s << ',' << cluster.rate_low_per_s
+                     << ',' << cluster.rate_high_per_s;
+        } else {
+            clusters << "not_computed,not_computed,not_computed";
+        }
+        clusters << '\n';
     }
 }

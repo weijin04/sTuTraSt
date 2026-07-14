@@ -39,6 +39,13 @@ struct PathExportInputs {
     double bypass_search_wall_seconds = 0.0;
     double bypass_search_cpu_seconds = 0.0;
     bool reverse_path_cache_hit = false;
+    int candidate_rank = 1;
+    int requested_k_paths = 1;
+    int returned_k_paths = 1;
+    double minimum_candidate_hausdorff_angstrom = 0.0;
+    double maximum_candidate_overlap_fraction = 0.0;
+    std::size_t k_path_searches_attempted = 1;
+    bool k_path_search_budget_exhausted = false;
     long peak_rss_kib_at_validation = -1;
     bool lower_unspecified_bypass_found = false;
     double lower_unspecified_bypass_barrier_kjmol

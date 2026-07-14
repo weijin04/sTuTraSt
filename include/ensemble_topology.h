@@ -15,11 +15,13 @@ struct EnsemblePathTopology {
     double temperature_K = 0.0;
     double conformer_weight = 0.0;
     int process_id = 0;
+    int candidate_rank = 1;
     int from_basin = 0;
     int to_basin = 0;
     int ts_group = 0;
     PeriodicImage crossing;
     double rate_per_s = 0.0;
+    bool rate_available = true;
     double barrier_kjmol = 0.0;
     double barrier_s = 0.0;
     double length_angstrom = 0.0;
@@ -63,7 +65,8 @@ EnsemblePathTopology read_ensemble_path_topology(
     const std::string& probe,
     double temperature_K,
     double conformer_weight,
-    const LegacyPathProcess& process);
+    const LegacyPathProcess& process,
+    int candidate_rank = 1);
 
 EnsembleTopologyResult cluster_ensemble_path_topologies(
     std::vector<EnsemblePathTopology> paths,

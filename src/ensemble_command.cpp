@@ -63,8 +63,8 @@ Options parse_options(int argc, char** argv) {
     if (options.manifest.empty() || (options.probe != "Kr" && options.probe != "Xe")) {
         throw std::invalid_argument("ensemble requires --manifest and --probe <Kr|Xe>");
     }
-    if (options.k_paths != 1) {
-        throw std::invalid_argument("ensemble --k-paths > 1 requires the pending path deduplication gate");
+    if (options.k_paths > 64) {
+        throw std::invalid_argument("ensemble --k-paths must be between 1 and 64");
     }
     if (options.topology_cluster && !options.all_processes) {
         throw std::invalid_argument("--topology-cluster requires --all-processes");
@@ -165,6 +165,16 @@ int run_ensemble_command(int argc, char** argv, std::ostream& out, std::ostream&
                         conformer.manifest.conformer_id, options.probe,
                         conformer.manifest.temperature_K,
                         conformer.manifest.effective_weight, process));
+                    for (int rank = 2; rank <= options.k_paths; ++rank) {
+                        const std::string candidate_file = prefix + "_process_"
+                            + std::to_string(process.row_id) + "_candidate_"
+                            + std::to_string(rank) + "_path.csv";
+                        if (!std::filesystem::exists(candidate_file)) break;
+                        paths.push_back(read_ensemble_path_topology(
+                            candidate_file, conformer.manifest.conformer_id,
+                            options.probe, conformer.manifest.temperature_K,
+                            conformer.manifest.effective_weight, process, rank));
+                    }
                 }
             }
             const EnsembleTopologyResult topology = cluster_ensemble_path_topologies(

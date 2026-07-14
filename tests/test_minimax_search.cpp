@@ -1,4 +1,5 @@
 #include "minimax_search.h"
+#include "k_path_search.h"
 
 #include <algorithm>
 #include <cmath>
@@ -185,6 +186,41 @@ int main() {
         const DiscretePath too_low = minimax_search_periodic_bounded(
             graph, start, target, bypass, -1.0);
         require(!too_low.found);
+    }
+
+    {
+        // Two spatially separated corridors cross different points of the same
+        // TS region. The lower top route ranks first and the bottom route is a
+        // genuine second topology, not a one-voxel perturbation.
+        const std::array<int, 3> dimensions = {9, 7, 1};
+        std::vector<double> energies(63, 100.0);
+        for (int y = 1; y <= 5; ++y) {
+            energies[index(1, y, 0, dimensions)] = 0.0;
+            energies[index(7, y, 0, dimensions)] = 0.0;
+        }
+        for (int x = 1; x <= 7; ++x) {
+            energies[index(x, 1, 0, dimensions)] = 0.0;
+            energies[index(x, 5, 0, dimensions)] = 0.0;
+        }
+        energies[index(4, 1, 0, dimensions)] = 2.0;
+        energies[index(4, 5, 0, dimensions)] = 3.0;
+        PotentialGrid grid(orthogonal_geometry(dimensions), energies);
+        PathGraph graph(grid, {NeighborConnectivity::Six, 10.0, 0.25});
+        PeriodicSearchConstraint constraint;
+        constraint.required_target_image = {0, 0, 0};
+        constraint.image_extent = 1;
+        constraint.require_region_passage = true;
+        constraint.required_region.assign(graph.node_count(), 0);
+        constraint.required_region[graph.encode(4, 1, 0)] = 1;
+        constraint.required_region[graph.encode(4, 5, 0)] = 1;
+        const KPathSearchResult paths = search_topologically_distinct_paths(
+            graph, graph.encode(1, 3, 0), graph.encode(7, 3, 0), constraint,
+            PathMetric::Lexicographic, 2);
+        require(paths.candidates.size() == 2);
+        require_close(paths.candidates[0].path.cost.maximum_energy_kjmol, 2.0);
+        require_close(paths.candidates[1].path.cost.maximum_energy_kjmol, 3.0);
+        require(paths.candidates[1].minimum_hausdorff_distance_angstrom >= 3.0);
+        require(paths.candidates[1].maximum_overlap_fraction < 0.75);
     }
 
     return 0;

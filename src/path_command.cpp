@@ -2,6 +2,7 @@
 
 #include "cube_parser.h"
 #include "basin_labels.h"
+#include "k_path_search.h"
 #include "minimax_search.h"
 #include "path_export.h"
 #include "path_endpoints.h"
@@ -170,8 +171,8 @@ Options parse_options(int argc, char** argv) {
     if (options.index_origin != 0 && options.index_origin != 1) {
         throw std::invalid_argument("--index-origin must be 0 or 1");
     }
-    if (options.k_paths != 1) {
-        throw std::invalid_argument("--k-paths values above 1 require the pending topology-deduplication gate");
+    if (options.k_paths < 1 || options.k_paths > 64) {
+        throw std::invalid_argument("--k-paths must be between 1 and 64");
     }
     if (options.coarse_factor != 1 || options.refine_radius_set) {
         throw std::invalid_argument("coarse/fine path refinement is not available yet");
@@ -305,7 +306,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
         }
         const auto selected = select_processes(options, processes);
         std::vector<SolvedPath> solved;
-        solved.reserve(selected.size());
+        solved.reserve(selected.size() * static_cast<std::size_t>(options.k_paths));
         std::map<PathCacheKey, CachedPathQc> reverse_cache;
         for (const auto& process : selected) {
             if (process.from_basis > static_cast<int>(basis.size())
@@ -396,64 +397,92 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 target_node, start_node, process.ts_group_id,
                 -process.crossing.a, -process.crossing.b, -process.crossing.c};
             const auto cached = reverse_cache.find(reverse_key);
-            const bool reverse_path_cache_hit = cached != reverse_cache.end();
-            DiscretePath path;
-            bool lower_bypass_found = false;
-            double lower_bypass_barrier_kjmol = std::numeric_limits<double>::infinity();
+            const bool reverse_path_cache_hit
+                = options.k_paths == 1 && cached != reverse_cache.end();
+            KPathSearchResult path_search;
             double search_wall_seconds = 0.0;
             double search_cpu_seconds = 0.0;
-            double bypass_search_wall_seconds = 0.0;
-            double bypass_search_cpu_seconds = 0.0;
             if (reverse_path_cache_hit) {
-                path = reverse_periodic_path(cached->second.path);
-                lower_bypass_found = cached->second.lower_bypass_found;
-                lower_bypass_barrier_kjmol
-                    = cached->second.lower_bypass_barrier_kjmol;
+                path_search.candidates.push_back({
+                    reverse_periodic_path(cached->second.path), 0.0, 0.0});
+                path_search.searches_attempted = 0;
             } else {
                 const auto wall_start = std::chrono::steady_clock::now();
                 const std::clock_t cpu_start = std::clock();
-                path = minimax_search_periodic(
-                    graph, start_node, target_node, constraint, options.metric);
+                if (options.k_paths == 1) {
+                    DiscretePath path = minimax_search_periodic(
+                        graph, start_node, target_node, constraint, options.metric);
+                    path_search.searches_attempted = 1;
+                    if (path.found) {
+                        path_search.candidates.push_back({std::move(path), 0.0, 0.0});
+                    }
+                } else {
+                    path_search = search_topologically_distinct_paths(
+                        graph, start_node, target_node, constraint, options.metric,
+                        options.k_paths);
+                }
                 search_wall_seconds = std::chrono::duration<double>(
                     std::chrono::steady_clock::now() - wall_start).count();
                 search_cpu_seconds = static_cast<double>(std::clock() - cpu_start)
                                    / CLOCKS_PER_SEC;
-                if (!path.found) {
-                    throw std::runtime_error("no legal path for process row "
-                                             + std::to_string(process.row_id)
-                                             + " under the requested mask/crossing constraints");
-                }
-                PeriodicSearchConstraint bypass_constraint;
-                bypass_constraint.required_target_image = process.crossing;
-                bypass_constraint.image_extent = constraint.image_extent;
-                bypass_constraint.forbidden_nodes = selected_mask;
-                const auto bypass_wall_start = std::chrono::steady_clock::now();
-                const std::clock_t bypass_cpu_start = std::clock();
-                const DiscretePath lower_bypass = minimax_search_periodic_bounded(
-                    graph, start_node, target_node, bypass_constraint,
-                    std::nextafter(path.cost.maximum_energy_kjmol,
-                                   -std::numeric_limits<double>::infinity()));
-                bypass_search_wall_seconds = std::chrono::duration<double>(
-                    std::chrono::steady_clock::now() - bypass_wall_start).count();
-                bypass_search_cpu_seconds = static_cast<double>(
-                    std::clock() - bypass_cpu_start) / CLOCKS_PER_SEC;
-                lower_bypass_found = lower_bypass.found;
-                if (lower_bypass.found) {
-                    lower_bypass_barrier_kjmol
-                        = lower_bypass.cost.maximum_energy_kjmol;
-                }
-                reverse_cache.emplace(cache_key, CachedPathQc{
-                    path, lower_bypass_found, lower_bypass_barrier_kjmol});
             }
-            PathExportInputs inputs;
+            if (path_search.candidates.empty()) {
+                throw std::runtime_error("no legal path for process row "
+                                         + std::to_string(process.row_id)
+                                         + " under the requested mask/crossing constraints");
+            }
+
+            const std::string base_output_prefix = options.all_processes
+                ? options.output_prefix + "_process_" + std::to_string(process.row_id)
+                : options.output_prefix;
+            for (std::size_t candidate_index = 0;
+                 candidate_index < path_search.candidates.size(); ++candidate_index) {
+                KPathCandidate& candidate = path_search.candidates[candidate_index];
+                DiscretePath& path = candidate.path;
+                bool lower_bypass_found = false;
+                double lower_bypass_barrier_kjmol
+                    = std::numeric_limits<double>::infinity();
+                double bypass_search_wall_seconds = 0.0;
+                double bypass_search_cpu_seconds = 0.0;
+                if (reverse_path_cache_hit) {
+                    lower_bypass_found = cached->second.lower_bypass_found;
+                    lower_bypass_barrier_kjmol
+                        = cached->second.lower_bypass_barrier_kjmol;
+                } else {
+                    PeriodicSearchConstraint bypass_constraint;
+                    bypass_constraint.required_target_image = process.crossing;
+                    bypass_constraint.image_extent = constraint.image_extent;
+                    bypass_constraint.forbidden_nodes = selected_mask;
+                    const auto bypass_wall_start = std::chrono::steady_clock::now();
+                    const std::clock_t bypass_cpu_start = std::clock();
+                    const DiscretePath lower_bypass = minimax_search_periodic_bounded(
+                        graph, start_node, target_node, bypass_constraint,
+                        std::nextafter(path.cost.maximum_energy_kjmol,
+                                       -std::numeric_limits<double>::infinity()));
+                    bypass_search_wall_seconds = std::chrono::duration<double>(
+                        std::chrono::steady_clock::now() - bypass_wall_start).count();
+                    bypass_search_cpu_seconds = static_cast<double>(
+                        std::clock() - bypass_cpu_start) / CLOCKS_PER_SEC;
+                    lower_bypass_found = lower_bypass.found;
+                    if (lower_bypass.found) {
+                        lower_bypass_barrier_kjmol
+                            = lower_bypass.cost.maximum_energy_kjmol;
+                    }
+                    if (options.k_paths == 1) {
+                        reverse_cache.emplace(cache_key, CachedPathQc{
+                            path, lower_bypass_found, lower_bypass_barrier_kjmol});
+                    }
+                }
+                PathExportInputs inputs;
             inputs.grid_path = options.grid;
             inputs.basis_path = options.basis;
             inputs.ts_path = options.ts;
             inputs.processes_path = options.processes;
             inputs.basin_labels_path = options.basin_labels;
-            inputs.output_prefix = options.all_processes
-                ? options.output_prefix + "_process_" + std::to_string(process.row_id)
-                : options.output_prefix;
+            inputs.output_prefix = candidate_index == 0
+                ? base_output_prefix
+                : base_output_prefix + "_candidate_"
+                    + std::to_string(candidate_index + 1);
             inputs.probe_label = options.probe_label;
             inputs.framework_cif = options.framework;
             inputs.alignment_selection = options.alignment_selection;
@@ -474,6 +503,17 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.bypass_search_wall_seconds = bypass_search_wall_seconds;
             inputs.bypass_search_cpu_seconds = bypass_search_cpu_seconds;
             inputs.reverse_path_cache_hit = reverse_path_cache_hit;
+            inputs.candidate_rank = static_cast<int>(candidate_index + 1);
+            inputs.requested_k_paths = options.k_paths;
+            inputs.returned_k_paths
+                = static_cast<int>(path_search.candidates.size());
+            inputs.minimum_candidate_hausdorff_angstrom
+                = candidate.minimum_hausdorff_distance_angstrom;
+            inputs.maximum_candidate_overlap_fraction
+                = candidate.maximum_overlap_fraction;
+            inputs.k_path_searches_attempted = path_search.searches_attempted;
+            inputs.k_path_search_budget_exhausted
+                = path_search.search_budget_exhausted;
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
             inputs.lower_unspecified_bypass_found = lower_bypass_found;
             if (lower_bypass_found) {
@@ -505,8 +545,19 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 validation.warnings.push_back(
                     "PLUMED export was not requested because --framework was omitted");
             }
+            if (candidate_index == 0
+                && path_search.candidates.size()
+                    < static_cast<std::size_t>(options.k_paths)) {
+                validation.warnings.push_back(
+                    "fewer topology-distinct paths were found than requested");
+            }
+            if (path_search.search_budget_exhausted) {
+                validation.warnings.push_back(
+                    "multi-path deviation-search budget was exhausted");
+            }
             solved.push_back({std::move(path), std::move(inputs),
-                              std::move(selected_mask), std::move(validation)});
+                              selected_mask, std::move(validation)});
+            }
         }
         std::vector<std::size_t> export_point_counts;
         std::vector<PathSmoothingResult> smoothing_results;
@@ -524,6 +575,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                                result.ts_mask, result.validation);
             out << "path process_row=" << result.inputs.process.row_id
                 << " ts_group=" << result.inputs.process.ts_group_id
+                << " candidate=" << result.inputs.candidate_rank << '/'
+                << result.inputs.returned_k_paths
                 << " raw_points=" << result.path.nodes.size()
                 << " export_frames=" << export_point_counts[index]
                 << " smoothing="

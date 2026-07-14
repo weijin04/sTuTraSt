@@ -1,5 +1,6 @@
 if(NOT DEFINED TUTRAST_EXE OR NOT DEFINED FIXTURE_DIR
-   OR NOT DEFINED ONE_ORIGIN_DIR OR NOT DEFINED TEST_ROOT)
+   OR NOT DEFINED ONE_ORIGIN_DIR OR NOT DEFINED K_PATH_FIXTURE_DIR
+   OR NOT DEFINED TEST_ROOT)
     message(FATAL_ERROR "TUTRAST_EXE, fixture directories and TEST_ROOT are required")
 endif()
 file(REMOVE_RECURSE "${TEST_ROOT}")
@@ -180,11 +181,46 @@ execute_process(
         --ts "${TEST_ROOT}/legacy/TS_data.out"
         --processes "${TEST_ROOT}/legacy/processes_300.dat"
         --from-basin 1 --to-basin 2 --k-paths 2
-        --output-prefix "${TEST_ROOT}/unsupported"
-    RESULT_VARIABLE unsupported_status OUTPUT_QUIET ERROR_VARIABLE unsupported_error
+        --hard-mask-energy 10 --output-prefix "${TEST_ROOT}/multiple"
+    RESULT_VARIABLE multiple_status OUTPUT_QUIET ERROR_VARIABLE multiple_error
 )
-if(NOT unsupported_status EQUAL 2 OR EXISTS "${TEST_ROOT}/unsupported_path.csv")
-    message(FATAL_ERROR "unsupported k-path request must fail before writing files")
+if(NOT multiple_status EQUAL 0 OR NOT EXISTS "${TEST_ROOT}/multiple_path.csv")
+    message(FATAL_ERROR "multi-path request failed: ${multiple_error}")
+endif()
+file(READ "${TEST_ROOT}/multiple_path_meta.json" multiple_json)
+if(NOT multiple_json MATCHES "\"requested_k_paths\": 2"
+   OR NOT multiple_json MATCHES "\"candidate_rank\": 1"
+   OR NOT multiple_json MATCHES "\"returned_k_paths\":")
+    message(FATAL_ERROR "multi-path metadata is incomplete: ${multiple_json}")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
+        --grid "${K_PATH_FIXTURE_DIR}/grid.cube"
+        --basis "${K_PATH_FIXTURE_DIR}/basis.dat"
+        --ts "${K_PATH_FIXTURE_DIR}/TS_data.out"
+        --processes "${K_PATH_FIXTURE_DIR}/processes_300.dat"
+        --ts-group 1 --from-basin 1 --to-basin 2 --neighbors 6
+        --hard-mask-energy 10 --metric lexicographic --k-paths 2
+        --output-prefix "${TEST_ROOT}/competing"
+    RESULT_VARIABLE competing_status OUTPUT_VARIABLE competing_output
+    ERROR_VARIABLE competing_error
+)
+if(NOT competing_status EQUAL 0
+   OR NOT EXISTS "${TEST_ROOT}/competing_path_meta.json"
+   OR NOT EXISTS "${TEST_ROOT}/competing_candidate_2_path_meta.json")
+    message(FATAL_ERROR "competing-channel k-path extraction failed: ${competing_error}")
+endif()
+file(READ "${TEST_ROOT}/competing_path_meta.json" competing_first)
+file(READ "${TEST_ROOT}/competing_candidate_2_path_meta.json" competing_second)
+if(NOT competing_first MATCHES "\"candidate_rank\": 1"
+   OR NOT competing_first MATCHES "\"returned_k_paths\": 2"
+   OR NOT competing_first MATCHES "\"maximum_energy_kjmol\": 2"
+   OR NOT competing_second MATCHES "\"candidate_rank\": 2"
+   OR NOT competing_second MATCHES "\"maximum_energy_kjmol\": 3"
+   OR NOT competing_second MATCHES "\"minimum_candidate_hausdorff_angstrom\":"
+   OR NOT competing_second MATCHES "\"maximum_candidate_overlap_fraction\":")
+    message(FATAL_ERROR "competing-channel paths were not ranked/deduplicated: ${competing_output}")
 endif()
 
 execute_process(

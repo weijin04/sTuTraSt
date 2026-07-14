@@ -52,3 +52,30 @@ direction so curvature remains a valid path-state cost; this explains its
 larger constant memory. Both modes use implicit adjacency, and neither builds
 an all-edge matrix. The measurements include path search but exclude input
 parsing and output serialization; end-to-end minimax wall time was 0.36 s.
+
+### Ordered-region batch and frame export
+
+Commit `fb637fbf2e1a` was rebuilt with GCC 15.2.0, C++17 Release, and OpenMP
+enabled. The same 36 x 36 x 36 public fixture was re-analyzed to produce the
+cube-hash-bound basin-label sidecar, then all 30 directed process rows (15 TS
+groups) were solved with 26 neighbors, a 250 kJ/mol hard mask, ordered
+basin--TS--basin constraints, zero-tolerance energy-aware simplification, and
+a 32-frame request.
+
+| Quantity | Result |
+| --- | ---: |
+| Legacy analysis plus basin sidecar | 0.10 s wall, 9,212 KiB peak RSS |
+| All 30 paths, end to end | 21.10 s wall, 71,536 KiB peak RSS |
+| Sum / mean recorded search time | 19.00 s / 0.633 s per edge |
+| Raw / simplified centerline points | 534 / 221 |
+| Export frames | 32--34 per edge |
+| Edges requiring adaptive frame increase | 8 of 30 |
+| Maximum frame chord-distance CV | 4.965% |
+| Ordered/crossing/hard-mask/barrier/QC pass | 30 of 30 |
+
+The simplifier removed 58.6% of redundant centerline points without changing
+the barrier or region sequence. Export validation is intentionally run before
+any batch file is opened and repeated while writing; this adds bounded work but
+prevents a late unsafe path from leaving a partially written batch. Search is
+currently serial across process rows, so this is a correctness baseline rather
+than the final parallel-performance target.

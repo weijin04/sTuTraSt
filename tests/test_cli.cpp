@@ -34,6 +34,10 @@ int run_convergence_command(int, char**, std::ostream&, std::ostream&) {
     return 41;
 }
 
+int run_probe_comparison_command(int, char**, std::ostream&, std::ostream&) {
+    return 42;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -89,6 +93,10 @@ int main() {
 
     require(dispatch({"tutrast", "convergence", "--help"}, out, err) == 0);
     require(out.find("--barrier-abs-tol") != std::string::npos);
+    require(err.empty());
+
+    require(dispatch({"tutrast", "compare-probes", "--help"}, out, err) == 0);
+    require(out.find("--kr-path") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "unknown"}, out, err) == 2);

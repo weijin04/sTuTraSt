@@ -38,6 +38,20 @@ EnsemblePathTopology path(const std::string& id, double weight,
 
 int main(int argc, char** argv) {
     require(argc == 2);
+    const EnsemblePathTopology straight
+        = path("similar-a", 0.5, {{0,0,0},{5,0,0},{10,0,0}}, {5,0,0}, 1.0);
+    EnsemblePathTopology near
+        = path("similar-b", 0.5, {{0,0,0},{5,0.1,0},{10,0,0}}, {5,0.1,0}, 1.0);
+    near.probe = "Xe";
+    const EnsemblePathTopology distinct
+        = path("distinct", 0.5, {{0,0,0},{5,3,0},{10,0,0}}, {5,3,0}, 1.0);
+    require(compare_path_topologies(straight, near).same_topology);
+    const PathTopologySimilarity dissimilar
+        = compare_path_topologies(straight, distinct);
+    require(!dissimilar.same_topology);
+    require(dissimilar.compatible_connection);
+    require(dissimilar.hausdorff_angstrom > dissimilar.shape_threshold_angstrom);
+
     const EnsembleTopologyResult result = cluster_ensemble_path_topologies({
         path("a", 0.3, {{0,0,0},{5,0,0},{10,0,0}}, {5,0,0}, 1.0),
         path("b", 0.3, {{0,0,0},{5,0.1,0},{10,0,0}}, {5,0.1,0}, 2.0),

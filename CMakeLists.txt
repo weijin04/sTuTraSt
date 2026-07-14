@@ -69,6 +69,7 @@ set(SOURCES
     src/conformer_network.cpp
     src/convergence_analysis.cpp
     src/convergence_command.cpp
+    src/probe_comparison_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -128,6 +129,7 @@ set(HEADERS
     include/conformer_network.h
     include/convergence_analysis.h
     include/convergence_command.h
+    include/probe_comparison_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -395,6 +397,15 @@ if(BUILD_TESTING)
             -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/convergence
             -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-convergence-cli
             -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_convergence_cli.cmake
+    )
+
+    add_test(
+        NAME probe_comparison_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DSCRIPT=${CMAKE_CURRENT_SOURCE_DIR}/examples/run_kr_xe_pair.sh
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-probe-comparison
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_probe_comparison.cmake
     )
 
     add_test(

@@ -1,0 +1,5 @@
+setting_id,probe,grid_spacing_angstrom,energy_step_kjmol,energy_cutoff_kjmol,neighbors,smooth_tolerance_kjmol,interpolation_method,potential_model_version,BT_kjmol,barrier_kjmol,rate_per_s,D_xx,D_xy,D_xz,D_yx,D_yy,D_yz,D_zx,D_zy,D_zz,path_topology_id,force_field_id,charge_version
+coarse,Kr,0.20,0.01,10,6,0.10,trilinear,synthetic-pair-v1,2.0,2.0,100,2e-12,0,0,0,2e-12,0,0,0,2e-12,kr-top,UFF+Greathouse/uff-greathouse-v1,not_applicable-neutral-noble-gas-probe
+fine,Kr,0.10,0.01,10,6,0.10,trilinear,synthetic-pair-v1,2.1,2.1,102,2.05e-12,0,0,0,2.05e-12,0,0,0,2.05e-12,kr-top,UFF+Greathouse/uff-greathouse-v1,not_applicable-neutral-noble-gas-probe
+coarse,Xe,0.20,0.01,10,6,0.10,trilinear,synthetic-pair-v1,2.5,2.5,50,1e-12,0,0,0,1e-12,0,0,0,1e-12,xe-bottom,UFF+Greathouse/uff-greathouse-v1,not_applicable-neutral-noble-gas-probe
+fine,Xe,0.10,0.01,10,6,0.10,trilinear,synthetic-pair-v1,2.6,2.6,49,1.02e-12,0,0,0,1.02e-12,0,0,0,1.02e-12,xe-bottom,UFF+Greathouse/uff-greathouse-v1,not_applicable-neutral-noble-gas-probe

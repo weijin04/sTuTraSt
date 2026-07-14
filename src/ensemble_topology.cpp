@@ -173,6 +173,39 @@ EnsemblePathTopology read_ensemble_path_topology(
     return result;
 }
 
+PathTopologySimilarity compare_path_topologies(
+    const EnsemblePathTopology& left,
+    const EnsemblePathTopology& right) {
+    PathTopologySimilarity result;
+    result.compatible_connection
+        = left.from_basin == right.from_basin
+       && left.to_basin == right.to_basin
+       && left.ts_group == right.ts_group
+       && left.crossing.a == right.crossing.a
+       && left.crossing.b == right.crossing.b
+       && left.crossing.c == right.crossing.c;
+    result.shape_threshold_angstrom = std::max(
+        0.5, 0.1 * 0.5 * (left.length_angstrom + right.length_angstrom));
+    result.hausdorff_angstrom = hausdorff(
+        left.relative_path_angstrom, right.relative_path_angstrom);
+    result.overlap_fraction = overlap(
+        left.relative_path_angstrom, right.relative_path_angstrom,
+        0.5 * result.shape_threshold_angstrom);
+    result.ts_distance_angstrom = distance(
+        left.ts_relative_centroid_angstrom, right.ts_relative_centroid_angstrom);
+    result.relative_length_difference = std::abs(left.length_angstrom
+        - right.length_angstrom) / std::max(left.length_angstrom,
+                                             right.length_angstrom);
+    result.barrier_position_difference = std::abs(left.barrier_s - right.barrier_s);
+    result.same_topology = result.compatible_connection
+        && result.hausdorff_angstrom <= result.shape_threshold_angstrom
+        && result.overlap_fraction >= 0.7
+        && result.ts_distance_angstrom <= result.shape_threshold_angstrom
+        && result.relative_length_difference <= 0.25
+        && result.barrier_position_difference <= 0.2;
+    return result;
+}
+
 EnsembleTopologyResult cluster_ensemble_path_topologies(
     std::vector<EnsemblePathTopology> paths,
     const std::map<double, std::size_t>& conformer_counts,
@@ -195,27 +228,19 @@ EnsembleTopologyResult cluster_ensemble_path_topologies(
                 || path.crossing.a != representative.crossing.a
                 || path.crossing.b != representative.crossing.b
                 || path.crossing.c != representative.crossing.c) continue;
+            const PathTopologySimilarity similarity
+                = compare_path_topologies(path, representative);
             TopologyAssignment assignment;
             assignment.path_index = index;
             assignment.cluster_id = cluster.cluster_id;
-            assignment.hausdorff_angstrom = hausdorff(
-                path.relative_path_angstrom, representative.relative_path_angstrom);
-            const double shape_threshold = std::max(
-                0.5, 0.1 * 0.5 * (path.length_angstrom + representative.length_angstrom));
-            assignment.overlap_fraction = overlap(
-                path.relative_path_angstrom, representative.relative_path_angstrom,
-                0.5 * shape_threshold);
-            assignment.ts_distance_angstrom = distance(
-                path.ts_relative_centroid_angstrom, representative.ts_relative_centroid_angstrom);
-            assignment.relative_length_difference = std::abs(path.length_angstrom
-                - representative.length_angstrom) / std::max(path.length_angstrom,
-                                                               representative.length_angstrom);
-            assignment.barrier_position_difference = std::abs(path.barrier_s - representative.barrier_s);
-            if (assignment.hausdorff_angstrom <= shape_threshold
-                && assignment.overlap_fraction >= 0.7
-                && assignment.ts_distance_angstrom <= shape_threshold
-                && assignment.relative_length_difference <= 0.25
-                && assignment.barrier_position_difference <= 0.2) {
+            assignment.hausdorff_angstrom = similarity.hausdorff_angstrom;
+            assignment.overlap_fraction = similarity.overlap_fraction;
+            assignment.ts_distance_angstrom = similarity.ts_distance_angstrom;
+            assignment.relative_length_difference
+                = similarity.relative_length_difference;
+            assignment.barrier_position_difference
+                = similarity.barrier_position_difference;
+            if (similarity.same_topology) {
                 cluster.path_indices.push_back(index);
                 result.assignments.push_back(assignment);
                 assigned = true;

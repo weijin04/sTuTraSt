@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/probe_comparison.schema.json",
+  "title": "sTuTraSt Kr/Xe path comparison",
+  "type": "object",
+  "required": [
+    "schema_version", "comparison_scope", "temperature_K", "process_row",
+    "force_field_id", "mixing_rule", "inputs", "Kr", "Xe",
+    "barrier_difference_Kr_minus_Xe_kjmol", "same_path_topology",
+    "compatible_connection", "hausdorff_angstrom", "overlap_fraction",
+    "ts_distance_angstrom", "relative_length_difference",
+    "barrier_position_difference", "shape_threshold_angstrom",
+    "grid_sensitivity", "interpretation"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "comparison_scope": {"const": "single_process_single_resolution"},
+    "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+    "process_row": {"type": "integer", "minimum": 1},
+    "force_field_id": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+    "mixing_rule": {"const": "Lorentz-Berthelot"},
+    "inputs": {
+      "type": "array", "minItems": 4, "maxItems": 4,
+      "items": {
+        "type": "object", "required": ["role", "path", "sha256"],
+        "properties": {
+          "role": {"enum": ["kr_path", "kr_processes", "xe_path", "xe_processes"]},
+          "path": {"type": "string"},
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+        }
+      }
+    },
+    "Kr": {"$ref": "#/$defs/path"},
+    "Xe": {"$ref": "#/$defs/path"},
+    "barrier_difference_Kr_minus_Xe_kjmol": {"type": "number"},
+    "same_path_topology": {"type": "boolean"},
+    "compatible_connection": {"type": "boolean"},
+    "hausdorff_angstrom": {"type": "number", "minimum": 0},
+    "overlap_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+    "ts_distance_angstrom": {"type": "number", "minimum": 0},
+    "relative_length_difference": {"type": "number", "minimum": 0},
+    "barrier_position_difference": {"type": "number", "minimum": 0},
+    "shape_threshold_angstrom": {"type": "number", "minimum": 0},
+    "grid_sensitivity": {"const": "not_computed_requires_multiple_resolutions"},
+    "interpretation": {"const": "workflow_comparison_not_selectivity_or_flux"}
+  },
+  "$defs": {
+    "path": {
+      "type": "object",
+      "required": ["barrier_kjmol", "barrier_s", "length_angstrom"],
+      "properties": {
+        "barrier_kjmol": {"type": "number"},
+        "barrier_s": {"type": "number", "minimum": 0, "maximum": 1},
+        "length_angstrom": {"type": "number", "minimum": 0}
+      }
+    }
+  }
+}

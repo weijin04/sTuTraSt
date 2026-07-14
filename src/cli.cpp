@@ -5,6 +5,7 @@
 #include "ensemble_command.h"
 #include "path_command.h"
 #include "convergence_command.h"
+#include "probe_comparison_command.h"
 
 #include <ostream>
 #include <string>
@@ -23,12 +24,14 @@ void print_global_help(std::ostream& out) {
         << "  tutrast diffusion [options]     Solve a periodic Markov network\n"
         << "  tutrast ensemble [options]      Analyze flexible conformers\n"
         << "  tutrast convergence [options]   Aggregate numerical convergence\n\n"
+        << "  tutrast compare-probes [options] Compare independent Kr/Xe paths\n\n"
         << "Commands:\n"
         << "  analyze      Basin, transition-state, tunnel, rate and legacy kMC analysis\n"
         << "  path         TS-constrained periodic minimax path extraction\n"
         << "  diffusion    Deterministic diffusion tensor and optional kMC validation\n"
         << "  ensemble     Independent conformer analysis and switching limits\n"
         << "  convergence  Multi-setting barrier/rate/tensor convergence audit\n\n"
+        << "  compare-probes  Kr/Xe path topology and barrier comparison\n\n"
         << "Run 'tutrast <command> --help' for command-specific options.\n";
 }
 
@@ -123,6 +126,17 @@ void print_convergence_help(std::ostream& out) {
         << "  --output-prefix <path>\n";
 }
 
+void print_probe_comparison_help(std::ostream& out) {
+    out << "Usage: tutrast compare-probes [options]\n\n"
+        << "  --kr-path <Kr_path.csv>\n"
+        << "  --kr-processes <Kr_processes_T.dat>\n"
+        << "  --xe-path <Xe_path.csv>\n"
+        << "  --xe-processes <Xe_processes_T.dat>\n"
+        << "  --process-row <id>\n"
+        << "  --temperature <K>\n"
+        << "  --output-prefix <path>\n";
+}
+
 bool is_help(std::string_view value) {
     return value == "-h" || value == "--help";
 }
@@ -193,8 +207,15 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
         }
         return run_convergence_command(argc, argv, out, err);
     }
+    if (command == "compare-probes") {
+        if (argc == 3 && is_help(argv[2])) {
+            print_probe_comparison_help(out);
+            return 0;
+        }
+        return run_probe_comparison_command(argc, argv, out, err);
+    }
 
     err << "Error: unknown command '" << command
-        << "'. Expected analyze, path, diffusion, ensemble, or convergence.\n";
+        << "'. Expected analyze, path, diffusion, ensemble, convergence, or compare-probes.\n";
     return 2;
 }

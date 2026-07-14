@@ -59,6 +59,21 @@ struct EnsembleTopologyResult {
     std::vector<EnsembleTopologyCluster> clusters;
 };
 
+struct PathTopologySimilarity {
+    bool compatible_connection = false;
+    bool same_topology = false;
+    double shape_threshold_angstrom = 0.0;
+    double hausdorff_angstrom = 0.0;
+    double overlap_fraction = 0.0;
+    double ts_distance_angstrom = 0.0;
+    double relative_length_difference = 0.0;
+    double barrier_position_difference = 0.0;
+};
+
+PathTopologySimilarity compare_path_topologies(
+    const EnsemblePathTopology& left,
+    const EnsemblePathTopology& right);
+
 EnsemblePathTopology read_ensemble_path_topology(
     const std::string& path_csv,
     const std::string& conformer_id,

@@ -28,6 +28,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 option(TUTRAST_ENABLE_OPENMP "Enable OpenMP where supported" ON)
+option(TUTRAST_BUILD_BENCHMARKS "Build standalone performance benchmarks" OFF)
 if(TUTRAST_ENABLE_OPENMP)
     find_package(OpenMP)
 endif()
@@ -95,6 +96,15 @@ if(OpenMP_CXX_FOUND)
 endif()
 
 install(TARGETS tutrast DESTINATION bin)
+
+if(TUTRAST_BUILD_BENCHMARKS)
+    add_executable(benchmark_markov_diffusion
+        benchmarks/benchmark_markov_diffusion.cpp
+        src/grid_geometry.cpp
+        src/markov_diffusion.cpp
+    )
+    target_include_directories(benchmark_markov_diffusion PRIVATE include)
+endif()
 
 include(CTest)
 if(BUILD_TESTING)

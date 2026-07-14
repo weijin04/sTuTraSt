@@ -26,6 +26,8 @@ struct DiscretePath {
     std::vector<PeriodicImage> images;
 };
 
+DiscretePath reverse_periodic_path(const DiscretePath& input);
+
 DiscretePath minimax_search(const PathGraph& graph,
                             PathNodeIndex start,
                             const std::vector<PathNodeIndex>& targets,

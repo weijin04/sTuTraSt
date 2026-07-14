@@ -35,6 +35,7 @@ struct PathExportInputs {
     double search_cpu_seconds = 0.0;
     double bypass_search_wall_seconds = 0.0;
     double bypass_search_cpu_seconds = 0.0;
+    bool reverse_path_cache_hit = false;
     long peak_rss_kib_at_validation = -1;
     bool lower_unspecified_bypass_found = false;
     double lower_unspecified_bypass_barrier_kjmol

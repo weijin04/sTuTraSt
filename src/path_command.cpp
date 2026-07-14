@@ -247,6 +247,14 @@ struct SolvedPath {
     PathValidationSummary validation;
 };
 
+using PathCacheKey = std::tuple<PathNodeIndex, PathNodeIndex, int, int, int, int>;
+
+struct CachedPathQc {
+    DiscretePath path;
+    bool lower_bypass_found = false;
+    double lower_bypass_barrier_kjmol = std::numeric_limits<double>::infinity();
+};
+
 long peak_rss_kib() {
     rusage usage = {};
     return getrusage(RUSAGE_SELF, &usage) == 0 ? usage.ru_maxrss : -1;
@@ -291,6 +299,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
         const auto selected = select_processes(options, processes);
         std::vector<SolvedPath> solved;
         solved.reserve(selected.size());
+        std::map<PathCacheKey, CachedPathQc> reverse_cache;
         for (const auto& process : selected) {
             if (process.from_basis > static_cast<int>(basis.size())
                 || process.to_basis > static_cast<int>(basis.size())) {
@@ -369,37 +378,66 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 }
                 constraint.enforce_ordered_regions = true;
             }
-            const auto wall_start = std::chrono::steady_clock::now();
-            const std::clock_t cpu_start = std::clock();
-            DiscretePath path = minimax_search_periodic(
-                graph, graph.encode(start.grid[0], start.grid[1], start.grid[2]),
-                graph.encode(target.grid[0], target.grid[1], target.grid[2]),
-                constraint, options.metric);
-            const double search_wall_seconds = std::chrono::duration<double>(
-                std::chrono::steady_clock::now() - wall_start).count();
-            const double search_cpu_seconds = static_cast<double>(std::clock() - cpu_start)
-                                            / CLOCKS_PER_SEC;
-            if (!path.found) {
-                throw std::runtime_error("no legal path for process row "
-                                         + std::to_string(process.row_id)
-                                         + " under the requested mask/crossing constraints");
+            const PathNodeIndex start_node = graph.encode(
+                start.grid[0], start.grid[1], start.grid[2]);
+            const PathNodeIndex target_node = graph.encode(
+                target.grid[0], target.grid[1], target.grid[2]);
+            const PathCacheKey cache_key{
+                start_node, target_node, process.ts_group_id,
+                process.crossing.a, process.crossing.b, process.crossing.c};
+            const PathCacheKey reverse_key{
+                target_node, start_node, process.ts_group_id,
+                -process.crossing.a, -process.crossing.b, -process.crossing.c};
+            const auto cached = reverse_cache.find(reverse_key);
+            const bool reverse_path_cache_hit = cached != reverse_cache.end();
+            DiscretePath path;
+            bool lower_bypass_found = false;
+            double lower_bypass_barrier_kjmol = std::numeric_limits<double>::infinity();
+            double search_wall_seconds = 0.0;
+            double search_cpu_seconds = 0.0;
+            double bypass_search_wall_seconds = 0.0;
+            double bypass_search_cpu_seconds = 0.0;
+            if (reverse_path_cache_hit) {
+                path = reverse_periodic_path(cached->second.path);
+                lower_bypass_found = cached->second.lower_bypass_found;
+                lower_bypass_barrier_kjmol
+                    = cached->second.lower_bypass_barrier_kjmol;
+            } else {
+                const auto wall_start = std::chrono::steady_clock::now();
+                const std::clock_t cpu_start = std::clock();
+                path = minimax_search_periodic(
+                    graph, start_node, target_node, constraint, options.metric);
+                search_wall_seconds = std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - wall_start).count();
+                search_cpu_seconds = static_cast<double>(std::clock() - cpu_start)
+                                   / CLOCKS_PER_SEC;
+                if (!path.found) {
+                    throw std::runtime_error("no legal path for process row "
+                                             + std::to_string(process.row_id)
+                                             + " under the requested mask/crossing constraints");
+                }
+                PeriodicSearchConstraint bypass_constraint;
+                bypass_constraint.required_target_image = process.crossing;
+                bypass_constraint.image_extent = constraint.image_extent;
+                bypass_constraint.forbidden_nodes = selected_mask;
+                const auto bypass_wall_start = std::chrono::steady_clock::now();
+                const std::clock_t bypass_cpu_start = std::clock();
+                const DiscretePath lower_bypass = minimax_search_periodic_bounded(
+                    graph, start_node, target_node, bypass_constraint,
+                    std::nextafter(path.cost.maximum_energy_kjmol,
+                                   -std::numeric_limits<double>::infinity()));
+                bypass_search_wall_seconds = std::chrono::duration<double>(
+                    std::chrono::steady_clock::now() - bypass_wall_start).count();
+                bypass_search_cpu_seconds = static_cast<double>(
+                    std::clock() - bypass_cpu_start) / CLOCKS_PER_SEC;
+                lower_bypass_found = lower_bypass.found;
+                if (lower_bypass.found) {
+                    lower_bypass_barrier_kjmol
+                        = lower_bypass.cost.maximum_energy_kjmol;
+                }
+                reverse_cache.emplace(cache_key, CachedPathQc{
+                    path, lower_bypass_found, lower_bypass_barrier_kjmol});
             }
-            PeriodicSearchConstraint bypass_constraint;
-            bypass_constraint.required_target_image = process.crossing;
-            bypass_constraint.image_extent = constraint.image_extent;
-            bypass_constraint.forbidden_nodes = selected_mask;
-            const auto bypass_wall_start = std::chrono::steady_clock::now();
-            const std::clock_t bypass_cpu_start = std::clock();
-            const DiscretePath lower_bypass = minimax_search_periodic_bounded(
-                graph, graph.encode(start.grid[0], start.grid[1], start.grid[2]),
-                graph.encode(target.grid[0], target.grid[1], target.grid[2]),
-                bypass_constraint,
-                std::nextafter(path.cost.maximum_energy_kjmol,
-                               -std::numeric_limits<double>::infinity()));
-            const double bypass_search_wall_seconds = std::chrono::duration<double>(
-                std::chrono::steady_clock::now() - bypass_wall_start).count();
-            const double bypass_search_cpu_seconds = static_cast<double>(
-                std::clock() - bypass_cpu_start) / CLOCKS_PER_SEC;
             PathExportInputs inputs;
             inputs.grid_path = options.grid;
             inputs.basis_path = options.basis;
@@ -425,11 +463,12 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.search_cpu_seconds = search_cpu_seconds;
             inputs.bypass_search_wall_seconds = bypass_search_wall_seconds;
             inputs.bypass_search_cpu_seconds = bypass_search_cpu_seconds;
+            inputs.reverse_path_cache_hit = reverse_path_cache_hit;
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
-            inputs.lower_unspecified_bypass_found = lower_bypass.found;
-            if (lower_bypass.found) {
+            inputs.lower_unspecified_bypass_found = lower_bypass_found;
+            if (lower_bypass_found) {
                 inputs.lower_unspecified_bypass_barrier_kjmol
-                    = lower_bypass.cost.maximum_energy_kjmol;
+                    = lower_bypass_barrier_kjmol;
             }
             inputs.basin_labels = basin_labels.has_value() ? &*basin_labels : nullptr;
             inputs.hard_mask_clearance = &hard_mask_clearance;
@@ -446,7 +485,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 validation.warnings.push_back(
                     "basin interior labels are unavailable in legacy files; only endpoint and TS constraints were audited");
             }
-            if (lower_bypass.found) {
+            if (lower_bypass_found) {
                 validation.warnings.push_back(
                     "a strictly lower path avoiding the selected TS group exists");
             }
@@ -477,6 +516,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 << (result.inputs.smoothing == "none" ? "not_requested"
                     : smoothing_results[index].fallback ? "fallback"
                     : smoothing_results[index].applied ? "applied" : "not_needed")
+                << " reverse_cache="
+                << (result.inputs.reverse_path_cache_hit ? "hit" : "miss")
                 << " barrier_kjmol=" << result.path.cost.maximum_energy_kjmol
                 << " length_angstrom=" << result.path.cost.path_length_angstrom
                 << " validation=passed prefix='" << result.inputs.output_prefix << "'\n";

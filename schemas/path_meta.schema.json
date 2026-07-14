@@ -25,7 +25,7 @@
     "hard_mask_minimum_clearance_angstrom", "hard_mask_clearance_method",
     "lower_unspecified_bypass_found", "lower_unspecified_bypass_barrier_kjmol",
     "bypass_search_wall_seconds", "bypass_search_cpu_seconds",
-    "total_path_search_wall_seconds"
+    "total_path_search_wall_seconds", "reverse_path_cache_hit"
   ],
   "properties": {
     "schema_version": {"const": 1},
@@ -130,6 +130,7 @@
     "bypass_search_wall_seconds": {"type": "number", "minimum": 0},
     "bypass_search_cpu_seconds": {"type": "number", "minimum": 0},
     "total_path_search_wall_seconds": {"type": "number", "minimum": 0},
+    "reverse_path_cache_hit": {"type": "boolean"},
     "validation": {
       "type": "object",
       "required": ["valid", "starts_at_requested_basin", "ends_at_requested_basin",

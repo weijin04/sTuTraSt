@@ -862,6 +862,8 @@ void write_path_outputs(
              << inputs.bypass_search_wall_seconds << ",\n"
              << "  \"bypass_search_cpu_seconds\": "
              << inputs.bypass_search_cpu_seconds << ",\n"
+             << "  \"reverse_path_cache_hit\": "
+             << (inputs.reverse_path_cache_hit ? "true" : "false") << ",\n"
              << "  \"total_path_search_wall_seconds\": "
              << inputs.search_wall_seconds + inputs.bypass_search_wall_seconds << ",\n"
              << "  \"peak_rss_kib_at_validation\": "

@@ -110,6 +110,15 @@ int main() {
         require(path.found);
         require(path.images.back().a == 1);
         require_close(path.cost.path_length_angstrom, 3.0);
+        const DiscretePath reversed = reverse_periodic_path(path);
+        require(reversed.nodes.front() == path.nodes.back());
+        require(reversed.nodes.back() == path.nodes.front());
+        require(reversed.images.front().a == 0);
+        require(reversed.images.back().a == -1);
+        require_close(reversed.cost.maximum_energy_kjmol,
+                      path.cost.maximum_energy_kjmol);
+        require_close(reversed.cost.path_length_angstrom,
+                      path.cost.path_length_angstrom);
     }
 
     {

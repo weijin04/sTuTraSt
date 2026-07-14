@@ -55,6 +55,7 @@ if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+0
    OR NOT direct_json MATCHES "\"hard_mask_minimum_clearance_angstrom\":"
    OR NOT direct_json MATCHES "\"continuous_self_intersection\": false"
    OR NOT direct_json MATCHES "\"lower_unspecified_bypass_found\":"
+   OR NOT direct_json MATCHES "\"reverse_path_cache_hit\": false"
    OR NOT direct_json MATCHES "\"frame_spacing_cv_below_5_percent\": true"
    OR NOT direct_json MATCHES "\"export_path_points\": 32"
    OR NOT direct_json MATCHES "\"equal_arc_resampled\": true"
@@ -74,6 +75,11 @@ if(NOT periodic_json MATCHES "\"periodic_crossing\": \\[0,0,1\\]"
    OR NOT periodic_json MATCHES "\"adaptive_frame_increase\": true"
    OR NOT periodic_json MATCHES "\"export_path_points\": 33")
     message(FATAL_ERROR "periodic self-path metadata failed crossing audit: ${periodic_json}")
+endif()
+file(READ "${TEST_ROOT}/result_process_2_path_meta.json" reverse_json)
+if(NOT reverse_json MATCHES "\"reverse_path_cache_hit\": true"
+   OR NOT reverse_json MATCHES "\"crossing_matches_process\": true")
+    message(FATAL_ERROR "reverse path cache was not independently validated: ${reverse_json}")
 endif()
 file(READ "${TEST_ROOT}/result_process_3_path.csv" periodic_csv)
 if(NOT periodic_csv MATCHES ",0,0,1,[^\n]*1\\.00000000000000000e\\+00")

@@ -436,6 +436,24 @@ double inclusive_barrier(double barrier) {
 
 }  // namespace
 
+DiscretePath reverse_periodic_path(const DiscretePath& input) {
+    if (!input.found || input.nodes.empty() || input.nodes.size() != input.images.size()) {
+        throw std::invalid_argument("cannot reverse an invalid periodic path");
+    }
+    DiscretePath result;
+    result.found = true;
+    result.cost = input.cost;
+    result.nodes.assign(input.nodes.rbegin(), input.nodes.rend());
+    result.images.reserve(input.images.size());
+    const PeriodicImage crossing = input.images.back();
+    for (auto iterator = input.images.rbegin(); iterator != input.images.rend(); ++iterator) {
+        result.images.push_back({iterator->a - crossing.a,
+                                 iterator->b - crossing.b,
+                                 iterator->c - crossing.c});
+    }
+    return result;
+}
+
 DiscretePath minimax_search(const PathGraph& graph,
                             PathNodeIndex start,
     const std::vector<PathNodeIndex>& targets,

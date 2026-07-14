@@ -44,6 +44,9 @@ if command -v jsonschema >/dev/null 2>&1; then
     run_timed schema_adsorption_batch jsonschema \
         -i "$build_root/on/test-adsorption-batch/scan_batch_summary.json" \
         "$root/schemas/adsorption_batch.schema.json"
+    run_timed schema_mixture jsonschema \
+        -i "$build_root/on/test-mixture-cli/weak_mixture_transport.json" \
+        "$root/schemas/mixture_transport.schema.json"
     schema_status=passed
 fi
 

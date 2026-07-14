@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/mixture_transport.schema.json",
+  "title": "sTuTraSt mixture transport result",
+  "type": "object",
+  "required": [
+    "schema_version", "result_type", "condition", "component_order",
+    "thermodynamic_factor", "thermodynamic_factor_standard_error",
+    "framework_D_m2_per_s", "framework_D_standard_error",
+    "exchange_D_m2_per_s", "exchange_D_standard_error",
+    "maxwell_stefan_friction_s_per_m2",
+    "chemical_potential_gradient_J_per_mol_m", "flux_MS_mol_per_m2_s",
+    "flux_MS_standard_error", "flux_framework_only_mol_per_m2_s",
+    "flux_Onsager_mol_per_m2_s", "flux_Onsager_standard_error",
+    "Onsager_matrix", "Onsager_standard_error",
+    "onsager_validation", "diagnostics", "selectivity", "upgrade",
+    "assumptions", "warnings", "force_field", "provenance"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "result_type": {"const": "mixture_transport"},
+    "condition": {
+      "type": "object",
+      "required": ["temperature_K", "pressure_Pa", "adsorbent_bulk_density_kg_per_m3"],
+      "properties": {
+        "temperature_K": {"type": "number", "exclusiveMinimum": 0},
+        "pressure_Pa": {"type": "number", "minimum": 0},
+        "adsorbent_bulk_density_kg_per_m3": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "component_order": {
+      "type": "array", "minItems": 2, "uniqueItems": true,
+      "items": {"type": "string", "minLength": 1}
+    },
+    "thermodynamic_factor": {"$ref": "#/$defs/matrix"},
+    "thermodynamic_factor_standard_error": {"$ref": "#/$defs/matrix"},
+    "framework_D_m2_per_s": {"$ref": "#/$defs/vector"},
+    "framework_D_standard_error": {"$ref": "#/$defs/vector"},
+    "exchange_D_m2_per_s": {"$ref": "#/$defs/matrix"},
+    "exchange_D_standard_error": {"$ref": "#/$defs/matrix"},
+    "maxwell_stefan_friction_s_per_m2": {"$ref": "#/$defs/matrix"},
+    "chemical_potential_gradient_J_per_mol_m": {"$ref": "#/$defs/vector"},
+    "flux_MS_mol_per_m2_s": {"$ref": "#/$defs/vector"},
+    "flux_MS_standard_error": {"$ref": "#/$defs/vector"},
+    "flux_framework_only_mol_per_m2_s": {"$ref": "#/$defs/vector"},
+    "flux_Onsager_mol_per_m2_s": {"$ref": "#/$defs/vector"},
+    "flux_Onsager_standard_error": {"$ref": "#/$defs/vector"},
+    "Onsager_matrix": {"type": "array"},
+    "Onsager_standard_error": {"type": "array"},
+    "onsager_validation": {
+      "type": "object",
+      "required": [
+        "supplied", "symmetric", "positive_semidefinite",
+        "maximum_symmetry_residual", "minimum_eigenvalue",
+        "maximum_cross_correlation_fraction", "eigenvalues"
+      ]
+    },
+    "diagnostics": {
+      "type": "object",
+      "required": [
+        "maximum_competition_suppression", "pore_feed_composition_l1",
+        "cross_friction_flux_fraction"
+      ]
+    },
+    "selectivity": {
+      "type": "object",
+      "required": [
+        "numerator", "denominator", "alpha_adsorption",
+        "alpha_diffusion_framework", "alpha_perm_estimated",
+        "alpha_flux_MS", "alpha_flux_Onsager", "sign_stability"
+      ],
+      "properties": {
+        "numerator": {"type": "string", "minLength": 1},
+        "denominator": {"type": "string", "minLength": 1},
+        "alpha_adsorption": {"$ref": "#/$defs/available"},
+        "alpha_diffusion_framework": {"$ref": "#/$defs/available"},
+        "alpha_perm_estimated": {"$ref": "#/$defs/available"},
+        "alpha_flux_MS": {"$ref": "#/$defs/available"},
+        "alpha_flux_Onsager": {"$ref": "#/$defs/available"},
+        "sign_stability": {
+          "enum": ["stable", "mostly_stable", "parameter_sensitive", "model_dependent", "undetermined"]
+        }
+      }
+    },
+    "upgrade": {
+      "type": "object",
+      "required": ["current_level", "recommended_level", "upgrade_required", "triggered_rules"],
+      "properties": {
+        "current_level": {"const": "L4"},
+        "recommended_level": {"enum": ["L4", "L5", "L6"]},
+        "upgrade_required": {"type": "boolean"},
+        "triggered_rules": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "assumptions": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "force_field": {
+      "type": "object",
+      "required": [
+        "id", "mixing_rule", "O_carb", "C", "source_application",
+        "charge_version", "electrostatics_method"
+      ],
+      "properties": {
+        "id": {"const": "UFF+Greathouse/uff-greathouse-v1"},
+        "mixing_rule": {"const": "Lorentz-Berthelot"},
+        "source_application": {
+          "enum": [
+            "required_for_simulation_source",
+            "not_applicable_experimental_source",
+            "not_applicable_synthetic_source",
+            "inherited_from_fitted_source_provenance"
+          ]
+        },
+        "charge_version": {"type": "string", "minLength": 1},
+        "electrostatics_method": {"type": "string", "minLength": 1}
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "required": ["git_commit", "source_program", "source_version", "source_kind", "input_sha256"],
+      "properties": {
+        "git_commit": {"type": "string", "minLength": 1},
+        "source_program": {"type": "string", "minLength": 1},
+        "source_version": {"type": "string", "minLength": 1},
+        "source_kind": {"enum": ["simulation", "experiment", "fitted", "synthetic"]},
+        "input_sha256": {"type": "object", "minProperties": 4}
+      }
+    }
+  },
+  "$defs": {
+    "vector": {"type": "array", "items": {"type": "number"}},
+    "matrix": {
+      "type": "array", "minItems": 2,
+      "items": {"type": "array", "minItems": 2, "items": {"type": "number"}}
+    },
+    "available": {
+      "oneOf": [
+        {
+          "type": "object", "required": ["status", "value", "units"],
+          "properties": {
+            "status": {"const": "computed"},
+            "value": {"type": "number"},
+            "units": {"type": "string", "minLength": 1},
+            "standard_error": {"type": "number", "minimum": 0}
+          }
+        },
+        {
+          "type": "object", "required": ["status", "reason"],
+          "properties": {
+            "status": {"const": "not_computed"},
+            "reason": {"type": "string", "minLength": 1}
+          }
+        }
+      ]
+    }
+  }
+}

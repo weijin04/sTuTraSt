@@ -46,6 +46,10 @@ int run_adsorption_batch_command(int, char**, std::ostream&, std::ostream&) {
     return 44;
 }
 
+int run_mixture_command(int, char**, std::ostream&, std::ostream&) {
+    return 45;
+}
+
 namespace {
 
 void require(bool condition) {
@@ -79,6 +83,11 @@ int main() {
 
     require(dispatch({"tutrast"}, out, err) == 37);
     require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "mixture", "--help"}, out, err) == 0);
+    require(out.find("--thermodynamic-factor") != std::string::npos);
+    require(out.find("--cross-friction-threshold") != std::string::npos);
     require(err.empty());
 
     require(dispatch({"tutrast", "adsorption-batch", "--help"}, out, err) == 0);

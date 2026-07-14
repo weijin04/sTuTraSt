@@ -73,6 +73,8 @@ set(SOURCES
     src/adsorption_analysis.cpp
     src/adsorption_command.cpp
     src/adsorption_batch_command.cpp
+    src/mixture_transport.cpp
+    src/mixture_command.cpp
     src/cube_parser.cpp
     src/input_parser.cpp
     src/grid.cpp
@@ -136,6 +138,8 @@ set(HEADERS
     include/adsorption_analysis.h
     include/adsorption_command.h
     include/adsorption_batch_command.h
+    include/mixture_transport.h
+    include/mixture_command.h
 )
 
 add_executable(tutrast ${SOURCES} ${HEADERS})
@@ -404,6 +408,23 @@ if(BUILD_TESTING)
     add_executable(test_public_adsorption_benchmark
         tests/test_public_adsorption_benchmark.cpp
         src/adsorption_analysis.cpp
+    )
+
+    add_executable(test_mixture_transport
+        tests/test_mixture_transport.cpp
+        src/mixture_transport.cpp
+        src/upgrade_policy.cpp
+    )
+    target_include_directories(test_mixture_transport PRIVATE include)
+    add_test(NAME mixture_transport COMMAND test_mixture_transport)
+
+    add_test(
+        NAME mixture_cli_smoke
+        COMMAND ${CMAKE_COMMAND}
+            -DTUTRAST_EXE=$<TARGET_FILE:tutrast>
+            -DFIXTURE_DIR=${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mixture
+            -DTEST_ROOT=${CMAKE_CURRENT_BINARY_DIR}/test-mixture-cli
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/run_mixture_cli.cmake
     )
     target_include_directories(test_public_adsorption_benchmark PRIVATE include)
     add_test(

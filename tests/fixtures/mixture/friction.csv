@@ -1,0 +1,4 @@
+kind,component_i,component_j,D_m2_per_s,standard_error
+framework,A,framework,1e-9,1e-11
+framework,B,framework,5e-10,5e-12
+exchange,A,B,2e-9,2e-11

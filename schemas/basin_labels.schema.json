@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tutrast.local/schemas/basin_labels.schema.json",
+  "title": "sTuTraSt basin-label CSV sidecar contract",
+  "type": "object",
+  "required": ["format_version", "energy_unit", "index_origin", "preamble", "columns"],
+  "properties": {
+    "format_version": {"const": "sTuTraSt basin labels v1"},
+    "energy_unit": {"const": "kJ/mol"},
+    "index_origin": {"const": 0},
+    "preamble": {
+      "type": "array",
+      "prefixItems": [
+        {"const": "# sTuTraSt basin labels v1"},
+        {"pattern": "^# dimensions [1-9][0-9]* [1-9][0-9]* [1-9][0-9]*$"},
+        {"pattern": "^# grid_sha256 [0-9a-f]{64}$"}
+      ],
+      "items": false
+    },
+    "columns": {
+      "type": "array",
+      "prefixItems": [
+        {"const": "grid_i"}, {"const": "grid_j"}, {"const": "grid_k"},
+        {"const": "basin_id"}, {"const": "ts_group_id"}, {"const": "is_ts"},
+        {"const": "energy_kjmol"}
+      ],
+      "items": false
+    }
+  },
+  "additionalProperties": false
+}

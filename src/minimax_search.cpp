@@ -295,8 +295,15 @@ DiscretePath search_periodic_impl(
     }
     const std::size_t count = static_cast<std::size_t>(graph.node_count());
     if ((!constraint.forbidden_nodes.empty() && constraint.forbidden_nodes.size() != count)
-        || (!constraint.required_region.empty() && constraint.required_region.size() != count)) {
+        || (!constraint.required_region.empty() && constraint.required_region.size() != count)
+        || (!constraint.pre_region_nodes.empty() && constraint.pre_region_nodes.size() != count)
+        || (!constraint.post_region_nodes.empty() && constraint.post_region_nodes.size() != count)) {
         throw std::invalid_argument("periodic path mask size does not match graph node count");
+    }
+    if (constraint.enforce_ordered_regions
+        && (constraint.pre_region_nodes.empty() || constraint.post_region_nodes.empty()
+            || constraint.required_region.empty())) {
+        throw std::invalid_argument("ordered path regions require pre, TS, and post masks");
     }
     auto forbidden = [&](PathNodeIndex node) {
         return !constraint.forbidden_nodes.empty()
@@ -306,14 +313,23 @@ DiscretePath search_periodic_impl(
         return !constraint.required_region.empty()
             && constraint.required_region[static_cast<std::size_t>(node)] != 0;
     };
+    auto allowed_in_phase = [&](PathNodeIndex node, bool passed_region) {
+        if (!constraint.enforce_ordered_regions || in_required_region(node)) return true;
+        const auto& mask = passed_region
+            ? constraint.post_region_nodes : constraint.pre_region_nodes;
+        return mask[static_cast<std::size_t>(node)] != 0;
+    };
+    const bool start_passed_region = in_required_region(start);
     if (!graph.node_accessible(start) || !graph.node_accessible(target)
-        || forbidden(start) || forbidden(target)) {
+        || forbidden(start) || forbidden(target)
+        || !allowed_in_phase(start, start_passed_region)
+        || !allowed_in_phase(target, true)) {
         return {};
     }
 
     const auto start_coordinate = graph.decode(start);
     const PeriodicState start_state{
-        start, {}, in_required_region(start), {0, 0, 0}};
+        start, {}, start_passed_region, {0, 0, 0}};
     PeriodicRecord start_record;
     start_record.cost = {
         graph.grid().energy_at(start_coordinate[0], start_coordinate[1], start_coordinate[2]),
@@ -354,10 +370,13 @@ DiscretePath search_periodic_impl(
             if (!inside_extent(next_image, constraint.image_extent)) {
                 continue;
             }
+            const bool next_passed_region = current.state.passed_region
+                                          || in_required_region(edge.target);
+            if (!allowed_in_phase(edge.target, next_passed_region)) continue;
             const PeriodicState next_state{
                 edge.target,
                 next_image,
-                current.state.passed_region || in_required_region(edge.target),
+                next_passed_region,
                 metric == PathMetric::Minimax
                     ? std::array<int, 3>{0, 0, 0} : edge.offset,
             };

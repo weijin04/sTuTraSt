@@ -9,6 +9,7 @@
 #include "pbc.h"
 #include "matrix_utils.h"
 #include "legacy_analyze.h"
+#include "basin_labels.h"
 
 #include <iostream>
 #include <fstream>
@@ -19,9 +20,14 @@
 #include <set>
 #include <map>
 #include <cstdlib>
+#include <exception>
 #include <iomanip>
 
 int run_legacy_analyze() {
+    return run_legacy_analyze({});
+}
+
+int run_legacy_analyze(const std::string& basin_labels_path) {
     std::cout << "============================================" << '\n';
     std::cout << "TuTraSt - C++ Implementation" << '\n';
     std::cout << "Tunnel and Transition State Search Algorithm" << '\n';
@@ -265,6 +271,17 @@ int run_legacy_analyze() {
         tunnel_mgr->generate_processes(processes);
     } else {
         std::cout << "\nNo breakthrough directions found; skipping TS/tunnel/process generation." << '\n';
+    }
+
+    if (!basin_labels_path.empty()) {
+        try {
+            write_basin_labels(
+                basin_labels_path, "grid.cube", *grid, *cluster_mgr, *ts_mgr);
+            std::cout << "Wrote V2 basin labels " << basin_labels_path << '\n';
+        } catch (const std::exception& error) {
+            std::cerr << "Error: " << error.what() << '\n';
+            return 1;
+        }
     }
     
     // Calculate rates for each temperature

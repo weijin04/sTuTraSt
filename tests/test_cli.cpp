@@ -10,6 +10,10 @@ int run_legacy_analyze() {
     return 37;
 }
 
+int run_legacy_analyze(const std::string& path) {
+    return path.empty() ? 37 : 36;
+}
+
 int run_diffusion_command(int, char**, std::ostream&, std::ostream&) {
     return 38;
 }
@@ -54,6 +58,11 @@ int main() {
     std::string err;
 
     require(dispatch({"tutrast"}, out, err) == 37);
+    require(out.empty());
+    require(err.empty());
+
+    require(dispatch({"tutrast", "analyze", "--export-basin-labels", "labels.csv"},
+                     out, err) == 36);
     require(out.empty());
     require(err.empty());
 

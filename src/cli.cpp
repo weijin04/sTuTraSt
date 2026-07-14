@@ -29,9 +29,9 @@ void print_global_help(std::ostream& out) {
 }
 
 void print_analyze_help(std::ostream& out) {
-    out << "Usage: tutrast analyze\n\n"
+    out << "Usage: tutrast analyze [--export-basin-labels <basin_labels.csv>]\n\n"
         << "Runs the compatibility analysis using input.param and grid.cube in the\n"
-        << "current directory. No new-mode options are accepted.\n";
+        << "current directory. The optional V2 sidecar does not alter legacy files.\n";
 }
 
 void print_path_help(std::ostream& out) {
@@ -41,6 +41,7 @@ void print_path_help(std::ostream& out) {
         << "  --basis <basis.dat>\n"
         << "  --ts <TS_data.out>\n"
         << "  --processes <processes_T.dat>\n"
+        << "  --basin-labels <basin_labels.csv> Optional ordered-region audit sidecar\n"
         << "  --ts-group <id> | --from-basin <id> --to-basin <id> | --all-processes\n\n"
         << "Search and validation:\n"
         << "  --neighbors <6|18|26>            Default: 26\n"
@@ -132,12 +133,13 @@ int dispatch_command_line(int argc, char** argv, std::ostream& out, std::ostream
             print_analyze_help(out);
             return 0;
         }
-        if (argc != 2) {
-            err << "Error: 'analyze' currently accepts no options; it uses input.param "
-                << "and grid.cube in the current directory.\n";
-            return 2;
+        if (argc == 2) return run_legacy_analyze();
+        if (argc == 4 && std::string_view(argv[2]) == "--export-basin-labels"
+            && std::string_view(argv[3]).size() > 0) {
+            return run_legacy_analyze(argv[3]);
         }
-        return run_legacy_analyze();
+        err << "Error: analyze accepts only --export-basin-labels <path>.\n";
+        return 2;
     }
     if (command == "path") {
         if (argc == 3 && is_help(argv[2])) {

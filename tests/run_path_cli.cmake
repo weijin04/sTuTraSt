@@ -8,6 +8,7 @@ file(COPY "${FIXTURE_DIR}/grid.cube" "${FIXTURE_DIR}/input.param"
      DESTINATION "${TEST_ROOT}/legacy")
 execute_process(
     COMMAND "${CMAKE_COMMAND}" -E env TUTRAST_KMC_SEED=424242 "${TUTRAST_EXE}"
+        analyze --export-basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
     WORKING_DIRECTORY "${TEST_ROOT}/legacy"
     RESULT_VARIABLE analyze_status
     OUTPUT_QUIET ERROR_VARIABLE analyze_error
@@ -22,6 +23,7 @@ execute_process(
         --basis "${TEST_ROOT}/legacy/basis.dat"
         --ts "${TEST_ROOT}/legacy/TS_data.out"
         --processes "${TEST_ROOT}/legacy/processes_300.dat"
+        --basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
         --all-processes --neighbors 26 --hard-mask-energy 10
         --probe Kr --output-prefix "${TEST_ROOT}/result"
     RESULT_VARIABLE path_status OUTPUT_VARIABLE path_output ERROR_VARIABLE path_error
@@ -39,6 +41,7 @@ endforeach()
 file(READ "${TEST_ROOT}/result_process_1_path_meta.json" direct_json)
 if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+00"
    OR NOT direct_json MATCHES "\"valid\": true"
+   OR NOT direct_json MATCHES "\"ordered_basin_ts_sequence\": true"
    OR NOT direct_json MATCHES "UFF\\+Greathouse/uff-greathouse-v1"
    OR NOT direct_json MATCHES "f3b1c219ab448fb1e309ac8dbdf2130ba21ee9da18c64faf5b145fb2c95c0d7f")
     message(FATAL_ERROR "direct path metadata failed barrier/validation/SHA audit: ${direct_json}")
@@ -83,4 +86,22 @@ endif()
 file(READ "${TEST_ROOT}/one_origin_path.csv" one_origin_csv)
 if(NOT one_origin_csv MATCHES "0,0,1,1," OR NOT one_origin_csv MATCHES ",2,1,1,")
     message(FATAL_ERROR "one-origin coordinates were not converted to zero-based grid indices")
+endif()
+
+file(READ "${TEST_ROOT}/legacy/basin_labels.csv" labels_text)
+string(REPLACE "1,1,1,1,1,1," "1,1,1,1,2,1," bad_labels_text "${labels_text}")
+file(WRITE "${TEST_ROOT}/bad_basin_labels.csv" "${bad_labels_text}")
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
+        --grid "${TEST_ROOT}/legacy/grid.cube"
+        --basis "${TEST_ROOT}/legacy/basis.dat"
+        --ts "${TEST_ROOT}/legacy/TS_data.out"
+        --processes "${TEST_ROOT}/legacy/processes_300.dat"
+        --basin-labels "${TEST_ROOT}/bad_basin_labels.csv"
+        --ts-group 1 --from-basin 1 --to-basin 2
+        --hard-mask-energy 10 --output-prefix "${TEST_ROOT}/bad_labels_result"
+    RESULT_VARIABLE bad_labels_status OUTPUT_QUIET ERROR_VARIABLE bad_labels_error
+)
+if(NOT bad_labels_status EQUAL 2 OR EXISTS "${TEST_ROOT}/bad_labels_result_path.csv")
+    message(FATAL_ERROR "inconsistent basin-label sidecar must fail before writing outputs")
 endif()

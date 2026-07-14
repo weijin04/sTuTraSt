@@ -4,6 +4,20 @@
 potential and the compatibility artifacts produced by `tutrast analyze`.
 It does not use endpoint line interpolation as the final path.
 
+For full basin-region enforcement, first request the V2 sidecar explicitly:
+
+```sh
+tutrast analyze --export-basin-labels basin_labels.csv
+```
+
+This runs the same compatibility analysis and adds only the requested sidecar;
+the default no-argument run still writes no new file.
+
+The sidecar uses zero-based grid indices. Its first three comment lines contain
+the format version, grid dimensions, and source-cube SHA-256; every grid point
+then has `basin_id`, `ts_group_id`, sticky `is_ts`, and `energy_kjmol` columns.
+The machine-readable contract is `schemas/basin_labels.schema.json`.
+
 ## Current command
 
 ```sh
@@ -12,6 +26,7 @@ tutrast path \
   --basis basis.dat \
   --ts TS_data.out \
   --processes processes_300.dat \
+  --basin-labels basin_labels.csv \
   --ts-group 1 --from-basin 1 --to-basin 2 \
   --neighbors 26 --metric minimax \
   --hard-mask-energy 100 --probe Kr \
@@ -54,12 +69,22 @@ are forbidden. Every diagonal edge is sampled by trilinear interpolation at no
 more than half the shortest voxel-vector length; a nonfinite or hard-masked
 sample deletes the edge.
 
-Legacy `basis.dat` and `TS_data.out` do not contain complete basin-interior
-labels. Consequently the current command audits the exact basin endpoints,
-selected TS region, other exported TS regions, and periodic crossing, but
-cannot yet prove every pre/post-TS point remains in the legacy basin growth
-region. This limitation is recorded in every metadata file; a V2 basin-label
-sidecar is required to close it.
+The V2 basin-label sidecar records every grid point's compacted basin, TS group,
+sticky TS flag, and energy. When supplied, path search permits only basin A
+before first entering the selected TS region and only basin B after it, while
+still allowing movement inside the selected TS region. The sidecar TS mask must
+exactly match `TS_data.out`, and its dimensions and endpoint basin IDs must
+match the cube and process; inconsistencies stop before output.
+
+Endpoint selection also uses the sidecar: it finds all accessible non-TS points
+at the basin minimum, then selects the degenerate candidate with the shortest
+periodic Cartesian distance to the requested TS region. Both the selected
+endpoint and every degenerate candidate are retained in metadata.
+
+Without `--basin-labels`, the command remains compatible with standalone legacy
+artifacts but can audit only endpoints, exported TS regions, and crossing. This
+reduced guarantee is written as a warning rather than silently presented as a
+full basin-region validation.
 
 ## Outputs
 

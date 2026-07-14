@@ -32,6 +32,8 @@ struct ExportPoint {
     double energy = 0.0;
     double curvature = 0.0;
     bool in_ts = false;
+    int basin_id = 0;
+    int ts_group_id = 0;
 };
 
 double norm(const Vector3d& value) {
@@ -76,7 +78,8 @@ void json_string(std::ostream& output, const std::string& value) {
 
 std::vector<ExportPoint> export_points(const PathGraph& graph,
                                        const DiscretePath& path,
-                                       const std::vector<std::uint8_t>& ts_mask) {
+                                       const std::vector<std::uint8_t>& ts_mask,
+                                       const BasinLabelGrid* basin_labels) {
     const auto& geometry = graph.grid().geometry();
     const auto& dimensions = geometry.dimensions;
     std::vector<ExportPoint> points(path.nodes.size());
@@ -95,6 +98,10 @@ std::vector<ExportPoint> export_points(const PathGraph& graph,
         point.cartesian = geometry.fractional_to_cartesian(point.unwrapped_fractional);
         point.energy = graph.grid().energy_at(point.grid[0], point.grid[1], point.grid[2]);
         point.in_ts = ts_mask[static_cast<std::size_t>(path.nodes[index])] != 0;
+        if (basin_labels != nullptr) {
+            point.basin_id = basin_labels->basin_ids[static_cast<std::size_t>(path.nodes[index])];
+            point.ts_group_id = basin_labels->ts_group_ids[static_cast<std::size_t>(path.nodes[index])];
+        }
         if (index > 0) {
             point.arc_length = points[index - 1].arc_length
                              + norm(point.cartesian - points[index - 1].cartesian);
@@ -159,6 +166,8 @@ PathValidationSummary validate_discrete_path(
     result.all_nodes_accessible = std::all_of(path.nodes.begin(), path.nodes.end(),
         [&](PathNodeIndex node) { return graph.node_accessible(node); });
     result.neighbor_steps_valid = true;
+    result.ordered_basin_ts_sequence = true;
+    bool passed_ts = false;
     std::set<std::tuple<int, int, int>> unwrapped_nodes;
     const auto& dimensions = graph.grid().geometry().dimensions;
     for (std::size_t index = 0; index < path.nodes.size(); ++index) {
@@ -169,6 +178,19 @@ PathValidationSummary validate_discrete_path(
             coordinate[1] + image.b * dimensions[1],
             coordinate[2] + image.c * dimensions[2]};
         if (!unwrapped_nodes.insert(unwrapped).second) result.self_intersection = true;
+        if (inputs.basin_labels != nullptr) {
+            if (requested_ts_mask[static_cast<std::size_t>(path.nodes[index])] != 0) {
+                passed_ts = true;
+            } else {
+                const int expected_basin = passed_ts
+                    ? inputs.target.basin_id : inputs.start.basin_id;
+                if (inputs.basin_labels->basin_ids[static_cast<std::size_t>(path.nodes[index])]
+                    != expected_basin
+                    || inputs.basin_labels->ts_flags[static_cast<std::size_t>(path.nodes[index])] != 0) {
+                    result.ordered_basin_ts_sequence = false;
+                }
+            }
+        }
         if (index == 0) continue;
         const auto previous = graph.decode(path.nodes[index - 1]);
         const auto previous_image = path.images[index - 1];
@@ -193,10 +215,14 @@ PathValidationSummary validate_discrete_path(
     if (!result.crossing_matches_process) result.warnings.push_back("path crossing vector differs from process");
     if (!result.all_nodes_accessible) result.warnings.push_back("path contains a hard-masked node");
     if (!result.neighbor_steps_valid) result.warnings.push_back("path contains a non-neighbor step");
+    if (inputs.basin_labels != nullptr && !result.ordered_basin_ts_sequence) {
+        result.warnings.push_back("path violates the basin A to selected TS to basin B sequence");
+    }
     if (result.self_intersection) result.warnings.push_back("discrete path revisits an unwrapped grid point");
     result.valid = result.starts_at_requested_basin && result.ends_at_requested_basin
         && result.passes_requested_ts && result.crossing_matches_process
-        && result.all_nodes_accessible && result.neighbor_steps_valid;
+        && result.all_nodes_accessible && result.neighbor_steps_valid
+        && result.ordered_basin_ts_sequence;
     return result;
 }
 
@@ -206,7 +232,7 @@ void write_discrete_path_outputs(
     const PathExportInputs& inputs,
     const std::vector<std::uint8_t>& requested_ts_mask,
     const PathValidationSummary& validation) {
-    const auto points = export_points(graph, path, requested_ts_mask);
+    const auto points = export_points(graph, path, requested_ts_mask, inputs.basin_labels);
     const auto& geometry = graph.grid().geometry();
     const auto maximum_point = std::max_element(
         points.begin(), points.end(),
@@ -224,8 +250,9 @@ void write_discrete_path_outputs(
              << std::scientific << std::setprecision(17);
         for (std::size_t index = 0; index < points.size(); ++index) {
             const auto& point = points[index];
-            const int basin = index == 0 ? inputs.start.basin_id
-                            : index + 1 == points.size() ? inputs.target.basin_id : 0;
+            const int basin = inputs.basin_labels != nullptr ? point.basin_id
+                : index == 0 ? inputs.start.basin_id
+                : index + 1 == points.size() ? inputs.target.basin_id : 0;
             file << index << ',' << point.grid[0] << ',' << point.grid[1] << ',' << point.grid[2]
                  << ',' << point.wrapped_fractional.x << ',' << point.wrapped_fractional.y
                  << ',' << point.wrapped_fractional.z << ',' << point.unwrapped_fractional.x
@@ -234,8 +261,9 @@ void write_discrete_path_outputs(
                  << ',' << point.image.a << ',' << point.image.b << ',' << point.image.c
                  << ',' << point.arc_length << ',' << point.normalized_progress
                  << ',' << point.energy << ',' << point.energy << ',' << point.curvature
-                 << ",not_computed," << (point.in_ts ? "TS" : (basin ? "basin" : "path"))
-                 << ',' << basin << ',' << (point.in_ts ? inputs.process.ts_group_id : 0)
+                 << ",not_computed," << (point.in_ts ? "TS" : (basin ? "basin" : "unassigned"))
+                 << ',' << basin << ',' << (inputs.basin_labels != nullptr
+                     ? point.ts_group_id : point.in_ts ? inputs.process.ts_group_id : 0)
                  << ',' << path.nodes[index] << '\n';
         }
     }
@@ -299,9 +327,15 @@ void write_discrete_path_outputs(
              << "  \"charge_version\": "; json_string(file, inputs.charge_version); file << ",\n"
              << "  \"mixing_rule\": \"Lorentz-Berthelot\",\n"
              << "  \"inputs\": [\n";
-        const std::array<std::pair<std::string, std::string>, 4> artifacts = {{
-            {"grid", inputs.grid_path}, {"basis", inputs.basis_path},
-            {"ts", inputs.ts_path}, {"processes", inputs.processes_path}}};
+        std::vector<std::pair<std::string, std::string>> artifacts;
+        artifacts.reserve(5);
+        artifacts.emplace_back("grid", inputs.grid_path);
+        artifacts.emplace_back("basis", inputs.basis_path);
+        artifacts.emplace_back("ts", inputs.ts_path);
+        artifacts.emplace_back("processes", inputs.processes_path);
+        if (!inputs.basin_labels_path.empty()) {
+            artifacts.emplace_back("basin_labels", inputs.basin_labels_path);
+        }
         for (std::size_t index = 0; index < artifacts.size(); ++index) {
             file << "    {\"role\": "; json_string(file, artifacts[index].first);
             file << ", \"path\": "; json_string(file, artifacts[index].second);
@@ -343,6 +377,23 @@ void write_discrete_path_outputs(
              << "  \"to_basis\": " << inputs.process.to_basis << ",\n"
              << "  \"from_basin\": " << inputs.start.basin_id << ",\n"
              << "  \"to_basin\": " << inputs.target.basin_id << ",\n"
+             << "  \"start_endpoint_grid\": [" << inputs.start.grid[0] << ','
+             << inputs.start.grid[1] << ',' << inputs.start.grid[2] << "],\n"
+             << "  \"target_endpoint_grid\": [" << inputs.target.grid[0] << ','
+             << inputs.target.grid[1] << ',' << inputs.target.grid[2] << "],\n"
+             << "  \"start_degenerate_minima\": [";
+        for (std::size_t index = 0; index < inputs.start_degenerate_minima.size(); ++index) {
+            if (index != 0) file << ',';
+            const auto& point = inputs.start_degenerate_minima[index];
+            file << '[' << point[0] << ',' << point[1] << ',' << point[2] << ']';
+        }
+        file << "],\n  \"target_degenerate_minima\": [";
+        for (std::size_t index = 0; index < inputs.target_degenerate_minima.size(); ++index) {
+            if (index != 0) file << ',';
+            const auto& point = inputs.target_degenerate_minima[index];
+            file << '[' << point[0] << ',' << point[1] << ',' << point[2] << ']';
+        }
+        file << "],\n"
              << "  \"ts_group\": " << inputs.process.ts_group_id << ",\n"
              << "  \"ts_reported_energy_range_kjmol\": ["
              << inputs.ts_region.reported_min_energy_kjmol << ','
@@ -376,6 +427,8 @@ void write_discrete_path_outputs(
              << (validation.all_nodes_accessible ? "true" : "false")
              << ", \"neighbor_steps_valid\": "
              << (validation.neighbor_steps_valid ? "true" : "false")
+             << ", \"ordered_basin_ts_sequence\": "
+             << (validation.ordered_basin_ts_sequence ? "true" : "false")
              << ", \"self_intersection\": "
              << (validation.self_intersection ? "true" : "false") << "},\n"
              << "  \"warnings\": [";

@@ -37,11 +37,13 @@ set(SOURCES
     src/main.cpp
     src/cli.cpp
     src/legacy_analyze.cpp
+    src/basin_labels.cpp
     src/grid_geometry.cpp
     src/potential_grid.cpp
     src/path_graph.cpp
     src/minimax_search.cpp
     src/path_io.cpp
+    src/path_endpoints.cpp
     src/path_export.cpp
     src/path_command.cpp
     src/sha256.cpp
@@ -76,12 +78,14 @@ set(HEADERS
     include/matrix_utils.h
     include/cli.h
     include/legacy_analyze.h
+    include/basin_labels.h
     include/grid_geometry.h
     include/potential_grid.h
     include/provenance.h
     include/path_graph.h
     include/minimax_search.h
     include/path_io.h
+    include/path_endpoints.h
     include/path_export.h
     include/path_command.h
     include/sha256.h
@@ -151,6 +155,16 @@ if(BUILD_TESTING)
     )
     target_include_directories(test_platform_schema PRIVATE include)
     add_test(NAME platform_schema COMMAND test_platform_schema)
+
+    add_executable(test_path_endpoints
+        tests/test_path_endpoints.cpp
+        src/grid_geometry.cpp
+        src/potential_grid.cpp
+        src/path_graph.cpp
+        src/path_endpoints.cpp
+    )
+    target_include_directories(test_path_endpoints PRIVATE include)
+    add_test(NAME path_endpoints COMMAND test_path_endpoints)
 
     add_executable(test_markov_diffusion
         tests/test_markov_diffusion.cpp

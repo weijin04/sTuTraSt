@@ -36,7 +36,10 @@ struct PeriodicSearchConstraint {
     int image_extent = 1;
     std::vector<std::uint8_t> forbidden_nodes;
     std::vector<std::uint8_t> required_region;
+    std::vector<std::uint8_t> pre_region_nodes;
+    std::vector<std::uint8_t> post_region_nodes;
     bool require_region_passage = false;
+    bool enforce_ordered_regions = false;
 };
 
 DiscretePath minimax_search_periodic(

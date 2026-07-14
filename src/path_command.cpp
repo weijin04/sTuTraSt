@@ -1,10 +1,13 @@
 #include "path_command.h"
 
 #include "cube_parser.h"
+#include "basin_labels.h"
 #include "minimax_search.h"
 #include "path_export.h"
+#include "path_endpoints.h"
 #include "path_io.h"
 #include "potential_grid.h"
+#include "sha256.h"
 
 #include <algorithm>
 #include <array>
@@ -15,6 +18,7 @@
 #include <limits>
 #include <map>
 #include <ostream>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -29,6 +33,7 @@ struct Options {
     std::string basis;
     std::string ts;
     std::string processes;
+    std::string basin_labels;
     std::string output_prefix = "path";
     std::string probe_label = "X";
     std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
@@ -95,6 +100,7 @@ Options parse_options(int argc, char** argv) {
         else if (option == "--basis") options.basis = value();
         else if (option == "--ts") options.ts = value();
         else if (option == "--processes") options.processes = value();
+        else if (option == "--basin-labels") options.basin_labels = value();
         else if (option == "--output-prefix") options.output_prefix = value();
         else if (option == "--force-field-id") options.force_field_id = value();
         else if (option == "--charge-version") options.charge_version = value();
@@ -260,6 +266,16 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
         const auto basis = read_legacy_basis(options.basis, options.index_origin);
         const auto regions = read_legacy_ts_regions(options.ts, options.index_origin);
         const auto processes = read_legacy_processes(options.processes);
+        const std::optional<BasinLabelGrid> basin_labels = options.basin_labels.empty()
+            ? std::optional<BasinLabelGrid>{}
+            : std::optional<BasinLabelGrid>{read_basin_labels(options.basin_labels)};
+        if (basin_labels.has_value() && basin_labels->dimensions != dimensions) {
+            throw std::invalid_argument("basin-label sidecar dimensions differ from the cube");
+        }
+        if (basin_labels.has_value()
+            && basin_labels->source_grid_sha256 != sha256_file(options.grid)) {
+            throw std::invalid_argument("basin-label sidecar was generated from a different cube");
+        }
         const auto selected = select_processes(options, processes);
         std::vector<SolvedPath> solved;
         solved.reserve(selected.size());
@@ -274,14 +290,14 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                 throw std::invalid_argument("process row " + std::to_string(process.row_id)
                                             + " references a missing TS group");
             }
-            const LegacyBasisSite& start = basis[process.from_basis - 1];
-            const LegacyBasisSite& target = basis[process.to_basis - 1];
-            if (start.basin_id != process.from_basin_id
-                || target.basin_id != process.to_basin_id) {
+            const LegacyBasisSite& legacy_start = basis[process.from_basis - 1];
+            const LegacyBasisSite& legacy_target = basis[process.to_basis - 1];
+            if (legacy_start.basin_id != process.from_basin_id
+                || legacy_target.basin_id != process.to_basin_id) {
                 throw std::invalid_argument("basis/process basin identifiers are inconsistent");
             }
-            validate_grid_coordinate(start.grid, dimensions, "start basis minimum");
-            validate_grid_coordinate(target.grid, dimensions, "target basis minimum");
+            validate_grid_coordinate(legacy_start.grid, dimensions, "start basis minimum");
+            validate_grid_coordinate(legacy_target.grid, dimensions, "target basis minimum");
             std::vector<std::uint8_t> selected_mask(
                 static_cast<std::size_t>(graph.node_count()), 0);
             std::vector<std::uint8_t> forbidden(selected_mask.size(), 0);
@@ -301,6 +317,14 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                              [](std::uint8_t value) { return value != 0; })) {
                 throw std::invalid_argument("selected TS group contains no grid nodes");
             }
+            const BasinEndpointChoice start_choice = select_basin_endpoint(
+                legacy_start, basin_labels.has_value() ? &*basin_labels : nullptr,
+                graph, selected_mask);
+            const BasinEndpointChoice target_choice = select_basin_endpoint(
+                legacy_target, basin_labels.has_value() ? &*basin_labels : nullptr,
+                graph, selected_mask);
+            const LegacyBasisSite& start = start_choice.site;
+            const LegacyBasisSite& target = target_choice.site;
             PeriodicSearchConstraint constraint;
             constraint.required_target_image = process.crossing;
             constraint.image_extent = std::max({1, std::abs(process.crossing.a) + 1,
@@ -309,6 +333,30 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             constraint.forbidden_nodes = std::move(forbidden);
             constraint.required_region = selected_mask;
             constraint.require_region_passage = true;
+            if (basin_labels.has_value()) {
+                std::vector<std::uint8_t> sidecar_ts(selected_mask.size(), 0);
+                constraint.pre_region_nodes.assign(selected_mask.size(), 0);
+                constraint.post_region_nodes.assign(selected_mask.size(), 0);
+                for (std::size_t node = 0; node < selected_mask.size(); ++node) {
+                    if (basin_labels->ts_group_ids[node] == process.ts_group_id) {
+                        sidecar_ts[node] = 1;
+                    }
+                    const bool ordinary = basin_labels->ts_group_ids[node] == 0
+                                       && basin_labels->ts_flags[node] == 0;
+                    if (ordinary && basin_labels->basin_ids[node] == process.from_basin_id) {
+                        constraint.pre_region_nodes[node] = 1;
+                    }
+                    if (ordinary && basin_labels->basin_ids[node] == process.to_basin_id) {
+                        constraint.post_region_nodes[node] = 1;
+                    }
+                }
+                if (sidecar_ts != selected_mask) {
+                    throw std::invalid_argument(
+                        "basin-label TS region differs from TS_data for process row "
+                        + std::to_string(process.row_id));
+                }
+                constraint.enforce_ordered_regions = true;
+            }
             const auto wall_start = std::chrono::steady_clock::now();
             const std::clock_t cpu_start = std::clock();
             DiscretePath path = minimax_search_periodic(
@@ -329,6 +377,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.basis_path = options.basis;
             inputs.ts_path = options.ts;
             inputs.processes_path = options.processes;
+            inputs.basin_labels_path = options.basin_labels;
             inputs.output_prefix = options.all_processes
                 ? options.output_prefix + "_process_" + std::to_string(process.row_id)
                 : options.output_prefix;
@@ -337,6 +386,8 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.charge_version = options.charge_version;
             inputs.start = start;
             inputs.target = target;
+            inputs.start_degenerate_minima = start_choice.degenerate_minima;
+            inputs.target_degenerate_minima = target_choice.degenerate_minima;
             inputs.process = process;
             inputs.ts_region = region_iterator->second;
             inputs.metric = options.metric;
@@ -345,14 +396,17 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.search_wall_seconds = search_wall_seconds;
             inputs.search_cpu_seconds = search_cpu_seconds;
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
+            inputs.basin_labels = basin_labels.has_value() ? &*basin_labels : nullptr;
             PathValidationSummary validation = validate_discrete_path(
                 graph, path, inputs, selected_mask);
             if (!validation.valid) {
                 throw std::runtime_error("reconstructed path failed validation for process row "
                                          + std::to_string(process.row_id));
             }
-            validation.warnings.push_back(
-                "basin interior labels are unavailable in legacy files; only endpoint and TS constraints were audited");
+            if (!basin_labels.has_value()) {
+                validation.warnings.push_back(
+                    "basin interior labels are unavailable in legacy files; only endpoint and TS constraints were audited");
+            }
             validation.warnings.push_back(
                 "PLUMED export requires a framework and the pending alignment-weight gate");
             solved.push_back({std::move(path), std::move(inputs),

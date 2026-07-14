@@ -3,6 +3,7 @@
 
 #include "minimax_search.h"
 #include "path_io.h"
+#include "basin_labels.h"
 
 #include <string>
 #include <vector>
@@ -12,12 +13,15 @@ struct PathExportInputs {
     std::string basis_path;
     std::string ts_path;
     std::string processes_path;
+    std::string basin_labels_path;
     std::string output_prefix;
     std::string probe_label = "X";
     std::string force_field_id = "UFF+Greathouse/uff-greathouse-v1";
     std::string charge_version = "structure-provided";
     LegacyBasisSite start;
     LegacyBasisSite target;
+    std::vector<std::array<int, 3>> start_degenerate_minima;
+    std::vector<std::array<int, 3>> target_degenerate_minima;
     LegacyPathProcess process;
     LegacyTransitionRegion ts_region;
     PathMetric metric = PathMetric::Minimax;
@@ -26,6 +30,7 @@ struct PathExportInputs {
     double search_wall_seconds = 0.0;
     double search_cpu_seconds = 0.0;
     long peak_rss_kib_at_validation = -1;
+    const BasinLabelGrid* basin_labels = nullptr;
 };
 
 struct PathValidationSummary {
@@ -37,6 +42,7 @@ struct PathValidationSummary {
     bool all_nodes_accessible = false;
     bool neighbor_steps_valid = false;
     bool self_intersection = false;
+    bool ordered_basin_ts_sequence = false;
     std::vector<std::string> warnings;
 };
 

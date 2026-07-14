@@ -18,6 +18,9 @@ if(NOT status EQUAL 0)
     file(READ "${TEST_ROOT}/stderr.log" error)
     message(FATAL_ERROR "Legacy fixture failed with ${status}: ${error}")
 endif()
+if(EXISTS "${TEST_ROOT}/basin_labels.csv")
+    message(FATAL_ERROR "default legacy mode unexpectedly wrote a V2 basin-label sidecar")
+endif()
 
 set(expected_files
     "basis.dat|f868f7f9a3f3c1175d5eb814763f5e0e054e897a1c8630c3079452e9fa4a0dfc"

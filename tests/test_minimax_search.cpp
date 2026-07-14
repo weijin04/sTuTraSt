@@ -150,11 +150,19 @@ int main() {
         constraint.require_region_passage = true;
         constraint.required_region.assign(graph.node_count(), 0);
         constraint.required_region[static_cast<std::size_t>(selected_ts)] = 1;
+        constraint.enforce_ordered_regions = true;
+        constraint.pre_region_nodes.assign(graph.node_count(), 0);
+        constraint.post_region_nodes.assign(graph.node_count(), 0);
+        constraint.pre_region_nodes[graph.encode(0,1,0)] = 1;
+        constraint.pre_region_nodes[graph.encode(1,1,0)] = 1;
+        constraint.post_region_nodes[graph.encode(3,1,0)] = 1;
+        constraint.post_region_nodes[graph.encode(4,1,0)] = 1;
         const DiscretePath path = minimax_search_periodic(
             graph, start, target, constraint, PathMetric::Minimax);
         require(path.found);
         require_close(path.cost.maximum_energy_kjmol, 5.0);
         require(std::find(path.nodes.begin(), path.nodes.end(), selected_ts) != path.nodes.end());
+        require(path.nodes.size() == 5);
     }
 
     return 0;

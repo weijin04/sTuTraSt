@@ -8,6 +8,8 @@
     "length_unit", "force_field_id", "charge_version", "mixing_rule",
     "inputs", "cell_matrix_angstrom", "voxel_vectors_angstrom",
     "grid_dimensions", "algorithm", "neighbors", "from_basin", "to_basin",
+    "start_endpoint_grid", "target_endpoint_grid", "start_degenerate_minima",
+    "target_degenerate_minima",
     "ts_group", "periodic_crossing", "raw_path_points",
     "maximum_energy_kjmol", "path_length_angstrom", "validation", "warnings"
   ],
@@ -21,11 +23,11 @@
     "charge_version": {"type": "string", "minLength": 1},
     "mixing_rule": {"type": "string", "minLength": 1},
     "inputs": {
-      "type": "array", "minItems": 4, "maxItems": 4,
+      "type": "array", "minItems": 4, "maxItems": 5,
       "items": {
         "type": "object", "required": ["role", "path", "sha256"],
         "properties": {
-          "role": {"enum": ["grid", "basis", "ts", "processes"]},
+          "role": {"enum": ["grid", "basis", "ts", "processes", "basin_labels"]},
           "path": {"type": "string"},
           "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
         }
@@ -38,6 +40,14 @@
     "neighbors": {"enum": [6, 18, 26]},
     "from_basin": {"type": "integer"},
     "to_basin": {"type": "integer"},
+    "start_endpoint_grid": {"$ref": "#/$defs/integer3"},
+    "target_endpoint_grid": {"$ref": "#/$defs/integer3"},
+    "start_degenerate_minima": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/integer3"}
+    },
+    "target_degenerate_minima": {
+      "type": "array", "minItems": 1, "items": {"$ref": "#/$defs/integer3"}
+    },
     "ts_group": {"type": "integer", "minimum": 1},
     "periodic_crossing": {"$ref": "#/$defs/integer3"},
     "raw_path_points": {"type": "integer", "minimum": 1},
@@ -47,7 +57,8 @@
       "type": "object",
       "required": ["valid", "starts_at_requested_basin", "ends_at_requested_basin",
                    "passes_requested_ts", "crossing_matches_process",
-                   "all_nodes_accessible", "neighbor_steps_valid", "self_intersection"],
+                   "all_nodes_accessible", "neighbor_steps_valid",
+                   "ordered_basin_ts_sequence", "self_intersection"],
       "properties": {
         "valid": {"type": "boolean"},
         "starts_at_requested_basin": {"type": "boolean"},
@@ -56,6 +67,7 @@
         "crossing_matches_process": {"type": "boolean"},
         "all_nodes_accessible": {"type": "boolean"},
         "neighbor_steps_valid": {"type": "boolean"},
+        "ordered_basin_ts_sequence": {"type": "boolean"},
         "self_intersection": {"type": "boolean"}
       }
     },

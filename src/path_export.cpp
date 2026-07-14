@@ -1,6 +1,7 @@
 #include "path_export.h"
 
 #include "path_simplification.h"
+#include "path_smoothing.h"
 #include "path_resampling.h"
 #include "sha256.h"
 
@@ -81,6 +82,16 @@ void json_string(std::ostream& output, const std::string& value) {
     output << '"';
 }
 
+void write_curve_metrics(std::ostream& output, const PathCurveMetrics& metrics) {
+    output << "{\"length_angstrom\":" << metrics.length_angstrom
+           << ",\"curvature_proxy\":" << metrics.curvature_proxy
+           << ",\"maximum_energy_kjmol\":" << metrics.maximum_energy_kjmol
+           << ",\"integrated_energy_kjmol_angstrom\":"
+           << metrics.integrated_energy_kjmol_angstrom
+           << ",\"maximum_deviation_angstrom\":"
+           << metrics.maximum_deviation_angstrom << '}';
+}
+
 std::vector<ExportPoint> discrete_export_points(
     const PathGraph& graph,
     const DiscretePath& path,
@@ -140,9 +151,14 @@ std::vector<ExportPoint> export_points(
     const std::vector<std::uint8_t>& ts_mask,
     const BasinLabelGrid* basin_labels,
     int frames,
+    const std::string& smoothing,
+    int from_basin_id,
+    int to_basin_id,
+    int requested_ts_group_id,
     double simplification_tolerance_kjmol,
     std::size_t* simplified_point_count,
-    double* simplification_maximum_checked_energy_kjmol) {
+    double* simplification_maximum_checked_energy_kjmol,
+    PathSmoothingResult* smoothing_result) {
     auto discrete = discrete_export_points(graph, path, ts_mask, basin_labels);
     std::vector<SimplificationVertex> simplification_vertices;
     simplification_vertices.reserve(discrete.size());
@@ -171,6 +187,58 @@ std::vector<ExportPoint> export_points(
         simplified.push_back(discrete[index]);
     }
     discrete = std::move(simplified);
+    if (smoothing == "energy-aware-spline") {
+        std::vector<std::uint8_t> fixed(discrete.size(), 0);
+        fixed.front() = 1;
+        fixed.back() = 1;
+        std::size_t maximum_energy = 0;
+        std::size_t ts_representative = discrete.size();
+        for (std::size_t index = 0; index < discrete.size(); ++index) {
+            if (discrete[index].energy_raw > discrete[maximum_energy].energy_raw) {
+                maximum_energy = index;
+            }
+            if (discrete[index].in_ts
+                && (ts_representative == discrete.size()
+                    || discrete[index].energy_raw < discrete[ts_representative].energy_raw)) {
+                ts_representative = index;
+            }
+            if (index == 0) continue;
+            const bool region_change = discrete[index].basin_id != discrete[index - 1].basin_id
+                || discrete[index].ts_group_id != discrete[index - 1].ts_group_id
+                || discrete[index].in_ts != discrete[index - 1].in_ts;
+            if (region_change || !same_image(discrete[index].image, discrete[index - 1].image)) {
+                fixed[index - 1] = 1;
+                fixed[index] = 1;
+            }
+        }
+        fixed[maximum_energy] = 1;
+        if (ts_representative != discrete.size()) fixed[ts_representative] = 1;
+        std::vector<PathSmoothingVertex> smoothing_vertices;
+        smoothing_vertices.reserve(discrete.size());
+        for (std::size_t index = 0; index < discrete.size(); ++index) {
+            smoothing_vertices.push_back(
+                {discrete[index].cartesian, fixed[index] != 0, discrete[index].in_ts});
+        }
+        PathSmoothingResult result = smooth_path_energy_aware(
+            graph, smoothing_vertices, basin_labels,
+            from_basin_id, to_basin_id, requested_ts_group_id,
+            path.cost.maximum_energy_kjmol, simplification_tolerance_kjmol);
+        const auto& geometry = graph.grid().geometry();
+        for (std::size_t index = 0; index < discrete.size(); ++index) {
+            discrete[index].cartesian = result.cartesian[index];
+            discrete[index].unwrapped_fractional
+                = geometry.cartesian_to_fractional(discrete[index].cartesian);
+            const WrappedFractional wrapped
+                = geometry.wrap_fractional(discrete[index].unwrapped_fractional);
+            discrete[index].wrapped_fractional = wrapped.wrapped;
+            discrete[index].image = wrapped.image;
+        }
+        if (smoothing_result != nullptr) *smoothing_result = std::move(result);
+    } else if (smoothing != "none") {
+        throw std::invalid_argument("unsupported path smoothing mode");
+    } else if (smoothing_result != nullptr) {
+        *smoothing_result = {};
+    }
     std::vector<Vector3d> cartesian;
     cartesian.reserve(discrete.size());
     for (const auto& point : discrete) cartesian.push_back(point.cartesian);
@@ -254,6 +322,15 @@ std::vector<ExportPoint> export_points(
             ts_reference->basin_id = nearest_ts->basin_id;
         }
     }
+    const bool exact_ts_frame = std::any_of(
+        points.begin(), points.end(), [](const ExportPoint& point) { return point.in_ts; });
+    if (!exact_ts_frame) {
+        throw std::runtime_error("resampled path lost the exact requested-TS anchor");
+    }
+    if (!same_image(points.front().image, path.images.front())
+        || !same_image(points.back().image, path.images.back())) {
+        throw std::runtime_error("smoothed/resampled path changed the periodic crossing");
+    }
     for (std::size_t index = 1; index + 1 < points.size(); ++index) {
         const Vector3d incoming = points[index].cartesian - points[index - 1].cartesian;
         const Vector3d outgoing = points[index + 1].cartesian - points[index].cartesian;
@@ -278,8 +355,11 @@ std::vector<ExportPoint> export_points(
             const int retry_frames = std::min(200, std::max(frames + 1,
                 static_cast<int>(std::ceil(frames * 1.25))));
             return export_points(graph, path, ts_mask, basin_labels, retry_frames,
-                                 simplification_tolerance_kjmol, simplified_point_count,
-                                 simplification_maximum_checked_energy_kjmol);
+                                 smoothing, from_basin_id, to_basin_id,
+                                 requested_ts_group_id, simplification_tolerance_kjmol,
+                                 simplified_point_count,
+                                 simplification_maximum_checked_energy_kjmol,
+                                 smoothing_result);
         }
         throw std::runtime_error(
             "equal-arc frame chord-distance CV remains at least 5% at 200 frames");
@@ -308,8 +388,11 @@ std::vector<ExportPoint> export_points(
                     const int retry_frames = std::min(200, std::max(frames + 1,
                         static_cast<int>(std::ceil(frames * 1.25))));
                     return export_points(graph, path, ts_mask, basin_labels, retry_frames,
-                                         simplification_tolerance_kjmol, simplified_point_count,
-                                         simplification_maximum_checked_energy_kjmol);
+                                         smoothing, from_basin_id, to_basin_id,
+                                         requested_ts_group_id, simplification_tolerance_kjmol,
+                                         simplified_point_count,
+                                         simplification_maximum_checked_energy_kjmol,
+                                         smoothing_result);
                 }
                 throw std::runtime_error(
                     "equal-arc output segments enter a hard-masked region at 200 frames");
@@ -324,8 +407,11 @@ std::vector<ExportPoint> export_points(
             const int retry_frames = std::min(200, std::max(frames + 1,
                 static_cast<int>(std::ceil(frames * 1.25))));
             return export_points(graph, path, ts_mask, basin_labels, retry_frames,
-                                 simplification_tolerance_kjmol, simplified_point_count,
-                                 simplification_maximum_checked_energy_kjmol);
+                                 smoothing, from_basin_id, to_basin_id,
+                                 requested_ts_group_id, simplification_tolerance_kjmol,
+                                 simplified_point_count,
+                                 simplification_maximum_checked_energy_kjmol,
+                                 smoothing_result);
         }
         throw std::runtime_error(
             "equal-arc output segments raise the minimax barrier at 200 frames");
@@ -437,13 +523,16 @@ std::size_t validate_path_export_geometry(
     const PathGraph& graph,
     const DiscretePath& path,
     const PathExportInputs& inputs,
-    const std::vector<std::uint8_t>& requested_ts_mask) {
+    const std::vector<std::uint8_t>& requested_ts_mask,
+    PathSmoothingResult* smoothing_result) {
     return export_points(
         graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames,
-        inputs.simplification_tolerance_kjmol, nullptr, nullptr).size();
+        inputs.smoothing, inputs.start.basin_id, inputs.target.basin_id,
+        inputs.process.ts_group_id, inputs.simplification_tolerance_kjmol,
+        nullptr, nullptr, smoothing_result).size();
 }
 
-void write_discrete_path_outputs(
+void write_path_outputs(
     const PathGraph& graph,
     const DiscretePath& path,
     const PathExportInputs& inputs,
@@ -451,10 +540,13 @@ void write_discrete_path_outputs(
     const PathValidationSummary& validation) {
     std::size_t simplified_point_count = 0;
     double simplification_maximum_checked_energy_kjmol = 0.0;
+    PathSmoothingResult smoothing_result;
     const auto points = export_points(
         graph, path, requested_ts_mask, inputs.basin_labels, inputs.frames,
-        inputs.simplification_tolerance_kjmol, &simplified_point_count,
-        &simplification_maximum_checked_energy_kjmol);
+        inputs.smoothing, inputs.start.basin_id, inputs.target.basin_id,
+        inputs.process.ts_group_id, inputs.simplification_tolerance_kjmol,
+        &simplified_point_count, &simplification_maximum_checked_energy_kjmol,
+        &smoothing_result);
     const auto& geometry = graph.grid().geometry();
     const auto maximum_point = std::max_element(
         points.begin(), points.end(),
@@ -468,8 +560,18 @@ void write_discrete_path_outputs(
                                  point.normalized_progress, 0, 0.0});
     }
     const double frame_distance_cv = adjacent_distance_coefficient_of_variation(frame_samples);
+    double export_integrated_energy_kjmol_angstrom = 0.0;
+    for (std::size_t index = 1; index < points.size(); ++index) {
+        const double segment_length = points[index].arc_length - points[index - 1].arc_length;
+        export_integrated_energy_kjmol_angstrom += 0.5 * segment_length
+            * (points[index - 1].energy_interpolated + points[index].energy_interpolated);
+    }
     const auto ts_reference = std::find_if(
         points.begin(), points.end(), [](const ExportPoint& point) { return point.near_ts; });
+    const bool smoothing_requested = inputs.smoothing == "energy-aware-spline";
+    const std::string smoothing_status = !smoothing_requested ? "not_requested"
+        : smoothing_result.fallback ? "fallback"
+        : smoothing_result.applied ? "applied" : "not_needed";
     const std::string csv_path = output_path(inputs.output_prefix, "path.csv");
     {
         std::ofstream file(csv_path);
@@ -652,14 +754,60 @@ void write_discrete_path_outputs(
              << "  \"ts_reference_frame\": "
              << (ts_reference == points.end()
                  ? -1 : static_cast<long>(std::distance(points.begin(), ts_reference))) << ",\n"
-             << "  \"smoothed_path_points\": \"not_computed\",\n"
+             << "  \"smoothed_path_points\": ";
+        if (smoothing_requested) file << simplified_point_count;
+        else file << "\"not_computed\"";
+        file << ",\n  \"smoothing_barrier_delta_kjmol\": ";
+        if (smoothing_requested) {
+            file << smoothing_result.after.maximum_energy_kjmol
+                 - path.cost.maximum_energy_kjmol;
+        } else {
+            file << "\"not_computed\"";
+        }
+        file << ",\n  \"smoothing\": {\"mode\":";
+        json_string(file, inputs.smoothing);
+        file << ",\"status\":";
+        json_string(file, smoothing_status);
+        file << ",\"tolerance_kjmol\":" << inputs.simplification_tolerance_kjmol
+             << ",\"accepted_strength\":" << smoothing_result.accepted_strength
+             << ",\"before\":";
+        if (smoothing_requested) write_curve_metrics(file, smoothing_result.before);
+        else file << "null";
+        file << ",\"after\":";
+        if (smoothing_requested) write_curve_metrics(file, smoothing_result.after);
+        else file << "null";
+        file << ",\"attempts\":[";
+        for (std::size_t index = 0; index < smoothing_result.attempts.size(); ++index) {
+            if (index != 0) file << ',';
+            const auto& attempt = smoothing_result.attempts[index];
+            file << "{\"strength\":" << attempt.strength
+                 << ",\"valid\":" << (attempt.valid ? "true" : "false")
+                 << ",\"reason\":";
+            json_string(file, attempt.reason);
+            file << ",\"metrics\":";
+            write_curve_metrics(file, attempt.metrics);
+            file << '}';
+        }
+        file << "]},\n"
              << "  \"maximum_energy_kjmol\": " << path.cost.maximum_energy_kjmol << ",\n"
              << "  \"maximum_energy_frame\": "
              << std::distance(points.begin(), maximum_point) << ",\n"
              << "  \"maximum_energy_s\": " << maximum_point->normalized_progress << ",\n"
+             << "  \"raw_maximum_energy_kjmol\": "
+             << path.cost.maximum_energy_kjmol << ",\n"
+             << "  \"export_maximum_energy_kjmol\": "
+             << maximum_point->energy_interpolated << ",\n"
              << "  \"integrated_energy_kjmol_angstrom\": "
              << path.cost.integrated_energy_kjmol_angstrom << ",\n"
+             << "  \"raw_integrated_energy_kjmol_angstrom\": "
+             << path.cost.integrated_energy_kjmol_angstrom << ",\n"
+             << "  \"export_integrated_energy_kjmol_angstrom\": "
+             << export_integrated_energy_kjmol_angstrom << ",\n"
              << "  \"path_length_angstrom\": " << path.cost.path_length_angstrom << ",\n"
+             << "  \"raw_path_length_angstrom\": "
+             << path.cost.path_length_angstrom << ",\n"
+             << "  \"export_path_length_angstrom\": "
+             << points.back().arc_length << ",\n"
              << "  \"search_wall_seconds\": " << inputs.search_wall_seconds << ",\n"
              << "  \"search_cpu_seconds\": " << inputs.search_cpu_seconds << ",\n"
              << "  \"peak_rss_kib_at_validation\": "
@@ -682,6 +830,12 @@ void write_discrete_path_outputs(
              << (validation.ordered_basin_ts_sequence ? "true" : "false")
              << ", \"simplification_preserved_regions\": true"
              << ", \"simplification_barrier_within_tolerance\": true"
+             << ", \"smoothing_validated\": true"
+             << ", \"smoothing_fallback\": "
+             << (smoothing_result.fallback ? "true" : "false")
+             << ", \"smoothed_ts_preserved\": true"
+             << ", \"smoothed_ordered_regions\": true"
+             << ", \"smoothed_crossing_preserved\": true"
              << ", \"resampled_segments_accessible\": true"
              << ", \"resampled_barrier_preserved\": true"
              << ", \"frame_spacing_cv_below_5_percent\": "

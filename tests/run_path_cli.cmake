@@ -25,7 +25,8 @@ execute_process(
         --processes "${TEST_ROOT}/legacy/processes_300.dat"
         --basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
         --all-processes --neighbors 26 --hard-mask-energy 10
-        --frames 32 --probe Kr --output-prefix "${TEST_ROOT}/result"
+        --frames 32 --smooth energy-aware-spline --smooth-tolerance 0.1
+        --probe Kr --output-prefix "${TEST_ROOT}/result"
     RESULT_VARIABLE path_status OUTPUT_VARIABLE path_output ERROR_VARIABLE path_error
 )
 if(NOT path_status EQUAL 0)
@@ -45,9 +46,16 @@ if(NOT direct_json MATCHES "\"maximum_energy_kjmol\": 2\\.00000000000000000e\\+0
    OR NOT direct_json MATCHES "\"resampled_barrier_preserved\": true"
    OR NOT direct_json MATCHES "\"simplification_preserved_regions\": true"
    OR NOT direct_json MATCHES "\"simplified_path_points\": 3"
+   OR NOT direct_json MATCHES "\"raw_maximum_energy_kjmol\":"
+   OR NOT direct_json MATCHES "\"export_maximum_energy_kjmol\":"
+   OR NOT direct_json MATCHES "\"raw_path_length_angstrom\":"
+   OR NOT direct_json MATCHES "\"export_path_length_angstrom\":"
+   OR NOT direct_json MATCHES "\"raw_integrated_energy_kjmol_angstrom\":"
+   OR NOT direct_json MATCHES "\"export_integrated_energy_kjmol_angstrom\":"
    OR NOT direct_json MATCHES "\"frame_spacing_cv_below_5_percent\": true"
    OR NOT direct_json MATCHES "\"export_path_points\": 32"
    OR NOT direct_json MATCHES "\"equal_arc_resampled\": true"
+   OR NOT direct_json MATCHES "\"mode\":\"energy-aware-spline\""
    OR NOT direct_json MATCHES "UFF\\+Greathouse/uff-greathouse-v1"
    OR NOT direct_json MATCHES "f3b1c219ab448fb1e309ac8dbdf2130ba21ee9da18c64faf5b145fb2c95c0d7f")
     message(FATAL_ERROR "direct path metadata failed barrier/validation/SHA audit: ${direct_json}")
@@ -67,6 +75,29 @@ endif()
 file(READ "${TEST_ROOT}/result_process_3_path.csv" periodic_csv)
 if(NOT periodic_csv MATCHES ",0,0,1,[^\n]*1\\.00000000000000000e\\+00")
     message(FATAL_ERROR "periodic self-path CSV lacks an unwrapped c image: ${periodic_csv}")
+endif()
+
+execute_process(
+    COMMAND "${TUTRAST_EXE}" path
+        --grid "${TEST_ROOT}/legacy/grid.cube"
+        --basis "${TEST_ROOT}/legacy/basis.dat"
+        --ts "${TEST_ROOT}/legacy/TS_data.out"
+        --processes "${TEST_ROOT}/legacy/processes_300.dat"
+        --basin-labels "${TEST_ROOT}/legacy/basin_labels.csv"
+        --ts-group 1 --from-basin 1 --to-basin 2
+        --hard-mask-energy 10 --smooth energy-aware-spline --smooth-tolerance 0.1
+        --output-prefix "${TEST_ROOT}/smoothed"
+    RESULT_VARIABLE smooth_status OUTPUT_QUIET ERROR_VARIABLE smooth_error
+)
+if(NOT smooth_status EQUAL 0)
+    message(FATAL_ERROR "energy-aware smoothing CLI failed: ${smooth_error}")
+endif()
+file(READ "${TEST_ROOT}/smoothed_path_meta.json" smooth_json)
+if(NOT smooth_json MATCHES "\"mode\":\"energy-aware-spline\""
+   OR NOT smooth_json MATCHES "\"status\":\"not_needed\""
+   OR NOT smooth_json MATCHES "\"smoothing_validated\": true"
+   OR NOT smooth_json MATCHES "\"smoothing_fallback\": false")
+    message(FATAL_ERROR "smoothing metadata is incomplete: ${smooth_json}")
 endif()
 
 execute_process(

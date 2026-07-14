@@ -170,8 +170,8 @@ Options parse_options(int argc, char** argv) {
     if (options.coarse_factor != 1 || options.refine_radius_set) {
         throw std::invalid_argument("coarse/fine path refinement is not available yet");
     }
-    if (options.smooth != "none") {
-        throw std::invalid_argument("energy-aware smoothing is not available yet; use --smooth none");
+    if (options.smooth != "none" && options.smooth != "energy-aware-spline") {
+        throw std::invalid_argument("--smooth must be none or energy-aware-spline");
     }
     if (options.frames < 20 || options.frames > 200) {
         throw std::invalid_argument("--frames must be between 20 and 200");
@@ -407,6 +407,7 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
             inputs.peak_rss_kib_at_validation = peak_rss_kib();
             inputs.basin_labels = basin_labels.has_value() ? &*basin_labels : nullptr;
             inputs.frames = options.frames;
+            inputs.smoothing = options.smooth;
             inputs.simplification_tolerance_kjmol = options.smooth_tolerance;
             PathValidationSummary validation = validate_discrete_path(
                 graph, path, inputs, selected_mask);
@@ -424,19 +425,27 @@ int run_path_command(int argc, char** argv, std::ostream& out, std::ostream& err
                               std::move(selected_mask), std::move(validation)});
         }
         std::vector<std::size_t> export_point_counts;
+        std::vector<PathSmoothingResult> smoothing_results;
         export_point_counts.reserve(solved.size());
-        for (const auto& result : solved) {
+        smoothing_results.resize(solved.size());
+        for (std::size_t index = 0; index < solved.size(); ++index) {
+            const auto& result = solved[index];
             export_point_counts.push_back(validate_path_export_geometry(
-                graph, result.path, result.inputs, result.ts_mask));
+                graph, result.path, result.inputs, result.ts_mask,
+                &smoothing_results[index]));
         }
         for (std::size_t index = 0; index < solved.size(); ++index) {
             const auto& result = solved[index];
-            write_discrete_path_outputs(graph, result.path, result.inputs,
-                                        result.ts_mask, result.validation);
+            write_path_outputs(graph, result.path, result.inputs,
+                               result.ts_mask, result.validation);
             out << "path process_row=" << result.inputs.process.row_id
                 << " ts_group=" << result.inputs.process.ts_group_id
                 << " raw_points=" << result.path.nodes.size()
                 << " export_frames=" << export_point_counts[index]
+                << " smoothing="
+                << (result.inputs.smoothing == "none" ? "not_requested"
+                    : smoothing_results[index].fallback ? "fallback"
+                    : smoothing_results[index].applied ? "applied" : "not_needed")
                 << " barrier_kjmol=" << result.path.cost.maximum_energy_kjmol
                 << " length_angstrom=" << result.path.cost.path_length_angstrom
                 << " validation=passed prefix='" << result.inputs.output_prefix << "'\n";

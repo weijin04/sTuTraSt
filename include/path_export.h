@@ -3,6 +3,7 @@
 
 #include "minimax_search.h"
 #include "path_io.h"
+#include "path_smoothing.h"
 #include "basin_labels.h"
 
 #include <cstddef>
@@ -32,6 +33,7 @@ struct PathExportInputs {
     double search_cpu_seconds = 0.0;
     long peak_rss_kib_at_validation = -1;
     int frames = 32;
+    std::string smoothing = "none";
     double simplification_tolerance_kjmol = 0.0;
     const BasinLabelGrid* basin_labels = nullptr;
 };
@@ -59,9 +61,10 @@ std::size_t validate_path_export_geometry(
     const PathGraph& graph,
     const DiscretePath& path,
     const PathExportInputs& inputs,
-    const std::vector<std::uint8_t>& requested_ts_mask);
+    const std::vector<std::uint8_t>& requested_ts_mask,
+    PathSmoothingResult* smoothing_result = nullptr);
 
-void write_discrete_path_outputs(
+void write_path_outputs(
     const PathGraph& graph,
     const DiscretePath& path,
     const PathExportInputs& inputs,

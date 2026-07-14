@@ -95,10 +95,34 @@ extremum, and a dense trilinear check of the replacement segment stays outside
 the hard mask. Endpoints, the path maximum, a TS representative, region
 boundaries, periodic crossings, and direction changes are retained.
 
-`--smooth-tolerance` currently controls the maximum allowed barrier increase
-for simplification as well as reserving the same tolerance for the forthcoming
-energy-aware spline. Its default is zero. Raw and simplified point counts and
-the maximum checked energy are recorded in metadata.
+`--smooth-tolerance` controls the maximum allowed barrier increase for both
+simplification and smoothing. Its default is zero. Raw and simplified point
+counts and the maximum checked energy are recorded in metadata.
+
+## Energy-aware smoothing and rollback
+
+`--smooth energy-aware-spline` enables constrained Cartesian fairing, an
+equivalent energy-constrained smoothing method. It operates only on continuous
+unwrapped Cartesian coordinates. Basin endpoints, the path maximum, the
+selected TS representative, region boundaries, and both sides of every
+periodic crossing remain fixed. Other controls are moved toward their neighbor
+average with trial strengths 0.5, 0.25, 0.125, and 0.0625.
+
+Each trial is densely sampled at no more than half the shortest voxel-vector
+length. It is accepted only if it remains outside the hard mask, preserves the
+ordered basin--TS--basin labels, keeps the maximum energy within
+`--smooth-tolerance`, and does not increase path length or the curvature
+proxy. Integrated-energy increase is bounded by the tolerance times the
+original path length. Displacement from the unsmoothed centerline is bounded by the
+trial strength. Failed trials automatically reduce strength; if every trial
+fails, the validated unsmoothed path is exported. Metadata records every
+attempt, failure reason, before/after length, curvature, energy integral,
+maximum energy, deviation, accepted strength, and fallback status.
+
+Search and export metrics are reported separately: `raw_*` fields describe the
+discrete minimax path, while `export_*` fields describe the validated smoothed
+polyline used for frame generation. The unsuffixed cost fields retain the
+discrete search semantics for schema-version-1 compatibility.
 
 ## Equal-arc reference frames
 
@@ -144,6 +168,6 @@ does not emit a misleading PATHMSD file.
 ## Deliberately rejected options
 
 Until their validation gates are implemented, the command rejects `--k-paths`
-above one, energy-aware smoothing, coarse/fine refinement, framework alignment,
-and PLUMED export before writing outputs. There is no silent straight-line or
-unvalidated-spline fallback.
+above one, coarse/fine refinement, framework alignment, and PLUMED export
+before writing outputs. There is no silent straight-line or unchecked-spline
+fallback.

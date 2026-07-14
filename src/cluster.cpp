@@ -7,6 +7,19 @@
 #include <cstdlib>
 #include <string>
 #include <unordered_set>
+#include <utility>
+
+namespace {
+
+bool is_verbose_logging_enabled() {
+    static const bool enabled = []() {
+        const char* value = std::getenv("TUTRAST_VERBOSE");
+        return value != nullptr && std::string(value) == "1";
+    }();
+    return enabled;
+}
+
+}  // namespace
 
 ClusterManager::ClusterManager(std::shared_ptr<Grid> grid)
     : grid_(grid), next_cluster_id_(1) {
@@ -19,161 +32,140 @@ void ClusterManager::initiate_clusters(int level) {
     int clusters_added = 0;
     int candidates_checked = 0;
     int candidates_skipped = 0;
+    const auto& level_points = grid_->points_at_level(level);
 
-    // 3E: Guard debug grid scan - only run when TUTRAST_DEBUG_VERBOSE=1
-    if (const char* env = std::getenv("TUTRAST_DEBUG_VERBOSE"); env && std::string(env) == "1") {
-        int total_at_level = 0;
-        for (int z = 0; z < grid_->nz(); z++) {
-            for (int y = 0; y < grid_->ny(); y++) {
-                for (int x = 0; x < grid_->nx(); x++) {
-                    if (grid_->level_at(x, y, z) == level) {
-                        total_at_level++;
-                    }
-                }
-            }
-        }
-        std::cout << "  Total points at level " << level << ": " << total_at_level << '\n';
+    if (const char* env = std::getenv("TUTRAST_DEBUG_VERBOSE");
+        env && std::string(env) == "1") {
+        std::cout << "  Total points at level " << level << ": "
+                  << level_points.size() << '\n';
     }
 
-    for (int z = 0; z < grid_->nz(); z++) {
-        for (int y = 0; y < grid_->ny(); y++) {
-            for (int x = 0; x < grid_->nx(); x++) {
-                // Check if point is at current level AND hasn't been assigned yet
-                // Changed from minID_C to minID_L to match Octave logic:
-                // - minID_L tracks the level at which a point was first assigned
-                // - minID_C tracks the cluster ID
-                // - We check minID_L here because we want points never assigned at any level
-                if (grid_->level_at(x, y, z) == level &&
-                    grid_->minID_L(x, y, z) == 0) {
+    for (uint32_t flat_index : level_points) {
+        const Coord3D seed = grid_->coord_from_index(flat_index);
+        const int x = seed.x;
+        const int y = seed.y;
+        const int z = seed.z;
+        if (grid_->minID_L(x, y, z) != 0) {
+            continue;
+        }
 
-                    candidates_checked++;
+        candidates_checked++;
 
-                    // Check if all 6 neighbors have minID_L == 0
-                    int ip, im, jp, jm, kp, km;
-                    CrossVector cv;
-                    PBC::apply(x, y, z,
-                              grid_->nx(), grid_->ny(), grid_->nz(),
-                              ip, im, jp, jm, kp, km, cv);
+        int ip, im, jp, jm, kp, km;
+        CrossVector cv;
+        PBC::apply(x, y, z, grid_->nx(), grid_->ny(), grid_->nz(),
+                   ip, im, jp, jm, kp, km, cv);
 
-                    bool all_neighbors_unassigned =
-                        (grid_->minID_L(ip, y, z) == 0) &&
-                        (grid_->minID_L(im, y, z) == 0) &&
-                        (grid_->minID_L(x, jp, z) == 0) &&
-                        (grid_->minID_L(x, jm, z) == 0) &&
-                        (grid_->minID_L(x, y, kp) == 0) &&
-                        (grid_->minID_L(x, y, km) == 0);
+        const bool all_neighbors_unassigned =
+            grid_->minID_L(ip, y, z) == 0
+            && grid_->minID_L(im, y, z) == 0
+            && grid_->minID_L(x, jp, z) == 0
+            && grid_->minID_L(x, jm, z) == 0
+            && grid_->minID_L(x, y, kp) == 0
+            && grid_->minID_L(x, y, km) == 0;
+        if (!all_neighbors_unassigned) {
+            candidates_skipped++;
+            continue;
+        }
 
-                    if (!all_neighbors_unassigned) {
-                        candidates_skipped++;
-                        continue;  // Skip this point - it will be added during cluster growth
-                    }
+        Cluster new_cluster;
+        new_cluster.id = next_cluster_id_++;
+        new_cluster.min_energy = grid_->energy_at(x, y, z);
 
-                    // Start new cluster with flood fill
-                    Cluster new_cluster;
-                    new_cluster.id = next_cluster_id_++;
-                    new_cluster.min_energy = grid_->energy_at(x, y, z);
+        std::queue<Coord3D> queue;
+        queue.push(seed);
+        grid_->minID_L(x, y, z) = static_cast<int16_t>(level);
+        grid_->minID_C(x, y, z) = new_cluster.id;
+        grid_->cross_i(x, y, z) = 0;
+        grid_->cross_j(x, y, z) = 0;
+        grid_->cross_k(x, y, z) = 0;
 
-                    std::queue<Coord3D> queue;
-                    queue.push(Coord3D(x, y, z));
-                    grid_->minID_L(x, y, z) = static_cast<int16_t>(level);  // Set level assignment
-                    grid_->minID_C(x, y, z) = new_cluster.id;  // Set cluster assignment
-                    // Initialize cross vector for first point
-                    grid_->cross_i(x, y, z) = 0;
-                    grid_->cross_j(x, y, z) = 0;
-                    grid_->cross_k(x, y, z) = 0;
+        int cluster_size = 0;
+        while (!queue.empty()) {
+            const Coord3D curr = queue.front();
+            queue.pop();
 
-                    int cluster_size = 0;
-                    while (!queue.empty()) {
-                        Coord3D curr = queue.front();
-                        queue.pop();
+            ClusterPoint point;
+            point.x = static_cast<int16_t>(curr.x);
+            point.y = static_cast<int16_t>(curr.y);
+            point.z = static_cast<int16_t>(curr.z);
+            point.level = static_cast<int16_t>(level);
+            point.boundary = 1;
+            point.cross_i = grid_->cross_i(curr.x, curr.y, curr.z);
+            point.cross_j = grid_->cross_j(curr.x, curr.y, curr.z);
+            point.cross_k = grid_->cross_k(curr.x, curr.y, curr.z);
+            new_cluster.points.push_back(point);
+            cluster_size++;
 
-                        ClusterPoint pt;
-                        pt.x = static_cast<int16_t>(curr.x);
-                        pt.y = static_cast<int16_t>(curr.y);
-                        pt.z = static_cast<int16_t>(curr.z);
-                        pt.level = static_cast<int16_t>(level);
-                        pt.boundary = 1;  // Initially all are boundary
-                        pt.cross_i = grid_->cross_i(curr.x, curr.y, curr.z);
-                        pt.cross_j = grid_->cross_j(curr.x, curr.y, curr.z);
-                        pt.cross_k = grid_->cross_k(curr.x, curr.y, curr.z);
-                        new_cluster.points.push_back(pt);
-                        cluster_size++;
+            new_cluster.min_energy = std::min(
+                new_cluster.min_energy, grid_->energy_at(curr.x, curr.y, curr.z));
 
-                        // Update min energy
-                        double e = grid_->energy_at(curr.x, curr.y, curr.z);
-                        if (e < new_cluster.min_energy) {
-                            new_cluster.min_energy = e;
-                        }
+            int ip2, im2, jp2, jm2, kp2, km2;
+            CrossVector cv2;
+            PBC::apply(curr.x, curr.y, curr.z,
+                       grid_->nx(), grid_->ny(), grid_->nz(),
+                       ip2, im2, jp2, jm2, kp2, km2, cv2);
 
-                        // Check 6-connected neighbors
-                        int ip2, im2, jp2, jm2, kp2, km2;
-                        CrossVector cv2;
-                        PBC::apply(curr.x, curr.y, curr.z,
-                                  grid_->nx(), grid_->ny(), grid_->nz(),
-                                  ip2, im2, jp2, jm2, kp2, km2, cv2);
+            const int cross_i = grid_->cross_i(curr.x, curr.y, curr.z);
+            const int cross_j = grid_->cross_j(curr.x, curr.y, curr.z);
+            const int cross_k = grid_->cross_k(curr.x, curr.y, curr.z);
+            struct NeighborInfo {
+                Coord3D coord;
+                int cross_i;
+                int cross_j;
+                int cross_k;
+            };
+            const NeighborInfo neighbors[6] = {
+                {Coord3D(ip2, curr.y, curr.z), cross_i + cv2.vals[1],
+                 cross_j + cv2.vals[3], cross_k + cv2.vals[6]},
+                {Coord3D(im2, curr.y, curr.z), cross_i + cv2.vals[2],
+                 cross_j + cv2.vals[3], cross_k + cv2.vals[6]},
+                {Coord3D(curr.x, jp2, curr.z), cross_i + cv2.vals[0],
+                 cross_j + cv2.vals[4], cross_k + cv2.vals[6]},
+                {Coord3D(curr.x, jm2, curr.z), cross_i + cv2.vals[0],
+                 cross_j + cv2.vals[5], cross_k + cv2.vals[6]},
+                {Coord3D(curr.x, curr.y, kp2), cross_i + cv2.vals[0],
+                 cross_j + cv2.vals[3], cross_k + cv2.vals[7]},
+                {Coord3D(curr.x, curr.y, km2), cross_i + cv2.vals[0],
+                 cross_j + cv2.vals[3], cross_k + cv2.vals[8]},
+            };
 
-                        // Get current point's cross vector
-                        int curr_cross_i = grid_->cross_i(curr.x, curr.y, curr.z);
-                        int curr_cross_j = grid_->cross_j(curr.x, curr.y, curr.z);
-                        int curr_cross_k = grid_->cross_k(curr.x, curr.y, curr.z);
-
-                        // Check neighbors with proper cross vector assignment
-                        // cv.vals indices: 0=x, 1=ip, 2=im, 3=y, 4=jp, 5=jm, 6=z, 7=kp, 8=km
-                        // 3D: Replace std::vector<NeighborInfo> with fixed-size array[6]
-                        struct NeighborInfo {
-                            Coord3D coord;
-                            int cross_i, cross_j, cross_k;
-                        };
-
-                        NeighborInfo neighbors[6] = {
-                            {Coord3D(ip2, curr.y, curr.z), curr_cross_i + cv2.vals[1], curr_cross_j + cv2.vals[3], curr_cross_k + cv2.vals[6]},  // ip
-                            {Coord3D(im2, curr.y, curr.z), curr_cross_i + cv2.vals[2], curr_cross_j + cv2.vals[3], curr_cross_k + cv2.vals[6]},  // im
-                            {Coord3D(curr.x, jp2, curr.z), curr_cross_i + cv2.vals[0], curr_cross_j + cv2.vals[4], curr_cross_k + cv2.vals[6]},  // jp
-                            {Coord3D(curr.x, jm2, curr.z), curr_cross_i + cv2.vals[0], curr_cross_j + cv2.vals[5], curr_cross_k + cv2.vals[6]},  // jm
-                            {Coord3D(curr.x, curr.y, kp2), curr_cross_i + cv2.vals[0], curr_cross_j + cv2.vals[3], curr_cross_k + cv2.vals[7]},  // kp
-                            {Coord3D(curr.x, curr.y, km2), curr_cross_i + cv2.vals[0], curr_cross_j + cv2.vals[3], curr_cross_k + cv2.vals[8]}   // km
-                        };
-
-                        for (const auto& nb_info : neighbors) {
-                            const auto& nb = nb_info.coord;
-                            // Match MATLAB logic: check minID_L==0 FIRST, then level
-                            // If unassigned but different level, don't add to cluster (boundary)
-                            // If unassigned and same level, add to cluster
-                            if (grid_->minID_L(nb.x, nb.y, nb.z) == 0) {
-                                if (grid_->level_at(nb.x, nb.y, nb.z) == level) {
-                                    grid_->minID_L(nb.x, nb.y, nb.z) = static_cast<int16_t>(level);  // Set level
-                                    grid_->minID_C(nb.x, nb.y, nb.z) = new_cluster.id;  // Set cluster
-                                    // Set cross vector for neighbor
-                                    grid_->cross_i(nb.x, nb.y, nb.z) = static_cast<int8_t>(nb_info.cross_i);
-                                    grid_->cross_j(nb.x, nb.y, nb.z) = static_cast<int8_t>(nb_info.cross_j);
-                                    grid_->cross_k(nb.x, nb.y, nb.z) = static_cast<int8_t>(nb_info.cross_k);
-                                    queue.push(nb);
-                                }
-                                // else: neighbor is unassigned but at different level
-                                // This marks current point as boundary (matches MATLAB line 44, 61, etc.)
-                            }
-                        }
-                    }
-
-                    if (cluster_size > 0) {
-                        clusters_.push_back(new_cluster);
-                        // 3A: Update cluster_index_ hash map after push_back
-                        cluster_index_[new_cluster.id] = clusters_.size() - 1;
-                        init_merge_group(new_cluster.id);  // Initialize merge group
-                        clusters_added++;
-                        // 3E: Guard per-cluster debug print
-                        if (const char* env = std::getenv("TUTRAST_DEBUG_VERBOSE"); env && std::string(env) == "1") {
-                            std::cout << "    Cluster " << new_cluster.id << ": " << cluster_size << " points" << '\n';
-                        }
-                    }
+            for (const auto& neighbor : neighbors) {
+                const Coord3D& coord = neighbor.coord;
+                if (grid_->minID_L(coord.x, coord.y, coord.z) != 0
+                    || grid_->level_at(coord.x, coord.y, coord.z) != level) {
+                    continue;
                 }
+                grid_->minID_L(coord.x, coord.y, coord.z) =
+                    static_cast<int16_t>(level);
+                grid_->minID_C(coord.x, coord.y, coord.z) = new_cluster.id;
+                grid_->cross_i(coord.x, coord.y, coord.z) =
+                    static_cast<int8_t>(neighbor.cross_i);
+                grid_->cross_j(coord.x, coord.y, coord.z) =
+                    static_cast<int8_t>(neighbor.cross_j);
+                grid_->cross_k(coord.x, coord.y, coord.z) =
+                    static_cast<int8_t>(neighbor.cross_k);
+                queue.push(coord);
+            }
+        }
+
+        if (cluster_size > 0) {
+            clusters_.push_back(std::move(new_cluster));
+            cluster_index_[clusters_.back().id] = clusters_.size() - 1;
+            init_merge_group(clusters_.back().id);
+            clusters_added++;
+            if (const char* env = std::getenv("TUTRAST_DEBUG_VERBOSE");
+                env && std::string(env) == "1") {
+                std::cout << "    Cluster " << clusters_.back().id << ": "
+                          << cluster_size << " points\n";
             }
         }
     }
-    if (clusters_added > 0 || candidates_checked > 0) {
+    if (is_verbose_logging_enabled() && (clusters_added > 0 || candidates_checked > 0)) {
         std::cout << "  Initiated " << clusters_added << " new cluster(s) at this level" << '\n';
         if (candidates_checked > 0) {
-            std::cout << "    (checked " << candidates_checked << " candidates, skipped " << candidates_skipped << ")" << '\n';
+            std::cout << "    (checked " << candidates_checked
+                      << " candidates, skipped " << candidates_skipped << ")\n";
         }
     }
 }
@@ -810,7 +802,9 @@ std::map<int, int> ClusterManager::compact_clusters(std::vector<TSPoint>& ts_lis
             valid_count++;
         }
     }
-    std::cout << "  Valid clusters (id != 0): " << valid_count << '\n';
+    if (is_verbose_logging_enabled()) {
+        std::cout << "  Valid clusters (id != 0): " << valid_count << '\n';
+    }
 
     // Create mapping from old cluster ID to new cluster ID
     std::map<int, int> id_mapping;

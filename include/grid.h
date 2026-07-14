@@ -49,6 +49,8 @@ public:
     double max_energy() const { return max_energy_; }
     int min_level() const { return level_min_; }
     int max_level() const { return level_max_; }
+    const std::vector<uint32_t>& points_at_level(int level) const;
+    Coord3D coord_from_index(size_t index) const;
     
     double level_scale() const { return level_scale_; }
     
@@ -71,6 +73,7 @@ private:
     int level_min_;
     int level_max_;
     double level_scale_;
+    std::vector<std::vector<uint32_t>> level_point_indices_;
     
     // Helper to convert 3D coordinates to 1D index
     inline size_t index(int x, int y, int z) const {

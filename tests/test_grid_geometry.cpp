@@ -86,6 +86,18 @@ int main(int argc, char** argv) {
     require_close(grid.interpolated_energy({0.5, 0.5, 0.5}), 127.625);
     require_close(grid.interpolated_energy({-0.5, 0.5, 0.5}), 127.625);
 
+    // Real force-field grids can contain multiple enormous, finite repulsive
+    // values near framework atoms. All such inaccessible values must be
+    // clamped before converting energy to an integer level.
+    Grid spiky_grid({2, 2, 2});
+    std::vector<std::vector<double>> spiky_values = {
+        {0.0, 1.0, 2.0, 3.0, 1.0e100, 2.0e100}, {4.0, 5.0}};
+    spiky_grid.initialize(spiky_values, 0.1, 60.0);
+    require(spiky_grid.max_level() == 6001);
+    require_close(spiky_grid.max_energy(), 600.0);
+    require(spiky_grid.points_at_level(6001).empty());
+    require(spiky_grid.points_at_level(11).size() == 1);
+
     std::array<int, 3> parsed_dimensions = {};
     std::array<double, 3> parsed_spacing = {};
     std::vector<std::vector<double>> parsed_values;

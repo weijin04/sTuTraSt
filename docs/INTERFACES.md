@@ -60,6 +60,16 @@ process assets and refuses the bundled synthetic pair. The PLUMED script
 exercises the complete grid-to-reference export path. See `examples/README.md`
 for the evidence level of every runnable example.
 
+## External literature evaluation
+
+`scripts/evaluate_tutrast_2019.py` runs the public CH4/all-silica-zeolite
+benchmark against its independent MD reference. The 1.1 GB extracted grids are
+intentionally external to Git; pass the extracted Materials Cloud dataset with
+`--dataset`, the built executable with `--binary`, and a report path with
+`--output`. The runner uses the paper-matched 500 K DS5 parameters by default,
+records every seed and timeout, and supports checkpoint restart with `--resume`.
+See `TUTRAST_2019_ACCURACY.md` for the exact claim boundary.
+
 ## Exit status and failure behavior
 
 An individual command returns zero only when its requested computation and

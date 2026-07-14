@@ -3,6 +3,20 @@
 #include <iostream>
 #include <cmath>
 #include <limits>
+#include <cstdlib>
+#include <string>
+
+namespace {
+
+bool is_verbose_logging_enabled() {
+    static const bool enabled = []() {
+        const char* value = std::getenv("TUTRAST_VERBOSE");
+        return value != nullptr && std::string(value) == "1";
+    }();
+    return enabled;
+}
+
+}  // namespace
 
 Grid::Grid(const std::array<int, 3>& dimensions) 
     : dims_(dimensions), min_energy_(0.0), max_energy_(0.0),
@@ -57,9 +71,15 @@ void Grid::initialize(const std::vector<std::vector<double>>& pot_data,
                 
                 double energy = pot_data[row_ind][col_ind];
 
-                // Match MATLAB preprocessing order on pot_data.
-                if (energy == raw_max || std::isinf(energy)) {
-                    energy = 10 * energy_cutoff;
+                // MATLAB stores levels as double, whereas this implementation
+                // uses integers. Real force-field grids can contain many finite
+                // near-framework spikes far above the search cutoff; casting
+                // those levels to int overflows before the cutoff-limited search
+                // begins. Values above this sentinel cannot affect topology at
+                // or below the requested cutoff, so clamp them like Inf/max.
+                const double sentinel = 10.0 * energy_cutoff;
+                if (energy == raw_max || std::isinf(energy) || energy > sentinel) {
+                    energy = sentinel;
                 }
                 
                 size_t idx = index(x, y, z);
@@ -74,25 +94,11 @@ void Grid::initialize(const std::vector<std::vector<double>>& pot_data,
     min_energy_ = *std::min_element(E_matrix_.begin(), E_matrix_.end());
     max_energy_ = *std::max_element(E_matrix_.begin(), E_matrix_.end());
     
-    // Debug: print first 20 energy values
-    std::cout << "First 20 energy values: ";
-    for (int i = 0; i < std::min(20, (int)E_matrix_.size()); i++) {
-        std::cout << E_matrix_[i] << " ";
-    }
-    std::cout << '\n';
-    
     // Calculate level scaling
     double nlevel = (max_energy_ - min_energy_) / energy_step;
     level_scale_ = nlevel / (max_energy_ - min_energy_);
     
     int level_stop = static_cast<int>(std::ceil(energy_cutoff / energy_step));
-    
-    std::cout << "Level calculation:" << '\n';
-    std::cout << "  min_energy: " << min_energy_ << " kJ/mol" << '\n';
-    std::cout << "  max_energy: " << max_energy_ << " kJ/mol" << '\n';
-    std::cout << "  nlevel: " << nlevel << '\n';
-    std::cout << "  level_scale: " << level_scale_ << '\n';
-    std::cout << "  level_stop: " << level_stop << '\n';
     
     // Convert energies to levels
     for (size_t i = 0; i < E_matrix_.size(); i++) {
@@ -103,23 +109,41 @@ void Grid::initialize(const std::vector<std::vector<double>>& pot_data,
     
     level_min_ = *std::min_element(level_matrix_.begin(), level_matrix_.end());
     level_max_ = *std::max_element(level_matrix_.begin(), level_matrix_.end());
-    
-    // Debug: print first 20 level values
-    std::cout << "First 20 level values: ";
-    for (int i = 0; i < std::min(20, (int)level_matrix_.size()); i++) {
-        std::cout << level_matrix_[i] << " ";
-    }
-    std::cout << '\n';
-    
-    // Debug: count points at each level (first 5 levels)
-    for (int lev = level_min_; lev <= std::min(level_min_ + 4, level_max_); lev++) {
-        int count = 0;
-        for (size_t i = 0; i < level_matrix_.size(); i++) {
-            if (level_matrix_[i] == lev) count++;
+
+    const int tracked_level_max = std::min(level_max_, level_stop);
+    level_point_indices_.assign(static_cast<std::size_t>(tracked_level_max + 1), {});
+    for (std::size_t index = 0; index < level_matrix_.size(); ++index) {
+        const int level = level_matrix_[index];
+        if (level >= 0 && level <= tracked_level_max) {
+            level_point_indices_[static_cast<std::size_t>(level)].push_back(
+                static_cast<uint32_t>(index));
         }
-        std::cout << "  Level " << lev << ": " << count << " points" << '\n';
     }
-    
+
+    if (is_verbose_logging_enabled()) {
+        std::cout << "First 20 energy values: ";
+        for (int i = 0; i < std::min(20, static_cast<int>(E_matrix_.size())); ++i) {
+            std::cout << E_matrix_[static_cast<std::size_t>(i)] << " ";
+        }
+        std::cout << '\n';
+        std::cout << "Level calculation:\n"
+                  << "  min_energy: " << min_energy_ << " kJ/mol\n"
+                  << "  max_energy: " << max_energy_ << " kJ/mol\n"
+                  << "  nlevel: " << nlevel << '\n'
+                  << "  level_scale: " << level_scale_ << '\n'
+                  << "  level_stop: " << level_stop << '\n';
+        std::cout << "First 20 level values: ";
+        for (int i = 0; i < std::min(20, static_cast<int>(level_matrix_.size())); ++i) {
+            std::cout << level_matrix_[static_cast<std::size_t>(i)] << " ";
+        }
+        std::cout << '\n';
+        for (int level = level_min_;
+             level <= std::min(level_min_ + 4, tracked_level_max); ++level) {
+            std::cout << "  Level " << level << ": "
+                      << points_at_level(level).size() << " points\n";
+        }
+    }
+
     std::cout << "Grid initialized:" << '\n';
     std::cout << "  Energy range: " << min_energy_ << " - " << max_energy_ << " kJ/mol" << '\n';
     std::cout << "  Level range: " << level_min_ << " - " << level_max_ << '\n';
@@ -218,4 +242,20 @@ int8_t& Grid::cross_k(int x, int y, int z) {
 
 int8_t Grid::cross_k(int x, int y, int z) const {
     return cross_k_matrix_[index(x, y, z)];
+}
+
+const std::vector<uint32_t>& Grid::points_at_level(int level) const {
+    static const std::vector<uint32_t> empty;
+    if (level < 0 || level >= static_cast<int>(level_point_indices_.size())) {
+        return empty;
+    }
+    return level_point_indices_[static_cast<std::size_t>(level)];
+}
+
+Coord3D Grid::coord_from_index(size_t flat_index) const {
+    const int x = static_cast<int>(flat_index % static_cast<size_t>(dims_[0]));
+    flat_index /= static_cast<size_t>(dims_[0]);
+    const int y = static_cast<int>(flat_index % static_cast<size_t>(dims_[1]));
+    const int z = static_cast<int>(flat_index / static_cast<size_t>(dims_[1]));
+    return Coord3D(x, y, z);
 }

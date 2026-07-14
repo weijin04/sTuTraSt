@@ -5,6 +5,12 @@ confidence grade or replaced with a zero-valued result.
 
 ## Physical validation
 
+- The independent 2019 CH4/all-silica-zeolite benchmark establishes 92.0%
+  factor-of-ten accuracy for MD-diffusive directions only at 500 K with a
+  rigid host and the shared UFF+TraPPE model. It is computational MD evidence,
+  not experimental validation, and does not establish accuracy for MOFs,
+  flexible hosts, finite loading, mixtures, or orientable/charged guests. See
+  `TUTRAST_2019_ACCURACY.md`.
 - Canonical MIP-203 Kr/Xe potential grids, basin/TS files, and process crossing
   data are absent. The bundled Kr/Xe pair is a synthetic workflow regression,
   not a MIP-203 prediction.

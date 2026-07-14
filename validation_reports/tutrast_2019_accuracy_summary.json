@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "evaluation_date": "2026-07-15",
+  "scope": "CH4 diffusion in rigid all-silica zeolites at 500 K using the paper-matched UFF+TraPPE model",
+  "primary_reference": "independent 100 ns molecular dynamics from DOI 10.1021/acs.jctc.8b01255",
+  "dataset": {
+    "record": "https://archive.materialscloud.org/records/bj9ac-bn156",
+    "archive_md5": "d63ad75faf11376781bcdc3468b924b9",
+    "archive_sha256": "4b44ceaaa113cd4c0ea5a3f2c7da1565de93dea67fabf56c389fcf6c92ea881b",
+    "valid_structures": 113,
+    "valid_directions": 339,
+    "md_positive_directions": 200
+  },
+  "primary_long_kmc": {
+    "steps_per_run": 1000000,
+    "runs": 10,
+    "seed": 42,
+    "md_positive_within_factor_10": 184,
+    "md_positive_within_factor_10_fraction": 0.92,
+    "structure_bootstrap_95_percent_interval": [0.8730964467005076, 0.9607843137254902],
+    "within_factor_sqrt10_fraction": 0.59,
+    "median_factor_error_finite_predictions": 2.7583614400191365,
+    "mean_signed_log10_bias": 0.36251478011532856,
+    "population_log10_standard_deviation": 0.42556580642385416,
+    "spearman_rank_correlation": 0.6590336180618994,
+    "zero_predictions_for_md_positive_directions": 3,
+    "conservative_all_direction_accuracy": 0.9262536873156342,
+    "paper_zero_censoring_upper_bound_accuracy": 0.9528023598820059
+  },
+  "reproduction_against_archived_original_tutrast": {
+    "original_positive_directions": 205,
+    "within_factor_10": 202,
+    "within_factor_10_fraction": 0.9853658536585366,
+    "median_factor_error": 1.1081800614844093,
+    "breakthrough_directions_compared": 342,
+    "breakthrough_exact": 338,
+    "breakthrough_within_0_1_kj_mol": 341,
+    "breakthrough_max_absolute_error_kj_mol": 0.3000000000000007
+  },
+  "stochastic_sensitivity_short_kmc": {
+    "steps_per_run": 100000,
+    "runs_per_seed": 3,
+    "seeds": [42, 1042, 2042],
+    "strict_accuracy_by_seed": [0.91, 0.89, 0.91],
+    "three_seed_median_prediction_accuracy": 0.905
+  },
+  "execution": {
+    "selected_dataset_rows": 115,
+    "completed_rows": 114,
+    "timeout_rows": ["EWS"],
+    "timeout_seconds": 120,
+    "timeout_row_has_md_reference": false,
+    "long_kmc_wall_time_seconds": 851.2244514159975,
+    "evaluated_binary_sha256": "ef9daed97de965c8aee3ed41461565b5675044ad550cf48fdddae65dacc127bc",
+    "final_rebuild_binary_sha256": "800d7c18da2141fd1f0921fc6d8f388a4bc5b4b24dfad8fdeee8abc9e953e44a",
+    "final_rebuild_equivalence_smoke": "AEI, MFI, and PSI long-kMC diffusion outputs were byte-for-byte numerically identical"
+  },
+  "artifacts": {
+    "long_kmc_report": "validation_reports/tutrast_2019_ch4_zeolites_500k_long_kmc.json",
+    "long_kmc_report_sha256": "e5b2f4a457609140947975db46564b67248bf12992db8c000ffd37b2cc0a88d4",
+    "three_seed_report": "validation_reports/tutrast_2019_ch4_zeolites_500k.json",
+    "three_seed_report_sha256": "47dd67dd8bcba0cfebf40fb182723e6925d6b783360eac2edc63d569d34f869f",
+    "methodology": "docs/TUTRAST_2019_ACCURACY.md",
+    "runner": "scripts/evaluate_tutrast_2019.py",
+    "statistics_runner": "scripts/summarize_tutrast_2019.py"
+  },
+  "claim_limit": "This establishes computational accuracy only for the stated CH4/rigid-zeolite/500 K/shared-force-field scope; it is not experimental or MOF-wide validation."
+}

@@ -1,14 +1,19 @@
-# Continue — sTuTraSt multi-fidelity delivery closure
+# Continue — sTuTraSt independent accuracy evaluation
 
 ## Last action
 
-Committed `72737a9` (`Complete portable validation and parallel workflow gates`).
-The macOS release gate then rebuilt OpenMP OFF/ON from that commit: 43/43 and
-44/44 tests passed, all generated schemas and SVGs passed, and the traceable
-reports were refreshed under `validation_reports/`. Ready workflow tasks now
-run with `--jobs`; the 64-task Apple M4 Pro check measured 1.97x at four jobs.
-Rigid FAU and restrained-flexible MEFMEQ aggregate transport reference checks
-also pass with explicit provenance and limitations.
+Ran the complete public 2019 CH4/all-silica-zeolite benchmark at the
+paper-matched 500 K DS5 conditions. Long kMC sampling gives strict 184/200 =
+92.0% factor-of-ten accuracy against independently simulated MD directions,
+with a structure-bootstrap 95% interval of 87.3--96.1%. The current C++ output
+also reproduces 202/205 archived positive TuTraSt directions within a factor of
+ten and 341/342 breakthrough energies within 0.1 kJ/mol. Reports and the claim
+boundary are in `validation_reports/tutrast_2019_accuracy_summary.json` and
+`docs/TUTRAST_2019_ACCURACY.md`.
+
+The evaluation exposed and fixed integer overflow on real finite repulsive
+grid spikes, avoided full-grid scans at every energy level, and made detailed
+legacy logs opt-in through `TUTRAST_VERBOSE=1`.
 
 ## Next action
 

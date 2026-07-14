@@ -24,6 +24,18 @@
 #include <exception>
 #include <iomanip>
 
+namespace {
+
+bool is_verbose_logging_enabled() {
+    static const bool enabled = []() {
+        const char* value = std::getenv("TUTRAST_VERBOSE");
+        return value != nullptr && std::string(value) == "1";
+    }();
+    return enabled;
+}
+
+}  // namespace
+
 int run_legacy_analyze() {
     return run_legacy_analyze(LegacyAnalyzeOptions{});
 }
@@ -146,6 +158,7 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
     std::vector<std::array<int,3>> tunnel_cluster_dim;
     std::array<double, 3> BT = {0.0, 0.0, 0.0};  // Breakthrough energies
     std::vector<std::array<int,3>> tunnel_directions;  // Independent tunnel directions (RREF result)
+    const bool verbose = is_verbose_logging_enabled();
     
     // Phase 4: Precompute cumulative volume per level to avoid O(N_grid) scan at every level
     std::vector<long long> cum_volume(grid->max_level() + 2, 0);
@@ -164,8 +177,10 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
         E_volume.push_back(volume);
         
         double energy = level / grid->level_scale();
-        std::cout << "Level " << level << " (" << energy << " kJ/mol)";
-        std::cout << ", Volume: " << volume << '\n';
+        if (verbose) {
+            std::cout << "Level " << level << " (" << energy << " kJ/mol)";
+            std::cout << ", Volume: " << volume << '\n';
+        }
         
         std::vector<TSPoint> ts_list;
         std::vector<std::array<int,3>> tunnel_list;
@@ -181,13 +196,16 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
         cluster_mgr->initiate_clusters(level);
         
         // Debug: Count valid clusters (id != 0) at this level
-        int valid_cluster_count = 0;
-        for (const auto& c : cluster_mgr->clusters()) {
-            if (c.id != 0) {
-                valid_cluster_count++;
+        if (verbose) {
+            int valid_cluster_count = 0;
+            for (const auto& c : cluster_mgr->clusters()) {
+                if (c.id != 0) {
+                    valid_cluster_count++;
+                }
             }
+            std::cout << "  Valid clusters after level " << level << ": "
+                      << valid_cluster_count << '\n';
         }
-        std::cout << "  Valid clusters after level " << level << ": " << valid_cluster_count << '\n';
         
         // Add TS points to global list
         ts_list_all.insert(ts_list_all.end(), ts_list.begin(), ts_list.end());
@@ -197,7 +215,7 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
         if (!tunnel_list.empty()) {
             // Debug: show tunnel_list size before RREF (for early levels)
             const int DEBUG_MAX_LEVEL = 15;
-            if (level <= DEBUG_MAX_LEVEL) {
+            if (verbose && level <= DEBUG_MAX_LEVEL) {
                 std::cout << "  tunnel_list has " << tunnel_list.size() << " entries before RREF" << '\n';
             }
             
@@ -208,9 +226,13 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
                 // Update tunnel_directions with independent vectors
                 tunnel_directions = echelon;
                 
-                std::cout << "  Breakthrough in " << echelon.size() << " independent direction(s): " << '\n';
-                for (const auto& dir : echelon) {
-                    std::cout << "    [" << dir[0] << ", " << dir[1] << ", " << dir[2] << "]" << '\n';
+                if (verbose) {
+                    std::cout << "  Breakthrough in " << echelon.size()
+                              << " independent direction(s): " << '\n';
+                    for (const auto& dir : echelon) {
+                        std::cout << "    [" << dir[0] << ", " << dir[1]
+                                  << ", " << dir[2] << "]" << '\n';
+                    }
                 }
                 
                 // Check each axis for breakthrough
@@ -236,7 +258,7 @@ int run_legacy_analyze(const LegacyAnalyzeOptions& options) {
             }
         }
         
-        if (level % 10 == 0 || !tunnel_list.empty()) {
+        if (verbose && (level % 10 == 0 || !tunnel_list.empty())) {
             std::cout << "  Clusters: " << cluster_mgr->num_clusters() 
                      << ", TS points: " << ts_list_all.size() << '\n';
         }

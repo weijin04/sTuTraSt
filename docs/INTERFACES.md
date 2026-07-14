@@ -1,0 +1,63 @@
+# Program interfaces
+
+sTuTraSt keeps one C++17 implementation of the scientific methods and exposes
+it through four non-overlapping interfaces. No interface renames an infinite-
+dilution self-diffusion result as transport diffusion.
+
+## Command line
+
+Run `tutrast --help` for the command list and `tutrast <command> --help` for
+stage-specific options. The original no-subcommand invocation remains the
+legacy-compatible analysis mode. New work should use the explicit commands:
+
+```text
+analyze, pes-grid, path, diffusion, ensemble, adsorption, mixture,
+direct-transport, convergence, compare-probes, workflow
+```
+
+Each scientific stage writes its versioned JSON result plus stage-specific CSV,
+PDB, or trajectory files. The corresponding contracts are in `schemas/`.
+
+## Configuration and batch manifests
+
+Configuration is file based and versioned. `workflow` consumes the ordered CSV
+manifest documented in `MULTIFIDELITY_WORKFLOW.md`; each task refers to a plain
+arguments file containing one exact CLI token per line. Adsorption, conformer,
+convergence, direct-transport, and mixture stages also accept their documented
+CSV manifests. This keeps configuration auditable and avoids a second set of
+scientific defaults hidden in a scripting layer.
+
+The unified workflow supports restart counts, parent dependencies, failure
+isolation, typed `not_computed` values, immutable content-addressed caching, and
+machine- and human-readable summaries.
+
+## Python
+
+`python/tutrast_client.py` is an optional dependency-free subprocess interface.
+It passes exact argument tokens without a shell and returns command, exit status,
+stdout, and stderr. See `python/README.md`. Python is not required to build or
+run the C++ core.
+
+## Shell scripts and one-command examples
+
+The scripts below are executable entry points rather than pseudocode:
+
+```bash
+examples/run_multifidelity_workflow.sh example_output/workflow
+examples/run_kr_xe_pair.sh example_output/kr_xe
+examples/grid_to_plumed.sh example_output/plumed
+```
+
+The first demonstrates a cached multi-stage workflow. The Kr/Xe inputs are
+explicitly synthetic regression fixtures, not MIP-203 predictions. The PLUMED
+script exercises the complete grid-to-reference export path.
+
+## Exit status and failure behavior
+
+An individual command returns zero only when its requested computation and
+required validation complete. Some scientifically unconverged computations use
+a distinct nonzero status while retaining their diagnostic JSON. `workflow`
+records task failures, continues independent branches by default, and marks
+dependent tasks `dependency_failed`; `--fail-fast` changes only scheduling, not
+the scientific result semantics.
+

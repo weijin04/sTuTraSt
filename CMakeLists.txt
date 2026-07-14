@@ -198,9 +198,18 @@ endif()
 
 include(CTest)
 if(BUILD_TESTING)
+    find_package(Python3 COMPONENTS Interpreter QUIET)
     add_executable(test_cli tests/test_cli.cpp src/cli.cpp)
     target_include_directories(test_cli PRIVATE include)
     add_test(NAME cli_dispatch COMMAND test_cli)
+    if(Python3_Interpreter_FOUND)
+        add_test(
+            NAME python_api_smoke
+            COMMAND ${Python3_EXECUTABLE}
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_python_api.py
+                $<TARGET_FILE:tutrast>
+        )
+    endif()
 
     add_executable(test_minimax_search
         tests/test_minimax_search.cpp
